@@ -40,8 +40,8 @@ function Avatar({ name }: { name: string }) {
     .map((n) => n[0])
     .join('');
   return (
-    <div className="w-16 h-16 rounded-full bg-primary flex items-center justify-center mx-auto mb-3 shadow">
-      <span className="text-primary-foreground font-bold text-lg">{initials}</span>
+    <div className="w-12 h-12 rounded-full bg-primary flex items-center justify-center mx-auto mb-2 shadow">
+      <span className="text-primary-foreground font-bold text-sm">{initials}</span>
     </div>
   );
 }
@@ -105,11 +105,11 @@ export default function AboutPage() {
                   {group.names.map((name) => (
                     <div
                       key={name}
-                      className="bg-muted rounded-2xl border border-border p-5 flex flex-col items-center text-center w-44 shadow-sm hover:shadow-md transition-shadow"
+                      className="bg-muted rounded-xl border border-border px-3 py-4 flex flex-col items-center text-center w-28 shadow-sm hover:shadow-md transition-shadow"
                     >
                       <Avatar name={name} />
-                      <p className="font-bold text-foreground text-sm leading-tight">{name}</p>
-                      <p className="text-muted-foreground text-xs mt-1">{group.roleDesc}</p>
+                      <p className="font-bold text-foreground text-xs leading-tight">{name}</p>
+                      <p className="text-muted-foreground text-[10px] mt-0.5">{group.roleDesc}</p>
                     </div>
                   ))}
                 </div>

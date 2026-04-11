@@ -197,6 +197,7 @@ export default function PaymentPage() {
             setForm(f => ({
               ...f,
               paymentType: 'Reconnection Payment',
+              paymentMethod: 'Mobile Money',
               amountPaid: (outstandingDebt + RECONNECTION_FEE).toFixed(2),
             }));
           } else if (res.hasBill && res.balance && res.balance > 0) {
@@ -582,14 +583,22 @@ export default function PaymentPage() {
 
               <div>
                 <Label className="text-sm font-medium">Payment Method <span className="text-destructive">*</span></Label>
-                <Select value={form.paymentMethod} onValueChange={v => set('paymentMethod', v)}>
-                  <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Cash">Cash</SelectItem>
-                    <SelectItem value="Mobile Money">Mobile Money (Paystack)</SelectItem>
-                    <SelectItem value="Bank Transfer">Bank Transfer</SelectItem>
-                  </SelectContent>
-                </Select>
+                {form.paymentType === 'Reconnection Payment' ? (
+                  <div className="mt-1 flex items-center gap-2 border border-border rounded-lg px-3 py-2.5 bg-muted">
+                    <ExternalLink size={14} className="text-primary flex-shrink-0" />
+                    <span className="text-sm font-semibold text-foreground">Mobile Money (Paystack)</span>
+                    <span className="ml-auto text-xs text-muted-foreground bg-primary/10 text-primary px-2 py-0.5 rounded-full font-medium">Required</span>
+                  </div>
+                ) : (
+                  <Select value={form.paymentMethod} onValueChange={v => set('paymentMethod', v)}>
+                    <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Cash">Cash</SelectItem>
+                      <SelectItem value="Mobile Money">Mobile Money (Paystack)</SelectItem>
+                      <SelectItem value="Bank Transfer">Bank Transfer</SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
               </div>
 
               {/* MoMo info banner */}

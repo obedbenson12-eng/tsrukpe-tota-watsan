@@ -1,45 +1,8 @@
 import { z } from 'zod';
 import { createEndpoint, Customers, Payments, WaterReadings } from 'zite-integrations-backend-sdk';
+import { sendSms } from '../utils/sms';
 
 const RECONNECTION_FEE = 50;
-
-async function sendHubtelSms(to: string, message: string): Promise<{ sent: boolean; error?: string }> {
-  const clientId = process.env.ZITE_HUBTEL_CLIENT_ID ?? '';
-  const clientSecret = process.env.ZITE_HUBTEL_CLIENT_SECRET ?? '';
-  const senderId = process.env.ZITE_HUBTEL_SENDER_ID ?? 'WATSAN';
-
-  if (!clientId || !clientSecret) {
-    console.error('[SMS] Missing Hubtel credentials.');
-    return { sent: false, error: 'Missing credentials' };
-  }
-
-  let phone = to.replace(/[\s\-()]/g, '');
-  if (phone.startsWith('+233')) phone = phone.slice(1);
-  else if (phone.startsWith('0')) phone = '233' + phone.slice(1);
-  else if (!phone.startsWith('233')) phone = '233' + phone;
-
-  const url = new URL('https://smsc.hubtel.com/v1/messages/send');
-  url.searchParams.set('clientid', clientId);
-  url.searchParams.set('clientsecret', clientSecret);
-  url.searchParams.set('from', senderId);
-  url.searchParams.set('to', phone);
-  url.searchParams.set('content', message);
-
-  let response: Response;
-  try {
-    response = await fetch(url.toString(), { method: 'GET' });
-  } catch (err) {
-    console.error('[SMS] Network error:', err);
-    return { sent: false, error: 'Network error' };
-  }
-
-  const responseText = await response.text();
-  if (!response.ok) {
-    return { sent: false, error: `Hubtel error ${response.status}: ${responseText}` };
-  }
-
-  return { sent: true };
-}
 
 /** Check if a disconnected customer qualifies for auto-reactivation and do it */
 async function tryReactivate(customerName: string): Promise<boolean> {
@@ -303,7 +266,7 @@ export default createEndpoint({
         smsMessage += ` Thank you - Tsrukpe-Tota WATSAN.`;
       }
 
-      const result = await sendHubtelSms(input.phoneNumber.trim(), smsMessage);
+      const result = await sendSms(input.phoneNumber.trim(), smsMessage);
       smsSent = result.sent;
       smsError = result.error;
     }

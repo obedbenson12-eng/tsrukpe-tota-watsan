@@ -71,6 +71,54 @@
     --shadow-xl: var(--shadow-x) var(--shadow-y) var(--shadow-blur) var(--shadow-spread) rgb(var(--shadow-rgb) / var(--shadow-opacity)), var(--shadow-x) calc(var(--shadow-y) * 2) calc(var(--shadow-blur) * 5) calc(var(--shadow-spread) - 1px) rgb(var(--shadow-rgb) / var(--shadow-opacity));
     --shadow-2xl: var(--shadow-x) var(--shadow-y) var(--shadow-blur) var(--shadow-spread) rgb(var(--shadow-rgb) / calc(var(--shadow-opacity) * 2.5));
   }
+
+  .dark {
+    --background: 220 20% 10%;
+    --foreground: 210 40% 92%;
+
+    --card: 220 18% 14%;
+    --card-foreground: 210 40% 92%;
+
+    --popover: 220 18% 14%;
+    --popover-foreground: 210 40% 92%;
+
+    --primary: 213 70% 50%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 220 18% 20%;
+    --secondary-foreground: 210 40% 92%;
+
+    --muted: 220 16% 18%;
+    --muted-foreground: 215 20% 60%;
+
+    --accent: 220 16% 22%;
+    --accent-foreground: 210 40% 92%;
+
+    --destructive: 0 62% 50%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 220 16% 22%;
+    --input: 220 16% 22%;
+    --ring: 213 70% 50%;
+
+    --chart-1: 213 70% 50%;
+    --chart-2: 210 60% 60%;
+    --chart-3: 215 40% 45%;
+    --chart-4: 213 70% 65%;
+    --chart-5: 210 50% 35%;
+
+    --sidebar-background: 220 20% 12%;
+    --sidebar-foreground: 210 40% 92%;
+    --sidebar-primary: 213 70% 50%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 220 16% 22%;
+    --sidebar-accent-foreground: 210 40% 92%;
+    --sidebar-border: 220 16% 22%;
+    --sidebar-ring: 213 70% 50%;
+
+    --shadow-rgb: 0 0 0;
+    --shadow-opacity: 0.3;
+  }
 }
 
 @layer base {

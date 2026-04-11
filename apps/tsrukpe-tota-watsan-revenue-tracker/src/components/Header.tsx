@@ -1,6 +1,6 @@
 import { Link, useLocation } from 'react-router-dom';
-import { Droplets, Menu, X, LogOut } from 'lucide-react';
-import { useState } from 'react';
+import { Menu, X, LogOut, Sun, Moon } from 'lucide-react';
+import { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 
 const navLinks = [
@@ -13,25 +13,37 @@ const navLinks = [
   { href: '/about', label: 'About Us' },
 ];
 
+function useTheme() {
+  const [dark, setDark] = useState(() => localStorage.getItem('watsan_theme') === 'dark');
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', dark);
+    localStorage.setItem('watsan_theme', dark ? 'dark' : 'light');
+  }, [dark]);
+
+  return { dark, toggle: () => setDark(d => !d) };
+}
+
 export default function Header() {
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const { logout } = useAuth();
+  const { dark, toggle } = useTheme();
 
   return (
-    <header className="bg-[#003580] text-white shadow-lg print:hidden">
+    <header className="bg-primary text-primary-foreground shadow-lg print:hidden">
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between py-3">
           <Link to="/" className="flex items-center gap-3">
             <img
               src="https://images.fillout.com/orgid-650474/flowpublicid-6zxgdaf1kb/widgetid-default/4BU4NcVeHKG5hK2qTSGuf6/pasted-image-1776900516807.png"
               alt="Tsrukpe-Tota WATSAN Logo"
-              className="h-14 w-14 rounded-full object-contain border-2 border-white bg-white"
+              className="h-14 w-14 rounded-full object-contain border-2 border-primary-foreground bg-white"
             />
             <div>
-              <p className="text-xs font-medium text-blue-200 uppercase tracking-widest">Tsrukpe-Tota</p>
+              <p className="text-xs font-medium opacity-70 uppercase tracking-widest">Tsrukpe-Tota</p>
               <h1 className="text-lg font-bold leading-tight">WATER & SANITATION</h1>
-              <p className="text-xs text-blue-200 tracking-wide">(WATSAN)</p>
+              <p className="text-xs opacity-70 tracking-wide">(WATSAN)</p>
             </div>
           </Link>
 
@@ -43,8 +55,8 @@ export default function Header() {
                 to={link.href}
                 className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
                   location.pathname === link.href
-                    ? 'bg-white text-[#003580]'
-                    : 'hover:bg-blue-700 text-white'
+                    ? 'bg-primary-foreground text-primary'
+                    : 'hover:bg-primary-foreground/15 text-primary-foreground'
                 }`}
               >
                 {link.label}
@@ -52,11 +64,18 @@ export default function Header() {
             ))}
           </nav>
 
-          {/* Logout + Mobile hamburger */}
+          {/* Theme toggle + Logout + Mobile hamburger */}
           <div className="flex items-center gap-2">
             <button
+              onClick={toggle}
+              className="p-2 rounded-lg bg-primary-foreground/10 hover:bg-primary-foreground/20 text-primary-foreground transition-colors"
+              title={dark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            >
+              {dark ? <Sun size={16} /> : <Moon size={16} />}
+            </button>
+            <button
               onClick={logout}
-              className="hidden md:flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors font-medium"
+              className="hidden md:flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-primary-foreground/10 hover:bg-primary-foreground/20 text-primary-foreground transition-colors font-medium"
               title="Sign out"
             >
               <LogOut size={13} /> Sign Out
@@ -80,8 +99,8 @@ export default function Header() {
                 onClick={() => setMenuOpen(false)}
                 className={`px-4 py-2 rounded-md text-sm font-medium ${
                   location.pathname === link.href
-                    ? 'bg-white text-[#003580]'
-                    : 'hover:bg-blue-700'
+                    ? 'bg-primary-foreground text-primary'
+                    : 'hover:bg-primary-foreground/15'
                 }`}
               >
                 {link.label}
@@ -89,7 +108,7 @@ export default function Header() {
             ))}
             <button
               onClick={logout}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-md text-sm font-medium text-red-300 hover:bg-red-900/30 transition-colors mt-1"
+              className="flex items-center gap-1.5 px-4 py-2 rounded-md text-sm font-medium text-destructive-foreground hover:bg-destructive/30 transition-colors mt-1"
             >
               <LogOut size={14} /> Sign Out
             </button>

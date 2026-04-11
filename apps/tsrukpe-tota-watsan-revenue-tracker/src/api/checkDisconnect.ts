@@ -61,7 +61,15 @@ export default createEndpoint({
       );
       if (isNaN(billDate.getTime())) continue;
 
-      const daysDiff = (now.getTime() - billDate.getTime()) / (1000 * 60 * 60 * 24);
+      // Disconnection starts from the 28th of the billing month
+      // (bills are due on the 25th, grace period ends on the 28th, then 30 days countdown)
+      const disconnectStart = new Date(billDate.getFullYear(), billDate.getMonth(), 28);
+      // If the bill date is after the 28th (shouldn't normally happen), use next month's 28th
+      if (billDate.getDate() > 28) {
+        disconnectStart.setMonth(disconnectStart.getMonth() + 1);
+      }
+
+      const daysDiff = (now.getTime() - disconnectStart.getTime()) / (1000 * 60 * 60 * 24);
 
       if (daysDiff >= DAYS_BEFORE_DISCONNECT) {
         await Customers.update({ id: customer.id, record: { status: 'Disconnected' } });

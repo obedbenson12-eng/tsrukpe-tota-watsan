@@ -23,7 +23,6 @@ export function printBanner(logoSrc: string): string {
         <img src="${logoSrc}" width="100" height="100" style="display:block;margin:0 auto;object-fit:contain;" alt="WATSAN Logo"/>
         <div style="font-size:18px;font-weight:900;color:#1e3a8a;margin-top:7px;letter-spacing:0.5px;">Tsrukpe-Tota WATSAN</div>
         <div style="font-size:11px;color:#555;margin-top:3px;">Water &amp; Sanitation — Revenue Collection</div>
-        <div style="font-size:10px;color:#888;margin-top:2px;">Community Water &amp; Sanitation Agency</div>
       </td>
     </tr>
   </table>`;

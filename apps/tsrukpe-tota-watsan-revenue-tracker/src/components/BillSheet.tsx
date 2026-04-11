@@ -89,7 +89,6 @@ function buildPrintHtml(data: BillSheetData, logoSrc: string): string {
         <img src="${logoSrc}" width="120" height="120" style="display:block;margin:0 auto;object-fit:contain;" alt="WATSAN Logo"/>
         <div style="font-size:20px;font-weight:900;color:#1e3a8a;margin-top:8px;letter-spacing:0.5px;">Tsrukpe-Tota WATSAN</div>
         <div style="font-size:11.5px;color:#555;margin-top:3px;">Water &amp; Sanitation &mdash; Revenue Collection</div>
-        <div style="font-size:11px;color:#888;margin-top:2px;">Community Water &amp; Sanitation Agency</div>
       </td>
     </tr>
   </table>
@@ -195,7 +194,7 @@ function buildPrintHtml(data: BillSheetData, logoSrc: string): string {
   </table>
 
   <div style="border-top:1px solid #e5e7eb;padding-top:10px;text-align:center;font-size:9.5px;color:#aaa;line-height:1.7;">
-    <p>Tsrukpe-Tota Water &amp; Sanitation (WATSAN) &middot; Community Water &amp; Sanitation Agency</p>
+    <p>Tsrukpe-Tota Water &amp; Sanitation (WATSAN)</p>
     <p>North Dayi District, Volta Region, Ghana</p>
   </div>
 </body>
@@ -248,7 +247,6 @@ export default function BillSheet({ open, onClose, data }: Props) {
                 <img src={LOGO_URL} width={120} height={120} style={{ display: 'block', margin: '0 auto', objectFit: 'contain' }} alt="WATSAN Logo" />
                 <div style={{ fontSize: 20, fontWeight: 900, color: '#1e3a8a', marginTop: 8, letterSpacing: 0.5 }}>Tsrukpe-Tota WATSAN</div>
                 <div style={{ fontSize: 11.5, color: '#555', marginTop: 3 }}>Water &amp; Sanitation — Revenue Collection</div>
-                <div style={{ fontSize: 11, color: '#888', marginTop: 2 }}>Community Water &amp; Sanitation Agency</div>
               </td>
             </tr></tbody>
           </table>
@@ -353,7 +351,7 @@ export default function BillSheet({ open, onClose, data }: Props) {
 
           {/* Footer */}
           <div style={{ borderTop: '1px solid #e5e7eb', paddingTop: 10, textAlign: 'center', fontSize: 9.5, color: '#aaa', lineHeight: 1.7 }}>
-            <p>Tsrukpe-Tota Water &amp; Sanitation (WATSAN) </p>
+            <p>Tsrukpe-Tota Water &amp; Sanitation (WATSAN)</p>
             <p>North Dayi District, Volta Region, Ghana</p>
           </div>
         </div>

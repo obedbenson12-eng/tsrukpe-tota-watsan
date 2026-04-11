@@ -82,7 +82,7 @@ export default function RecordsPage() {
             <h2 className="text-2xl font-bold text-foreground">Payment History</h2>
             <p className="text-sm mt-0.5">
               <span className="text-muted-foreground">{filtered.length} record{filtered.length !== 1 ? 's' : ''} · Total: </span>
-              <span className="text-green-600 font-bold">GH₵ {totalAmount.toLocaleString('en-GH', { minimumFractionDigits: 2 })}</span>
+              <span className="text-green-600 font-bold">GHC {totalAmount.toLocaleString('en-GH', { minimumFractionDigits: 2 })}</span>
             </p>
           </div>
           <div className="flex gap-2">
@@ -166,7 +166,7 @@ export default function RecordsPage() {
                           {p.paymentMethod}
                         </span>
                       )}
-                      <span className="text-green-600 font-bold text-base">GH₵ {(p.amountPaid ?? 0).toLocaleString('en-GH', { minimumFractionDigits: 2 })}</span>
+                      <span className="text-green-600 font-bold text-base">GHC {(p.amountPaid ?? 0).toLocaleString('en-GH', { minimumFractionDigits: 2 })}</span>
                       {(p.paymentTimestamp || p.paymentDate) && (
                         <span className="text-xs text-muted-foreground ml-auto">
                           {p.paymentTimestamp
@@ -201,7 +201,7 @@ export default function RecordsPage() {
             <AlertDialogTitle>Delete Payment Record?</AlertDialogTitle>
             <AlertDialogDescription>
               This will permanently delete the payment of{' '}
-              <strong>GH₵ {(deleteTarget?.amountPaid ?? 0).toLocaleString('en-GH', { minimumFractionDigits: 2 })}</strong>{' '}
+              <strong>GHC {(deleteTarget?.amountPaid ?? 0).toLocaleString('en-GH', { minimumFractionDigits: 2 })}</strong>{' '}
               from <strong>{deleteTarget?.fullName}</strong> (Receipt: #{deleteTarget?.receiptNumber}).
               This action cannot be undone and will reflect on the dashboard immediately.
             </AlertDialogDescription>

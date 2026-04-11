@@ -151,7 +151,7 @@ export default function PaymentPage() {
             <Row label="Receipt No." value={`#${success.receiptNumber}`} highlight />
             <Row label="Customer" value={success.fullName} />
             <Row label="Location" value={success.location || '—'} />
-            <Row label="Amount" value={`GH₵ ${success.amount}`} highlight />
+            <Row label="Amount" value={`GHC ${success.amount}`} highlight />
             <Row label="Type" value={success.type} />
             <Row label="Method" value={success.method} />
             <Row label="Collected By" value={success.collectedBy} />
@@ -289,7 +289,7 @@ export default function PaymentPage() {
           <div className="bg-card rounded-2xl shadow-sm border border-border p-6 space-y-4">
             <h3 className="font-bold text-foreground text-base">2. Payment Details</h3>
             <div>
-              <Label className="text-sm font-medium">Amount (GH₵) <span className="text-destructive">*</span></Label>
+              <Label className="text-sm font-medium">Amount (GHC) <span className="text-destructive">*</span></Label>
               <Input type="number" min="0" step="0.01" value={form.amountPaid} onChange={(e) => set('amountPaid', e.target.value)} placeholder="0.00" className="mt-1 text-lg font-semibold" />
             </div>
             <div>

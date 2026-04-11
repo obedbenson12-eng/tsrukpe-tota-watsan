@@ -30,7 +30,6 @@ export default function PaymentPage() {
   const [success, setSuccess] = useState<SuccessData | null>(null);
   const [form, setForm] = useState(defaultForm);
 
-  // Customer search state
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [customersLoaded, setCustomersLoaded] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -38,7 +37,6 @@ export default function PaymentPage() {
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
   const searchRef = useRef<HTMLDivElement>(null);
 
-  // Load customers once
   useEffect(() => {
     getCustomers({}).then((res) => {
       setCustomers(res.customers);
@@ -46,7 +44,6 @@ export default function PaymentPage() {
     });
   }, []);
 
-  // Close dropdown on outside click
   useEffect(() => {
     const handler = (e: MouseEvent) => {
       if (searchRef.current && !searchRef.current.contains(e.target as Node)) {
@@ -66,12 +63,7 @@ export default function PaymentPage() {
 
   const selectCustomer = (c: Customer) => {
     setSelectedCustomer(c);
-    setForm((f) => ({
-      ...f,
-      fullName: c.fullName ?? '',
-      housePlotNumber: c.location ?? '',
-      phoneNumber: c.phoneNumber ?? '',
-    }));
+    setForm((f) => ({ ...f, fullName: c.fullName ?? '', housePlotNumber: c.location ?? '', phoneNumber: c.phoneNumber ?? '' }));
     setSearchQuery('');
     setShowDropdown(false);
   };
@@ -122,9 +114,15 @@ export default function PaymentPage() {
   };
 
   if (success) {
+    const formattedDateTime = new Date(success.timestamp).toLocaleString('en-GH', {
+      day: '2-digit', month: 'short', year: 'numeric',
+      hour: '2-digit', minute: '2-digit', hour12: true,
+    });
+
     return (
       <div className="min-h-screen bg-muted flex items-center justify-center px-4 py-10">
-        <div className="bg-card rounded-2xl shadow-lg p-8 max-w-md w-full text-center border border-border">
+        {/* Screen view */}
+        <div className="bg-card rounded-2xl shadow-lg p-8 max-w-md w-full text-center border border-border print:hidden">
           <div className="flex justify-center mb-4">
             <div className="bg-primary/10 rounded-full p-4">
               <CheckCircle size={48} className="text-primary" />
@@ -159,9 +157,7 @@ export default function PaymentPage() {
                 <AlertCircle size={15} className="flex-shrink-0" />
                 <span className="font-medium">SMS could not be delivered.</span>
               </div>
-              {success.smsError && (
-                <p className="text-xs opacity-80 pl-5">{success.smsError}</p>
-              )}
+              {success.smsError && <p className="text-xs opacity-80 pl-5">{success.smsError}</p>}
             </div>
           ) : null}
 
@@ -173,8 +169,9 @@ export default function PaymentPage() {
             <Row label="Type" value={success.type} />
             <Row label="Method" value={success.method} />
             <Row label="Collected By" value={success.collectedBy} />
-            <Row label="Date & Time" value={new Date(success.timestamp).toLocaleString('en-GH', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true })} />
+            <Row label="Date & Time" value={formattedDateTime} />
           </div>
+
           <div className="flex gap-3">
             <Button variant="outline" className="flex-1" onClick={() => window.print()}>
               <Printer size={15} className="mr-2" /> Print Receipt
@@ -187,6 +184,49 @@ export default function PaymentPage() {
           <button onClick={() => navigate('/records')} className="mt-4 text-sm text-primary hover:underline flex items-center gap-1 mx-auto">
             <ClipboardList size={14} /> View all payment records
           </button>
+        </div>
+
+        {/* Print-only clean receipt */}
+        <div className="hidden print:block w-full max-w-sm mx-auto font-sans text-black">
+          {/* Header */}
+          <div className="text-center border-b-2 border-black pb-3 mb-4">
+            <h1 className="text-xl font-bold uppercase tracking-wide">Tsrukpe-Tota WATSAN</h1>
+            <p className="text-sm">Water & Sanitation Services</p>
+            <p className="text-xs mt-1">Official Payment Receipt</p>
+          </div>
+
+          {/* Receipt rows */}
+          <table className="w-full text-sm">
+            <tbody>
+              {[
+                { label: 'Receipt No.', value: `#${success.receiptNumber}` },
+                { label: 'Customer', value: success.fullName },
+                { label: 'Location', value: success.location || '—' },
+                { label: 'Amount Paid', value: `GHC ${success.amount}` },
+                { label: 'Payment Type', value: success.type },
+                { label: 'Payment Method', value: success.method },
+                { label: 'Collected By', value: success.collectedBy },
+                { label: 'Date & Time', value: formattedDateTime },
+              ].map(({ label, value }) => (
+                <tr key={label} className="border-b border-gray-300">
+                  <td className="py-2 pr-4 text-gray-600 font-medium w-36">{label}</td>
+                  <td className="py-2 font-semibold">{value}</td>
+                </tr>
+              ))}
+              {success.billUpdated && success.billBalance !== undefined && success.billBalance > 0 && (
+                <tr className="border-b border-gray-300">
+                  <td className="py-2 pr-4 text-gray-600 font-medium">Balance Due</td>
+                  <td className="py-2 font-bold">GHC {success.billBalance.toFixed(2)}</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+
+          {/* Footer */}
+          <div className="mt-6 text-center text-xs text-gray-500 border-t border-gray-300 pt-3">
+            <p>Thank you for your payment.</p>
+            <p className="mt-1">This is an official receipt from Tsrukpe-Tota WATSAN.</p>
+          </div>
         </div>
       </div>
     );
@@ -205,7 +245,6 @@ export default function PaymentPage() {
           <div className="bg-card rounded-2xl shadow-sm border border-border p-6 space-y-4">
             <h3 className="font-bold text-foreground text-base">1. Select Customer</h3>
 
-            {/* Selected customer card */}
             {selectedCustomer ? (
               <div className="flex items-start justify-between gap-3 bg-primary/5 border border-primary/20 rounded-xl p-4">
                 <div className="flex items-start gap-3">
@@ -229,7 +268,6 @@ export default function PaymentPage() {
                 </button>
               </div>
             ) : (
-              /* Search box */
               <div ref={searchRef} className="relative">
                 <div className="relative">
                   <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
@@ -241,23 +279,15 @@ export default function PaymentPage() {
                     className="pl-9"
                   />
                 </div>
-
-                {/* Dropdown results */}
                 {showDropdown && searchQuery.trim().length > 0 && (
                   <div className="absolute z-50 top-full mt-1 w-full bg-card border border-border rounded-xl shadow-lg overflow-hidden">
                     {filteredCustomers.length === 0 ? (
-                      <div className="px-4 py-3 text-sm text-muted-foreground text-center">
-                        No customer found — you can fill in details manually below
-                      </div>
+                      <div className="px-4 py-3 text-sm text-muted-foreground text-center">No customer found — you can fill in details manually below</div>
                     ) : (
                       <ul className="max-h-56 overflow-y-auto">
                         {filteredCustomers.map((c) => (
                           <li key={c.id}>
-                            <button
-                              type="button"
-                              onClick={() => selectCustomer(c)}
-                              className="w-full text-left px-4 py-3 hover:bg-primary/5 transition-colors border-b border-border last:border-0"
-                            >
+                            <button type="button" onClick={() => selectCustomer(c)} className="w-full text-left px-4 py-3 hover:bg-primary/5 transition-colors border-b border-border last:border-0">
                               <div className="flex items-center justify-between gap-2">
                                 <div>
                                   <p className="font-semibold text-foreground text-sm">{c.fullName}</p>
@@ -281,7 +311,6 @@ export default function PaymentPage() {
               </div>
             )}
 
-            {/* Manual fallback fields — shown always but readonly when customer selected */}
             {!selectedCustomer && (
               <div className="space-y-3 pt-1 border-t border-border">
                 <p className="text-xs text-muted-foreground">Or fill in manually if the customer is not registered:</p>

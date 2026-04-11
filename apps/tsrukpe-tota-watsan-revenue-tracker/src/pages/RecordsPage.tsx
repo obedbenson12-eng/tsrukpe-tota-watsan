@@ -31,6 +31,7 @@ export default function RecordsPage() {
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Payment | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -41,6 +42,17 @@ export default function RecordsPage() {
       setLoading(false);
     }
   }, []);
+
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    try {
+      const res = await getPayments({ limit: 200 });
+      setPayments(res.payments);
+      setLastUpdated(new Date());
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   useEffect(() => {
     load();
@@ -89,8 +101,9 @@ export default function RecordsPage() {
             <Button variant="outline" size="sm" onClick={() => window.print()} className="flex items-center gap-1.5 text-xs">
               <Printer size={13} /> Print Report
             </Button>
-            <Button variant="outline" size="sm" onClick={load} className="flex items-center gap-1.5 text-xs">
-              <RefreshCw size={13} /> Refresh
+            <Button variant="outline" size="sm" onClick={handleRefresh} disabled={refreshing} className="flex items-center gap-1.5 text-xs">
+              <RefreshCw size={13} className={refreshing ? 'animate-spin' : ''} />
+              {refreshing ? 'Refreshing...' : 'Refresh'}
             </Button>
           </div>
         </div>

@@ -81,3 +81,16 @@
     @apply bg-background text-foreground font-sans antialiased;
   }
 }
+
+@media print {
+  /* Hide everything that is not the receipt */
+  header, nav, footer, aside,
+  [class*="Header"], [class*="Footer"], [class*="Sidebar"] {
+    display: none !important;
+  }
+  /* Remove page background color — keep receipt clean white */
+  body {
+    background: white !important;
+    color: black !important;
+  }
+}

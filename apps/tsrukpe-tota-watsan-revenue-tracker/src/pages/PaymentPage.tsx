@@ -55,9 +55,9 @@ async function printReceipt(s: SuccessData, formattedDateTime: string) {
   <td align="right" style="font-size:10px;color:#888;line-height:1.8;vertical-align:top;"><div style="font-weight:600;">Receipt #${s.receiptNumber}</div><div>${formattedDateTime}</div></td>
 </tr></table>
 <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-bottom:20px;"><tbody>${rows}${balanceRow}</tbody></table>
-<table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-bottom:20px;border-radius:6px;overflow:hidden;border:2px solid #1e3a8a;"><tr>
-  <td style="background:#eef2fb;padding:14px 16px;vertical-align:middle;border-radius:6px 0 0 6px;"><div style="color:#1e3a8a;font-size:12px;font-weight:600;">Total Amount Paid</div></td>
-  <td style="background:#eef2fb;padding:14px 18px;text-align:right;vertical-align:middle;border-radius:0 6px 6px 0;white-space:nowrap;"><span style="color:#1e3a8a;font-size:22px;font-weight:900;">GHC ${s.amount}</span></td>
+<table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-bottom:20px;border-radius:6px;overflow:hidden;"><tr>
+  <td style="background:#1e3a8a;padding:14px 16px;vertical-align:middle;border-radius:6px 0 0 6px;"><div style="color:#fff;font-size:12px;opacity:0.85;font-weight:500;">Total Amount Paid</div></td>
+  <td style="background:#1e3a8a;padding:14px 18px;text-align:right;vertical-align:middle;border-radius:0 6px 6px 0;white-space:nowrap;"><span style="color:#fff;font-size:22px;font-weight:900;">GHC ${s.amount}</span></td>
 </tr></table>
 <div style="border-top:1px solid #e5e7eb;padding-top:12px;text-align:center;font-size:10px;color:#aaa;line-height:1.8;">
   <p>Thank you for your payment.</p><p>This is an official receipt from Tsrukpe-Tota Water &amp; Sanitation (WATSAN).</p>

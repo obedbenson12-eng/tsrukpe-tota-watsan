@@ -172,9 +172,9 @@ export default function CustomerHistoryPage() {
         <div style="font-size:22px;font-weight:900;color:#111;">${sortedPayments.length}</div>
         <div style="font-size:10px;color:#888;margin-top:2px;">Total Transactions</div>
       </td>
-      <td width="70%" style="background:#eef2fb;border-radius:6px;padding:12px 18px;text-align:right;border:2px solid #1e3a8a;">
-        <div style="font-size:10px;color:#1e3a8a;font-weight:600;">Total Amount Paid · ${periodLabel}</div>
-        <div style="font-size:22px;font-weight:900;color:#1e3a8a;margin-top:2px;">GHC ${totalPaid.toLocaleString('en-GH', { minimumFractionDigits: 2 })}</div>
+      <td width="70%" style="background:#1e3a8a;border-radius:6px;padding:12px 18px;text-align:right;">
+        <div style="font-size:10px;color:#cdd5f0;">Total Amount Paid · ${periodLabel}</div>
+        <div style="font-size:22px;font-weight:900;color:#fff;margin-top:2px;">GHC ${totalPaid.toLocaleString('en-GH', { minimumFractionDigits: 2 })}</div>
       </td>
     </tr>
   </table>

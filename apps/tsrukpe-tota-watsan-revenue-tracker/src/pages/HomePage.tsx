@@ -30,7 +30,11 @@ export default function HomePage() {
       setAlertsLoading(false);
     });
 
-    // Background auto-disconnection check — runs silently
+    // Background auto-disconnection check — runs silently (debounced to avoid rate limits)
+    const lastCheck = sessionStorage.getItem('lastDisconnectCheck');
+    const now = Date.now();
+    if (lastCheck && now - Number(lastCheck) < 60000) return; // skip if checked within 60s
+    sessionStorage.setItem('lastDisconnectCheck', String(now));
     checkDisconnect({}).then(res => {
       if (res.disconnected > 0) {
         setNewlyDisconnected(res.disconnectedNames);

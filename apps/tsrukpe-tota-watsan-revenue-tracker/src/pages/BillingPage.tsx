@@ -95,7 +95,11 @@ export default function BillingPage() {
       setReadings(r.readings);
       setCustomers(c.customers);
 
-      // Background auto-disconnection check — runs silently after data loads
+      // Background auto-disconnection check — skip if recently checked (avoids rate limits)
+      const lastCheck = sessionStorage.getItem('lastDisconnectCheck');
+      const now = Date.now();
+      if (lastCheck && now - Number(lastCheck) < 60000) return;
+      sessionStorage.setItem('lastDisconnectCheck', String(now));
       checkDisconnect({}).then(res => {
         if (res.disconnected > 0) {
           toast.warning(

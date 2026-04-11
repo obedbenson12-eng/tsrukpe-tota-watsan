@@ -81,6 +81,7 @@ export default function CustomersPage() {
   const stats = {
     total: customers.length,
     active: customers.filter((c) => c.status === 'Active').length,
+    inactive: customers.filter((c) => c.status === 'Inactive').length,
     disconnected: customers.filter((c) => c.status === 'Disconnected').length,
   };
 
@@ -91,7 +92,7 @@ export default function CustomersPage() {
         <div className="flex items-center justify-between mb-5">
           <div>
             <h2 className="text-2xl font-bold text-foreground">Customers</h2>
-            <p className="text-muted-foreground text-sm mt-0.5">{stats.total} registered · {stats.active} active</p>
+            <p className="text-muted-foreground text-sm mt-0.5">{stats.total} registered · {stats.active} active · {stats.inactive} inactive</p>
           </div>
           <Button onClick={openAdd} className="bg-primary text-primary-foreground font-bold flex items-center gap-2">
             <UserPlus size={16} /> Add Customer
@@ -99,10 +100,11 @@ export default function CustomersPage() {
         </div>
 
         {/* Stats bar */}
-        <div className="grid grid-cols-3 gap-3 mb-5">
+        <div className="grid grid-cols-4 gap-3 mb-5">
           {[
             { label: 'Total', value: stats.total, cls: 'text-foreground' },
             { label: 'Active', value: stats.active, cls: 'text-primary' },
+            { label: 'Inactive', value: stats.inactive, cls: 'text-muted-foreground' },
             { label: 'Disconnected', value: stats.disconnected, cls: 'text-destructive' },
           ].map((s) => (
             <div key={s.label} className="bg-card rounded-xl border border-border p-4 text-center shadow-sm">

@@ -168,7 +168,7 @@ function StatsRow({ data, loading }: { data: GetOwingCustomersOutputType | null;
   if (loading || !data) {
     return (
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        {[1, 2, 3, 4].map(i => <Skeleton key={i} className="h-[100px] rounded-2xl" />)}
+        {[1, 2, 3, 4].map(i => <Skeleton key={i} className="h-[52px] rounded-xl" />)}
       </div>
     );
   }
@@ -201,15 +201,16 @@ function StatsRow({ data, loading }: { data: GetOwingCustomersOutputType | null;
   ];
 
   return (
-    <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+    <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
       {cards.map(c => (
-        <div key={c.label} className="bg-card rounded-2xl border border-border p-4 shadow-sm">
-          <div className={`${c.iconBg} w-9 h-9 rounded-lg flex items-center justify-center mb-3`}>
-            <c.icon size={17} className="text-white" />
+        <div key={c.label} className="bg-card rounded-xl border border-border px-3 py-2.5 shadow-sm flex items-center gap-2.5">
+          <div className={`${c.iconBg} w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0`}>
+            <c.icon size={14} className="text-white" />
           </div>
-          <p className="text-xl font-bold text-foreground">{c.value}</p>
-          <p className="text-[11px] text-muted-foreground mt-0.5 font-medium">{c.label}</p>
-          <p className="text-[10px] text-muted-foreground/70 mt-0.5">{c.sub}</p>
+          <div className="min-w-0">
+            <p className="text-base font-bold text-foreground leading-tight">{c.value}</p>
+            <p className="text-[10px] text-muted-foreground font-medium truncate">{c.label}</p>
+          </div>
         </div>
       ))}
     </div>

@@ -3,7 +3,7 @@ import { trackLoginEvent } from '../hooks/useVisitorTracking';
 
 const SESSION_KEY = 'watsan_auth';
 const VALID_USERNAME = 'totawatsan';
-const VALID_PASSWORD = 'Watsantota';
+const VALID_PASSWORD = 'Ernestanku';
 
 type AuthContextType = {
   isAuthenticated: boolean;

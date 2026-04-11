@@ -21,6 +21,7 @@ export default createEndpoint({
       status: z.string().optional(),
       collectedBy: z.string().optional(),
       notes: z.string().optional(),
+      paymentTimestamp: z.string().optional(),
     })),
     hasMore: z.boolean(),
   }),
@@ -43,6 +44,7 @@ export default createEndpoint({
         status: r.status,
         collectedBy: r.collectedBy,
         notes: r.notes,
+        paymentTimestamp: r.paymentTimestamp,
       })),
       hasMore: result.hasMore,
     };

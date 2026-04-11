@@ -6,14 +6,15 @@ import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { CheckCircle, Printer, ClipboardList, Search, UserCheck, X, MapPin, Phone, Zap } from 'lucide-react';
+import { CheckCircle, Printer, ClipboardList, Search, UserCheck, X, MapPin, Phone, Zap, MessageSquare, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
 
 type Customer = GetCustomersOutputType['customers'][0];
 
 type SuccessData = {
   id: string; receiptNumber: string; fullName: string;
-  amount: string; type: string; date: string; collectedBy: string; method: string; location: string;
+  amount: string; type: string; date: string; collectedBy: string; method: string;
+  location: string; timestamp: string; smsSent: boolean;
 };
 
 const defaultForm = {
@@ -105,6 +106,8 @@ export default function PaymentPage() {
         type: form.paymentType, date: form.paymentDate,
         collectedBy: form.collectedBy, method: form.paymentMethod,
         location: form.housePlotNumber,
+        timestamp: res.timestamp,
+        smsSent: res.smsSent,
       });
     } catch {
       toast.error('Failed to submit payment. Please try again.');
@@ -123,7 +126,21 @@ export default function PaymentPage() {
             </div>
           </div>
           <h2 className="text-2xl font-bold text-foreground mb-1">Payment Recorded!</h2>
-          <p className="text-muted-foreground mb-6 text-sm">Visible to everyone on this link in real time</p>
+          <p className="text-muted-foreground mb-4 text-sm">Visible to everyone on this link in real time</p>
+
+          {/* SMS status banner */}
+          {success.smsSent ? (
+            <div className="flex items-center gap-2 bg-primary/10 border border-primary/20 rounded-xl px-4 py-2.5 mb-4 text-sm text-primary">
+              <MessageSquare size={15} className="flex-shrink-0" />
+              <span>SMS receipt sent to <strong>{form.phoneNumber}</strong></span>
+            </div>
+          ) : form.phoneNumber ? (
+            <div className="flex items-center gap-2 bg-destructive/10 border border-destructive/20 rounded-xl px-4 py-2.5 mb-4 text-sm text-destructive">
+              <AlertCircle size={15} className="flex-shrink-0" />
+              <span>SMS could not be delivered. Check the phone number.</span>
+            </div>
+          ) : null}
+
           <div className="bg-muted rounded-xl p-5 text-left space-y-3 mb-6 border border-border">
             <Row label="Receipt No." value={`#${success.receiptNumber}`} highlight />
             <Row label="Customer" value={success.fullName} />
@@ -132,7 +149,7 @@ export default function PaymentPage() {
             <Row label="Type" value={success.type} />
             <Row label="Method" value={success.method} />
             <Row label="Collected By" value={success.collectedBy} />
-            <Row label="Date" value={(() => { const d = new Date(success.date.includes('T') ? success.date : success.date + 'T00:00:00'); return isNaN(d.getTime()) ? success.date : d.toLocaleDateString(); })()} />
+            <Row label="Date & Time" value={new Date(success.timestamp).toLocaleString('en-GH', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true })} />
           </div>
           <div className="flex gap-3">
             <Button variant="outline" className="flex-1" onClick={() => window.print()}>

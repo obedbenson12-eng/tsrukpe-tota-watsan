@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "generatedAt": "2026-04-11T02:00:12.348Z",
+  "generatedAt": "2026-04-11T02:35:03.465Z",
   "integrations": {
     "tsrukpe-tota-watsan": {
       "idMappings": {
@@ -21,7 +21,8 @@
             "receiptNumber": "f9uv6iG52T5",
             "status": "fcZ6atKE5pe",
             "notes": "f66xua75mhP",
-            "collectedBy": "fuyL9y3FspK"
+            "collectedBy": "fuyL9y3FspK",
+            "paymentTimestamp": "fx8mRt1YHV6"
           },
           "Customers": {
             "fullName": "fbrw5RXDxkU",

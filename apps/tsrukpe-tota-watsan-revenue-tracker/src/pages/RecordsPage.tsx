@@ -167,8 +167,12 @@ export default function RecordsPage() {
                         </span>
                       )}
                       <span className="text-green-600 font-bold text-base">GH₵ {(p.amountPaid ?? 0).toLocaleString('en-GH', { minimumFractionDigits: 2 })}</span>
-                      {p.paymentDate && (
-                        <span className="text-xs text-muted-foreground ml-auto">{formatDate(p.paymentDate)}</span>
+                      {(p.paymentTimestamp || p.paymentDate) && (
+                        <span className="text-xs text-muted-foreground ml-auto">
+                          {p.paymentTimestamp
+                            ? new Date(p.paymentTimestamp).toLocaleString('en-GH', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true })
+                            : formatDate(p.paymentDate)}
+                        </span>
                       )}
                     </div>
 

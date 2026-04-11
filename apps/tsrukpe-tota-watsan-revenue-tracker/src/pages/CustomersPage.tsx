@@ -42,7 +42,7 @@ export default function CustomersPage() {
   const [regPaymentOpen, setRegPaymentOpen] = useState(false);
   const [regName, setRegName] = useState('');
   const [regPhone, setRegPhone] = useState('');
-  const [regAmount, setRegAmount] = useState('');
+  const [regAmount] = useState('100');
   const [regRedirecting, setRegRedirecting] = useState(false);
   const [regVerifying, setRegVerifying] = useState(false);
   const [regPrefill, setRegPrefill] = useState<{ fullName?: string; phoneNumber?: string } | undefined>();
@@ -102,7 +102,6 @@ export default function CustomersPage() {
   const openAdd = () => {
     setRegName('');
     setRegPhone('');
-    setRegAmount('');
     setRegPaymentOpen(true);
   };
 
@@ -335,17 +334,11 @@ export default function CustomersPage() {
             </div>
 
             <div>
-              <Label className="text-sm font-medium">Registration Fee (GHC) <span className="text-destructive">*</span></Label>
-              <Input
-                type="number"
-                min="0"
-                step="0.01"
-                value={regAmount}
-                onChange={e => setRegAmount(e.target.value)}
-                placeholder="0.00"
-                className="mt-1 text-lg font-semibold"
-                disabled={regRedirecting}
-              />
+              <Label className="text-sm font-medium">Registration Fee (GHC)</Label>
+              <div className="mt-1 flex items-center gap-3 bg-primary/5 border border-primary/20 rounded-lg px-4 py-2.5">
+                <span className="text-xl font-black text-primary">GHC 100.00</span>
+                <span className="text-xs text-muted-foreground">Fixed per WATSAN T&amp;C Section 3.1</span>
+              </div>
             </div>
 
             {/* Info: what happens next */}

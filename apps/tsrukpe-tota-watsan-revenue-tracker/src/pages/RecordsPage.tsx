@@ -193,9 +193,8 @@ export default function RecordsPage() {
             <Button size="sm" onClick={handlePrint} className="flex items-center gap-1.5 bg-primary text-primary-foreground">
               <Download size={14} /> PDF
             </Button>
-            <Button variant="outline" size="sm" onClick={handleRefresh} disabled={refreshing} className="flex items-center gap-1.5">
+            <Button variant="outline" size="icon" onClick={handleRefresh} disabled={refreshing} title="Refresh" className="h-8 w-8">
               <RefreshCw size={14} className={refreshing ? 'animate-spin' : ''} />
-              {refreshing ? '...' : 'Refresh'}
             </Button>
           </div>
         </div>

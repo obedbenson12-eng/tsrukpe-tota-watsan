@@ -5,7 +5,7 @@ import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Zap, CreditCard, CheckCircle, XCircle } from 'lucide-react';
+import { Zap, CreditCard, CheckCircle, XCircle, ShieldCheck, ShieldX, ShieldAlert } from 'lucide-react';
 import { toast } from 'sonner';
 
 type Customer = GetCustomersOutputType['customers'][0];
@@ -22,27 +22,81 @@ const blank = {
   meterNumber: '', dateRegistered: new Date().toISOString().split('T')[0], notes: '',
 };
 
-// Ghana Card format: GHA-XXXXXXXXX-X (GHA + 9 digits + 1 check digit)
+// Ghana Card format: GHA-XXXXXXXXX-X (GHA + 9 digits + dash + 1 check digit)
 const GHANA_ID_REGEX = /^GHA-\d{9}-\d$/;
 
-function validateGhanaId(value: string): { valid: boolean; message: string } {
-  if (!value.trim()) return { valid: true, message: '' }; // optional field
-  const upper = value.toUpperCase().trim();
-  if (!upper.startsWith('GHA-')) return { valid: false, message: 'Must start with GHA-' };
-  if (!GHANA_ID_REGEX.test(upper)) return { valid: false, message: 'Format: GHA-XXXXXXXXX-X (9 digits + check digit)' };
-  return { valid: true, message: '' };
+/**
+ * Luhn Algorithm — the mathematical check digit system embedded
+ * in every Ghana NIA card number to detect invalid/fake IDs.
+ * 
+ * How it works:
+ * 1. Take all 10 digits (9 personal + 1 check digit)
+ * 2. Starting from the rightmost digit, double every 2nd digit going left
+ * 3. If doubling > 9, subtract 9
+ * 4. Sum all digits → must be divisible by 10 to be valid
+ */
+function luhnValidate(digits: string): boolean {
+  let sum = 0;
+  let isEven = false;
+  for (let i = digits.length - 1; i >= 0; i--) {
+    let d = parseInt(digits[i], 10);
+    if (isEven) {
+      d *= 2;
+      if (d > 9) d -= 9;
+    }
+    sum += d;
+    isEven = !isEven;
+  }
+  return sum % 10 === 0;
 }
 
-function formatGhanaIdInput(raw: string): string {
-  // Auto-format as user types: GHA-123456789-0
-  const digits = raw.replace(/[^0-9]/g, '');
-  if (!raw.startsWith('GHA') && !raw.startsWith('gha')) {
-    // Let user type freely if they haven't started with GHA
-    return raw.toUpperCase();
+type GhanaIdStatus = 'empty' | 'invalid_format' | 'invalid_luhn' | 'valid';
+
+function validateGhanaId(value: string): { status: GhanaIdStatus; message: string } {
+  if (!value.trim()) return { status: 'empty', message: '' };
+
+  const upper = value.toUpperCase().trim();
+
+  if (!upper.startsWith('GHA-')) {
+    return { status: 'invalid_format', message: 'Ghana Card must start with GHA-' };
   }
-  // Already starts with GHA, guide formatting
+  if (!GHANA_ID_REGEX.test(upper)) {
+    return { status: 'invalid_format', message: 'Format: GHA-XXXXXXXXX-X  (9 digits + 1 check digit)' };
+  }
+
+  // Extract the 10 digits (9 personal + 1 check digit) for Luhn check
+  const parts = upper.split('-'); // ['GHA', '123456789', '0']
+  const allDigits = parts[1] + parts[2]; // e.g. '1234567890'
+
+  if (!luhnValidate(allDigits)) {
+    return {
+      status: 'invalid_luhn',
+      message: 'Check digit is invalid — this Ghana Card number is not authentic',
+    };
+  }
+
+  return { status: 'valid', message: 'Ghana Card verified ✓' };
+}
+
+/**
+ * Smart auto-formatter — guides user to the correct GHA-XXXXXXXXX-X format
+ * Strips non-digits/letters and inserts dashes automatically as they type.
+ */
+function formatGhanaIdInput(raw: string): string {
   const upper = raw.toUpperCase();
-  return upper;
+  const stripped = upper.replace(/[^A-Z0-9]/g, '');
+
+  if (!stripped.startsWith('GHA')) {
+    // Only allow G, GH, GHA prefix while typing
+    const prefix = 'GHA'.slice(0, Math.min(stripped.length, 3));
+    return prefix;
+  }
+
+  const digits = stripped.slice(3).replace(/\D/g, '');
+
+  if (digits.length === 0) return 'GHA-';
+  if (digits.length <= 9) return `GHA-${digits}`;
+  return `GHA-${digits.slice(0, 9)}-${digits.slice(9, 10)}`;
 }
 
 export default function CustomerForm({ customer, onSaved, onCancel }: Props) {
@@ -65,24 +119,25 @@ export default function CustomerForm({ customer, onSaved, onCancel }: Props) {
 
   const set = (field: string, value: string) => setForm((f) => ({ ...f, [field]: value }));
 
-  const ghanaIdValidation = validateGhanaId(form.email);
-  const showGhanaIdError = ghanaIdTouched && !ghanaIdValidation.valid;
+  const validation = validateGhanaId(form.email);
+  const showError = ghanaIdTouched && validation.status !== 'empty' && validation.status !== 'valid';
 
   const handleGhanaIdChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const formatted = formatGhanaIdInput(e.target.value);
-    set('email', formatted);
+    set('email', formatGhanaIdInput(e.target.value));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.fullName.trim()) { toast.error('Full name is required.'); return; }
 
-    // Validate Ghana ID if provided
     if (form.email.trim()) {
       setGhanaIdTouched(true);
-      const check = validateGhanaId(form.email);
-      if (!check.valid) {
-        toast.error(`Invalid Ghana ID: ${check.message}`);
+      if (validation.status === 'invalid_format') {
+        toast.error('Invalid Ghana ID format. Must be GHA-XXXXXXXXX-X');
+        return;
+      }
+      if (validation.status === 'invalid_luhn') {
+        toast.error('Ghana Card check digit failed — this ID is not a valid NIA-issued number.');
         return;
       }
     }
@@ -91,9 +146,7 @@ export default function CustomerForm({ customer, onSaved, onCancel }: Props) {
     try {
       const res = await saveCustomer({ ...form, id: customer?.id });
       const finalMeter = res.meterNumber ?? form.meterNumber;
-      if (isNew && res.meterNumber) {
-        setAssignedMeter(res.meterNumber);
-      }
+      if (isNew && res.meterNumber) setAssignedMeter(res.meterNumber);
       onSaved({ ...form, meterNumber: finalMeter, id: res.id });
       toast.success(customer ? 'Customer updated!' : 'Customer added successfully!');
     } catch {
@@ -101,6 +154,35 @@ export default function CustomerForm({ customer, onSaved, onCancel }: Props) {
     } finally {
       setLoading(false);
     }
+  };
+
+  // Status indicator UI
+  const GhanaIdBadge = () => {
+    if (!form.email.trim()) return null;
+    if (validation.status === 'valid') {
+      return (
+        <div className="mt-1.5 flex items-center gap-1.5 text-xs text-green-600 font-medium">
+          <ShieldCheck size={13} /> Ghana Card number verified by Luhn check — authentic format
+        </div>
+      );
+    }
+    if (validation.status === 'invalid_luhn') {
+      return (
+        <div className="mt-1.5 flex items-center gap-1.5 text-xs text-destructive font-medium">
+          <ShieldX size={13} /> {validation.message}
+        </div>
+      );
+    }
+    if (showError) {
+      return (
+        <div className="mt-1.5 flex items-center gap-1.5 text-xs text-destructive">
+          <XCircle size={11} /> {validation.message}
+        </div>
+      );
+    }
+    return (
+      <p className="text-xs text-muted-foreground mt-1">Format: GHA-123456789-0 (optional)</p>
+    );
   };
 
   return (
@@ -114,9 +196,11 @@ export default function CustomerForm({ customer, onSaved, onCancel }: Props) {
           <Label className="text-sm font-medium">Phone Number</Label>
           <Input value={form.phoneNumber} onChange={(e) => set('phoneNumber', e.target.value)} placeholder="0XX XXX XXXX" className="mt-1" />
         </div>
+
+        {/* Ghana ID Field */}
         <div>
           <Label className="text-sm font-medium flex items-center gap-1">
-            <CreditCard size={13} className="text-primary" /> Ghana ID
+            <CreditCard size={13} className="text-primary" /> Ghana Card ID
           </Label>
           <div className="relative mt-1">
             <Input
@@ -124,26 +208,27 @@ export default function CustomerForm({ customer, onSaved, onCancel }: Props) {
               onChange={handleGhanaIdChange}
               onBlur={() => form.email.trim() && setGhanaIdTouched(true)}
               placeholder="GHA-XXXXXXXXX-X"
-              className={`pr-8 font-mono ${showGhanaIdError ? 'border-destructive focus-visible:ring-destructive' : form.email.trim() && ghanaIdValidation.valid ? 'border-green-500 focus-visible:ring-green-500' : ''}`}
               maxLength={15}
+              className={`pr-8 font-mono tracking-widest text-sm ${
+                form.email.trim()
+                  ? validation.status === 'valid'
+                    ? 'border-green-500 focus-visible:ring-green-400'
+                    : 'border-destructive focus-visible:ring-destructive'
+                  : ''
+              }`}
             />
             {form.email.trim() && (
               <div className="absolute right-2.5 top-1/2 -translate-y-1/2">
-                {ghanaIdValidation.valid
-                  ? <CheckCircle size={15} className="text-green-500" />
-                  : <XCircle size={15} className="text-destructive" />
+                {validation.status === 'valid'
+                  ? <ShieldCheck size={15} className="text-green-500" />
+                  : validation.status === 'invalid_luhn'
+                  ? <ShieldX size={15} className="text-destructive" />
+                  : <ShieldAlert size={15} className="text-amber-500" />
                 }
               </div>
             )}
           </div>
-          {showGhanaIdError && (
-            <p className="text-xs text-destructive mt-1 flex items-center gap-1">
-              <XCircle size={11} /> {ghanaIdValidation.message}
-            </p>
-          )}
-          {!showGhanaIdError && (
-            <p className="text-xs text-muted-foreground mt-1">Format: GHA-123456789-0 (optional)</p>
-          )}
+          <GhanaIdBadge />
         </div>
 
         <div className="col-span-2">

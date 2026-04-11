@@ -198,7 +198,7 @@ export default function PaymentPage() {
               setForm(f => ({
                 ...f,
                 paymentType: 'Reconnection Payment',
-                paymentMethod: 'Mobile Money',
+                paymentMethod: 'Cash',
                 amountPaid: (outstandingDebt + RECONNECTION_FEE).toFixed(2),
               }));
             } else {

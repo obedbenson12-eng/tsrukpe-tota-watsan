@@ -2,14 +2,17 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from 'zite-auth-sdk';
 import Header from '@/components/Header';
+import Footer from '@/components/Footer';
 import BillCard from '@/components/BillCard';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { lookupBill } from 'zite-endpoints-sdk';
 import type { LookupBillOutputType } from 'zite-endpoints-sdk';
-import { Droplets, Search, Loader2, AlertCircle } from 'lucide-react';
+import { Search, Loader2, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
+
+const LOGO_URL = 'https://images.fillout.com/orgid-650474/flowpublicid-6zxgdaf1kb/widgetid-default/4BU4NcVeHKG5hK2qTSGuf6/pasted-image-1776900516807.png';
 
 type CustomerInfo = LookupBillOutputType['customer'];
 type BillInfo = LookupBillOutputType['bills'][0];
@@ -36,7 +39,7 @@ export default function Home() {
       } else {
         setCustomer(null);
         setBills([]);
-        toast.error('Account not found. Please check your account number or contact your WATSAN office.');
+        toast.error('Account not found. Please check your account number or contact the WATSAN office.');
       }
     } catch {
       toast.error('Something went wrong. Please try again.');
@@ -48,21 +51,24 @@ export default function Home() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-background">
+      <div className="min-h-screen bg-background flex flex-col">
         <Header />
         <div className="container mx-auto px-4 py-12 max-w-2xl space-y-4">
           <Skeleton className="h-36 w-full rounded-lg" />
         </div>
+        <Footer />
       </div>
     );
   }
 
-  if (!user) return <LandingPage onSignIn={() => loginWithRedirect({ initialView: 'login' })} onSignUp={() => loginWithRedirect({ initialView: 'signup' })} />;
+  if (!user) {
+    return <LandingPage onSignIn={() => loginWithRedirect({ initialView: 'login' })} onSignUp={() => loginWithRedirect({ initialView: 'signup' })} />;
+  }
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background flex flex-col">
       <Header />
-      <div className="container mx-auto px-4 py-10 max-w-2xl">
+      <div className="flex-1 container mx-auto px-4 py-10 max-w-2xl">
         <div className="bg-card border border-border rounded-lg p-7 mb-7 shadow-sm">
           <h2 className="text-xl font-semibold text-card-foreground mb-1">Find Your Bill</h2>
           <p className="text-sm text-muted-foreground mb-5">
@@ -114,35 +120,38 @@ export default function Home() {
           </div>
         )}
       </div>
+      <Footer />
     </div>
   );
 }
 
 function LandingPage({ onSignIn, onSignUp }: { onSignIn: () => void; onSignUp: () => void }) {
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background flex flex-col">
       <Header />
-      <div className="flex flex-col items-center justify-center py-24 px-6 text-center gap-7">
-        <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center">
-          <Droplets className="w-10 h-10 text-primary" />
-        </div>
+      <div className="flex-1 flex flex-col items-center justify-center py-20 px-6 text-center gap-7">
+        <img
+          src={LOGO_URL}
+          alt="WATSAN Logo"
+          className="h-24 w-24 rounded-full object-contain border-4 border-border shadow-lg bg-card"
+        />
         <div className="flex flex-col gap-3 max-w-md">
           <h1 className="text-4xl font-bold text-foreground leading-tight">Pay Your Water Bill</h1>
           <p className="text-lg text-muted-foreground">
-            Create an account or sign in to view and pay your WATSAN water bills online via Mobile Money.
+            The Tsrukpe-Tota WATSAN online bill payment portal. Create an account or sign in to view and pay your water bills via Mobile Money.
           </p>
         </div>
         <div className="flex items-center gap-4">
           <Button size="lg" onClick={onSignUp} className="px-8">Create Account</Button>
           <Button size="lg" variant="outline" onClick={onSignIn} className="px-8">Sign In</Button>
         </div>
-        <div className="grid grid-cols-3 gap-6 mt-6 max-w-lg w-full">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-4 max-w-lg w-full">
           {[
             { icon: '📱', title: 'Mobile Money', desc: 'Pay with MTN, Vodafone Cash or AirtelTigo' },
             { icon: '🧾', title: 'Instant Receipt', desc: 'Get a printable receipt right away' },
             { icon: '🔒', title: 'Secure & Easy', desc: 'Safe payments, no cash needed' },
           ].map(f => (
-            <div key={f.title} className="bg-card border border-border rounded-lg p-4 flex flex-col gap-1.5">
+            <div key={f.title} className="bg-card border border-border rounded-lg p-4 flex flex-col gap-1.5 text-left">
               <span className="text-2xl">{f.icon}</span>
               <p className="font-medium text-sm text-card-foreground">{f.title}</p>
               <p className="text-xs text-muted-foreground">{f.desc}</p>
@@ -150,6 +159,7 @@ function LandingPage({ onSignIn, onSignUp }: { onSignIn: () => void; onSignUp: (
           ))}
         </div>
       </div>
+      <Footer />
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { useEffect, useState, useRef } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from 'zite-auth-sdk';
 import Header from '@/components/Header';
+import Footer from '@/components/Footer';
 import AccountInfoCard from '@/components/AccountInfoCard';
 import BillBreakdownCard from '@/components/BillBreakdownCard';
 import PaymentForm, { PaymentStatus } from '@/components/PaymentForm';
@@ -88,32 +89,34 @@ export default function BillDetail() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-background">
+      <div className="min-h-screen bg-background flex flex-col">
         <Header />
-        <div className="container mx-auto px-4 py-8 max-w-2xl space-y-4">
+        <div className="flex-1 container mx-auto px-4 py-8 max-w-2xl space-y-4">
           <Skeleton className="h-32 w-full rounded-lg" />
           <Skeleton className="h-44 w-full rounded-lg" />
           <Skeleton className="h-52 w-full rounded-lg" />
         </div>
+        <Footer />
       </div>
     );
   }
 
   if (!bill || !customer) {
     return (
-      <div className="min-h-screen bg-background">
+      <div className="min-h-screen bg-background flex flex-col">
         <Header />
-        <div className="container mx-auto px-4 py-16 text-center">
+        <div className="flex-1 container mx-auto px-4 py-16 text-center">
           <p className="text-muted-foreground">Bill not found or access denied.</p>
         </div>
+        <Footer />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background flex flex-col">
       <Header />
-      <div className="container mx-auto px-4 py-8 max-w-2xl flex flex-col gap-5">
+      <div className="flex-1 container mx-auto px-4 py-8 max-w-2xl flex flex-col gap-5">
         <button
           onClick={() => navigate(-1)}
           className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors w-fit"
@@ -139,6 +142,7 @@ export default function BillDetail() {
           />
         )}
       </div>
+      <Footer />
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import Header from '@/components/Header';
+import Footer from '@/components/Footer';
 import { Button } from '@/components/ui/button';
 import { CheckCircle2, Printer, Home } from 'lucide-react';
 import { format } from 'date-fns';
@@ -19,9 +20,9 @@ export default function PaymentSuccess() {
   const newBalance = Math.max(0, (bill.totalDueGhs || 0) - amountPaid);
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background flex flex-col">
       <Header />
-      <div className="container mx-auto px-4 py-12 max-w-lg flex flex-col items-center gap-7">
+      <div className="flex-1 container mx-auto px-4 py-12 max-w-lg flex flex-col items-center gap-7">
         <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center">
           <CheckCircle2 className="w-10 h-10 text-primary" />
         </div>
@@ -35,8 +36,8 @@ export default function PaymentSuccess() {
 
         <div className="w-full bg-card border border-border rounded-lg overflow-hidden" id="receipt">
           <div className="bg-primary px-6 py-3 flex items-center justify-between">
-            <span className="text-primary-foreground font-semibold text-sm">Payment Receipt</span>
-            <span className="text-primary-foreground/70 text-xs font-mono">{reference}</span>
+            <span className="text-primary-foreground font-semibold text-sm">Payment Receipt — Tsrukpe-Tota WATSAN</span>
+            <span className="text-primary-foreground/70 text-xs font-mono hidden sm:block">{reference}</span>
           </div>
           <div className="p-6 flex flex-col gap-3 text-sm">
             <ReceiptRow label="Customer" value={customer?.fullName} />
@@ -61,6 +62,7 @@ export default function PaymentSuccess() {
           </Button>
         </div>
       </div>
+      <Footer />
     </div>
   );
 }

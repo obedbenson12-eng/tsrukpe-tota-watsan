@@ -1,20 +1,19 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getStats, GetStatsOutputType } from 'zite-endpoints-sdk';
-import { Wallet, CheckCircle, Clock, TrendingUp, ArrowRight, Droplets } from 'lucide-react';
+import { Wallet, CheckCircle, Clock, TrendingUp, ArrowRight, Droplets, RefreshCw } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export default function HomePage() {
   const [stats, setStats] = useState<GetStatsOutputType | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const load = () => getStats({}).then(setStats).finally(() => setLoading(false));
+  const load = () => {
+    setLoading(true);
+    getStats({}).then(setStats).finally(() => setLoading(false));
+  };
 
-  useEffect(() => {
-    load();
-    const interval = setInterval(load, 10000);
-    return () => clearInterval(interval);
-  }, []);
+  useEffect(() => { load(); }, []);
 
   const statCards = [
     { label: 'Total Revenue', value: stats ? `GHC ${stats.totalRevenue.toLocaleString('en-GH', { minimumFractionDigits: 2 })}` : null, icon: Wallet, iconBg: 'bg-primary', textColor: 'text-foreground' },
@@ -52,7 +51,12 @@ export default function HomePage() {
 
       {/* Stats */}
       <section className="container mx-auto px-4 py-8">
-        <h3 className="text-lg font-bold text-foreground mb-4">Revenue Overview</h3>
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-lg font-bold text-foreground">Revenue Overview</h3>
+          <button onClick={load} disabled={loading} className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-border transition-colors" title="Refresh stats">
+            <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
+          </button>
+        </div>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {statCards.map((card) => (
             <div key={card.label} className="bg-card rounded-2xl shadow-sm border border-border p-5">

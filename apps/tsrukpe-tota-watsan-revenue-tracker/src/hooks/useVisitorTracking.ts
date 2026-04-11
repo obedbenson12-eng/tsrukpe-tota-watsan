@@ -235,6 +235,8 @@ export function useVisitorTracking(username?: string) {
     if (trackedRef.current) return;
     trackedRef.current = true;
 
+    // Defer 3 seconds so the initial page render is not blocked
+    const timer = setTimeout(() => {
     const ua = navigator.userAgent;
     const screenSize = `${screen.width}x${screen.height}`;
 
@@ -261,6 +263,9 @@ export function useVisitorTracking(username?: string) {
       }).catch(() => {});
       sessionStorage.setItem(SESSION_VISIT_KEY, 'true');
     });
+    }, 3000);
+
+    return () => clearTimeout(timer);
   }, [username]);
 }
 

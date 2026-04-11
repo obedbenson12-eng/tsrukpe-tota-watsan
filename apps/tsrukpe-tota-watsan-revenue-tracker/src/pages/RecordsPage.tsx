@@ -33,11 +33,17 @@ export default function RecordsPage() {
   const [deleteTarget, setDeleteTarget] = useState<Payment | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [offset, setOffset] = useState(0);
+  const [hasMore, setHasMore] = useState(true);
+  const PAGE_SIZE = 50;
 
   const load = useCallback(async () => {
     try {
-      const res = await getPayments({ limit: 200 });
+      const res = await getPayments({ limit: PAGE_SIZE });
       setPayments(res.payments);
+      setOffset(res.payments.length);
+      setHasMore(res.hasMore);
       setLastUpdated(new Date());
     } finally {
       setLoading(false);
@@ -47,19 +53,29 @@ export default function RecordsPage() {
   const handleRefresh = async () => {
     setRefreshing(true);
     try {
-      const res = await getPayments({ limit: 200 });
+      const res = await getPayments({ limit: PAGE_SIZE });
       setPayments(res.payments);
+      setOffset(res.payments.length);
+      setHasMore(res.hasMore);
       setLastUpdated(new Date());
     } finally {
       setRefreshing(false);
     }
   };
 
-  useEffect(() => {
-    load();
-    const interval = setInterval(load, 10000);
-    return () => clearInterval(interval);
-  }, [load]);
+  const handleLoadMore = async () => {
+    setLoadingMore(true);
+    try {
+      const res = await getPayments({ limit: PAGE_SIZE, offset });
+      setPayments(prev => [...prev, ...res.payments]);
+      setOffset(prev => prev + res.payments.length);
+      setHasMore(res.hasMore);
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+
+  useEffect(() => { load(); }, [load]);
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
@@ -200,7 +216,7 @@ export default function RecordsPage() {
         </div>
 
         {lastUpdated && (
-          <p className="text-xs text-muted-foreground mb-4">Auto-refreshes every 10s · {lastUpdated.toLocaleTimeString()}</p>
+          <p className="text-xs text-muted-foreground mb-4">Last updated: {lastUpdated.toLocaleTimeString()}</p>
         )}
 
         {/* Filters */}
@@ -289,6 +305,15 @@ export default function RecordsPage() {
           </div>
         )}
       </div>
+
+      {/* Load more */}
+      {!loading && hasMore && filtered.length > 0 && (
+        <div className="max-w-2xl mx-auto px-4 pb-6 flex justify-center">
+          <Button variant="outline" onClick={handleLoadMore} disabled={loadingMore} className="flex items-center gap-2">
+            {loadingMore ? <><RefreshCw size={14} className="animate-spin" /> Loading…</> : 'Load more records'}
+          </Button>
+        </div>
+      )}
 
       <AlertDialog open={!!deleteTarget} onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}>
         <AlertDialogContent>

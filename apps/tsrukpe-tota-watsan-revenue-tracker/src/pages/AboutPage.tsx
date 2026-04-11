@@ -1,6 +1,6 @@
 import { Droplets, Users, Target, Phone, MapPin, CheckCircle, Mail } from 'lucide-react';
 
-const committeeMembers = [
+const committeeGroups = [
   {
     role: 'Chairman',
     roleDesc: 'Committee Chairman',
@@ -40,18 +40,8 @@ function Avatar({ name }: { name: string }) {
     .map((n) => n[0])
     .join('');
   return (
-    <div className="w-20 h-20 rounded-full bg-primary flex items-center justify-center mx-auto mb-3 shadow">
-      <span className="text-primary-foreground font-bold text-xl">{initials}</span>
-    </div>
-  );
-}
-
-function MemberCard({ name, roleDesc }: { name: string; roleDesc: string }) {
-  return (
-    <div className="bg-card rounded-2xl shadow border border-border p-5 flex flex-col items-center text-center min-w-[140px]">
-      <Avatar name={name} />
-      <p className="font-bold text-foreground text-sm leading-tight">{name}</p>
-      <p className="text-muted-foreground text-xs mt-1">{roleDesc}</p>
+    <div className="w-16 h-16 rounded-full bg-primary flex items-center justify-center mx-auto mb-3 shadow">
+      <span className="text-primary-foreground font-bold text-lg">{initials}</span>
     </div>
   );
 }
@@ -75,6 +65,7 @@ export default function AboutPage() {
       </section>
 
       <div className="container mx-auto max-w-5xl px-4 py-12 space-y-10">
+
         {/* Who We Are */}
         <section className="bg-card rounded-2xl shadow border border-border p-8">
           <div className="flex items-center gap-3 mb-4">
@@ -97,15 +88,29 @@ export default function AboutPage() {
             <h3 className="text-xl font-bold text-primary">Committee Members</h3>
           </div>
 
-          <div className="space-y-10">
-            {committeeMembers.map((group) => (
+          <div className="space-y-8">
+            {committeeGroups.map((group) => (
               <div key={group.role}>
-                <h4 className="text-base font-bold text-foreground mb-4 border-b border-border pb-2">
-                  {group.role}
-                </h4>
-                <div className="flex flex-wrap gap-4 justify-start">
+                {/* Role header */}
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="h-px flex-1 bg-border" />
+                  <span className="text-xs font-bold uppercase tracking-widest text-muted-foreground px-2">
+                    {group.role}
+                  </span>
+                  <div className="h-px flex-1 bg-border" />
+                </div>
+
+                {/* Member cards in a row */}
+                <div className="flex flex-wrap gap-4 justify-center">
                   {group.names.map((name) => (
-                    <MemberCard key={name} name={name} roleDesc={group.roleDesc} />
+                    <div
+                      key={name}
+                      className="bg-muted rounded-2xl border border-border p-5 flex flex-col items-center text-center w-44 shadow-sm hover:shadow-md transition-shadow"
+                    >
+                      <Avatar name={name} />
+                      <p className="font-bold text-foreground text-sm leading-tight">{name}</p>
+                      <p className="text-muted-foreground text-xs mt-1">{group.roleDesc}</p>
+                    </div>
                   ))}
                 </div>
               </div>

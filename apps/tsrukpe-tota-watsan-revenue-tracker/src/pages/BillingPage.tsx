@@ -257,7 +257,7 @@ export default function BillingPage() {
   };
 
   return (
-    <div className="min-h-screen bg-muted/70 py-8 px-4">
+    <div className="min-h-screen bg-muted py-8 px-4">
       <div className="max-w-2xl mx-auto">
         {/* Header */}
         <div className="flex items-center justify-between mb-5">

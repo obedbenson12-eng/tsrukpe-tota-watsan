@@ -53,7 +53,7 @@ export default function HomePage() {
   const PREVIEW_COUNT = 3;
 
   return (
-    <div className="min-h-screen bg-muted/70">
+    <div className="min-h-screen bg-muted">
 
       {/* ── Auto-disconnect banner ── */}
       {newlyDisconnected.length > 0 && !bannerDismissed && (

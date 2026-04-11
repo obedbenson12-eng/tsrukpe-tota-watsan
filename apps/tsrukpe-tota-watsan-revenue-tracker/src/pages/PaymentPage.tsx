@@ -328,7 +328,7 @@ export default function PaymentPage() {
   // ── Verifying (after Paystack redirect back) ───────────────────────────────
   if (verifying) {
     return (
-      <div className="min-h-screen bg-muted/70 flex items-center justify-center px-4">
+      <div className="min-h-screen bg-muted flex items-center justify-center px-4">
         <div className="bg-card rounded-2xl shadow-lg p-8 max-w-sm w-full text-center border border-border space-y-4">
           <div className="flex justify-center">
             <div className="bg-primary/10 rounded-full p-4">
@@ -346,7 +346,7 @@ export default function PaymentPage() {
   if (success) {
     const fmt = new Date(success.timestamp).toLocaleString('en-GH', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true });
     return (
-      <div className="min-h-screen bg-muted/70 flex items-center justify-center px-4 py-10">
+      <div className="min-h-screen bg-muted flex items-center justify-center px-4 py-10">
         <div className="bg-card rounded-2xl shadow-lg p-6 max-w-md w-full text-center border border-border">
           <div className="flex justify-center mb-3">
             <div className="bg-primary/10 rounded-full p-4"><CheckCircle size={44} className="text-primary" /></div>
@@ -422,7 +422,7 @@ export default function PaymentPage() {
 
   // ── Main form ──────────────────────────────────────────────────────────────
   return (
-    <div className="min-h-screen bg-muted/70 py-8 px-4">
+    <div className="min-h-screen bg-muted py-8 px-4">
       <div className="max-w-xl mx-auto">
         <div className="mb-6">
           <h2 className="text-2xl font-bold text-foreground">Collect Revenue</h2>

@@ -13,6 +13,7 @@ export default function Home() {
       <Header />
       <HeroSection />
       <div className="flex flex-col gap-6 px-4 py-8 container mx-auto max-w-2xl">
+        <WelcomeBanner />
         <WhoWeAreCard />
         <MissionCard />
         <VisionCard />
@@ -77,6 +78,21 @@ function SectionCard({ icon, title, preview, onClick }: {
       </div>
       <p className="text-sm text-muted-foreground line-clamp-2">{preview}</p>
     </button>
+  );
+}
+
+/* ─── Welcome Banner ─── */
+function WelcomeBanner() {
+  return (
+    <div className="bg-card rounded-xl border border-border p-6 text-center">
+      <Droplets className="w-8 h-8 text-primary mx-auto mb-3" />
+      <h2 className="text-lg font-bold text-card-foreground mb-2">Welcome to the WATSAN Payment Portal</h2>
+      <p className="text-sm text-muted-foreground leading-relaxed mb-3">
+        This portal allows you to conveniently view and pay your water bills online. Simply tap the{' '}
+        <span className="font-semibold text-foreground">☰ menu</span> at the top right, enter your meter number, and make your payment securely via Mobile Money.
+      </p>
+      <p className="text-xs text-muted-foreground/80 italic">Fast, easy, and secure — pay anytime, anywhere.</p>
+    </div>
   );
 }
 

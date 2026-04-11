@@ -145,7 +145,7 @@ export default function AboutPage() {
           <div className="flex items-center gap-3 mb-4">
             <div className="bg-primary p-2 rounded-lg"><Users size={22} className="text-primary-foreground" /></div>
             <h3 className="text-xl font-bold text-primary">Who We Are</h3>
-            <span className="ml-auto text-xs text-muted-foreground">Tap to read</span>
+
           </div>
           <p className="text-foreground leading-relaxed">
             The <strong>Tsrukpe-Tota Water and Sanitation (WATSAN)</strong> is a community-based organization established to manage and deliver clean water supply and proper sanitation services to the residents of the Tsrukpe-Tota community.
@@ -193,7 +193,6 @@ export default function AboutPage() {
             <div className="flex items-center gap-3 mb-3">
               <Target size={22} className="text-primary" />
               <h3 className="text-lg font-bold text-primary">Our Mission</h3>
-              <span className="ml-auto text-xs text-muted-foreground">Tap</span>
             </div>
             <p className="text-muted-foreground leading-relaxed text-sm">
               To provide affordable, reliable, and sustainable water and sanitation services to every member of the Tsrukpe-Tota community, ensuring improved health and quality of life for all residents.
@@ -204,7 +203,6 @@ export default function AboutPage() {
             <div className="flex items-center gap-3 mb-3">
               <Droplets size={22} className="text-primary" />
               <h3 className="text-lg font-bold text-primary">Our Vision</h3>
-              <span className="ml-auto text-xs text-muted-foreground">Tap</span>
             </div>
             <p className="text-muted-foreground leading-relaxed text-sm">
               A Tsrukpe-Tota community where every resident has consistent access to clean, safe water and proper sanitation — free from waterborne diseases and with a clean, healthy environment.
@@ -289,7 +287,7 @@ export default function AboutPage() {
           <div className="relative z-10">
             <div className="flex items-center justify-between mb-5">
               <h3 className="text-xl font-bold">Contact Us</h3>
-              <span className="text-xs text-primary-foreground/60">Tap for details</span>
+
             </div>
             <div className="space-y-3">
               <div className="flex items-center gap-3"><MapPin size={18} className="text-primary-foreground/70 flex-shrink-0" /><span className="text-sm">Tsrukpe Tota, North-Dayi District, Volta Region</span></div>

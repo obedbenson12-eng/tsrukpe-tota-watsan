@@ -187,7 +187,7 @@ function buildPrintHtml(data: BillSheetData, logoSrc: string): string {
           </tr>
           <tr>
             <td style="padding:3px 0;font-size:10.5px;color:#333;vertical-align:top;width:18px;font-weight:700;">4.</td>
-            <td style="padding:3px 0;font-size:10.5px;color:#333;line-height:1.6;"><b style="color:#1e3a8a;">Payment Point:</b> Pay at the WATSAN office or through the designated collection point.</td>
+            <td style="padding:3px 0;font-size:10.5px;color:#333;line-height:1.6;"><b style="color:#1e3a8a;">Payment Point:</b> Pay at the <b>Tsrukpe-Tota Post Office Square</b>.</td>
           </tr>
         </table>
       </td>
@@ -338,7 +338,7 @@ export default function BillSheet({ open, onClose, data }: Props) {
                   { label: 'Payment Due:', labelColor: '#1e3a8a', text: <>This bill must be paid within <b>thirty (30) days</b> from the date of issue.</> },
                   { label: 'Late Payment:', labelColor: '#b91c1c', text: <>Failure to pay within the 30-day period may result in <b>temporary disconnection</b> of water supply.</> },
                   { label: 'Reconnection Fee:', labelColor: '#b91c1c', text: <>A reconnection charge of <b>GH₵ 50.00</b> applies after disconnection, in addition to settlement of all outstanding bills.</> },
-                  { label: 'Payment Point:', labelColor: '#1e3a8a', text: <>Pay at the WATSAN office or through the designated collection point.</> },
+                  { label: 'Payment Point:', labelColor: '#1e3a8a', text: <>Pay at the <b>Tsrukpe-Tota Post Office Square</b>.</> },
                 ].map((item, i) => (
                   <tr key={i}>
                     <td style={{ padding: '3px 0', fontSize: 10.5, color: '#333', verticalAlign: 'top', width: 18, fontWeight: 700 }}>{i + 1}.</td>

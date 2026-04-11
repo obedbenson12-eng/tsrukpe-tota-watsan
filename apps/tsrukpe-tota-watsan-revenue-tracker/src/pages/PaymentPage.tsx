@@ -1,12 +1,20 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { submitPayment, getCustomers, getCustomerBill, GetCustomersOutputType } from 'zite-endpoints-sdk';
+import {
+  submitPayment, getCustomers, getCustomerBill,
+  initializeCharge, verifyPaystackPayment,
+  GetCustomersOutputType,
+} from 'zite-endpoints-sdk';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { CheckCircle, Printer, ClipboardList, Search, UserCheck, X, MapPin, Phone, Zap, MessageSquare, AlertCircle, UserPlus, Download, Receipt } from 'lucide-react';
+import {
+  CheckCircle, Printer, ClipboardList, Search, UserCheck, X,
+  MapPin, Phone, Zap, MessageSquare, AlertCircle, UserPlus,
+  Download, Receipt, Smartphone, Clock, RefreshCw, Copy,
+} from 'lucide-react';
 import { toast } from 'sonner';
 import { getLogoBase64, printBanner, printBaseStyle, openPrintWindow } from '@/utils/printUtils';
 
@@ -28,6 +36,8 @@ type SuccessData = {
   billUpdated: boolean; billStatus?: string; billBalance?: number;
 };
 
+type MoMoState = 'idle' | 'sending' | 'waiting' | 'timeout';
+
 const defaultForm = {
   amountPaid: '', paymentType: 'Monthly Water Bill', paymentMethod: 'Cash',
   paymentDate: new Date().toISOString().split('T')[0], collectedBy: '', notes: '',
@@ -43,12 +53,9 @@ async function printReceipt(s: SuccessData, formattedDateTime: string) {
     : '';
 
   const rows = [
-    ['Customer', s.fullName],
-    ['Location', s.location || '—'],
-    ['Amount Paid', `GHC ${s.amount}`],
-    ['Payment Type', s.type],
-    ['Payment Method', s.method],
-    ['Collected By', s.collectedBy],
+    ['Customer', s.fullName], ['Location', s.location || '—'],
+    ['Amount Paid', `GHC ${s.amount}`], ['Payment Type', s.type],
+    ['Payment Method', s.method], ['Collected By', s.collectedBy],
     ['Date & Time', formattedDateTime],
   ].map(([label, value]) => `
     <tr style="border-bottom:1px solid #e5e7eb;">
@@ -57,38 +64,22 @@ async function printReceipt(s: SuccessData, formattedDateTime: string) {
     </tr>`).join('');
 
   const html = `<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8"/>
-  <title>Receipt #${s.receiptNumber}</title>
-  <style>
-    ${printBaseStyle()}
-    body { max-width: 520px; margin: 0 auto; padding: 28px 32px; }
-  </style>
-</head>
-<body>
+<html><head><meta charset="utf-8"/><title>Receipt #${s.receiptNumber}</title>
+<style>${printBaseStyle()} body{max-width:520px;margin:0 auto;padding:28px 32px;}</style>
+</head><body>
   <div class="watermark">WATSAN</div>
   ${printBanner(logoSrc)}
-
   <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:16px;">
     <tr>
-      <td>
-        <div style="font-size:15px;font-weight:900;color:#1e3a8a;text-transform:uppercase;letter-spacing:1.5px;">Payment Receipt</div>
-      </td>
+      <td><div style="font-size:15px;font-weight:900;color:#1e3a8a;text-transform:uppercase;letter-spacing:1.5px;">Payment Receipt</div></td>
       <td align="right" style="font-size:10px;color:#888;line-height:1.8;vertical-align:top;">
-        <div style="font-weight:600;">Receipt #${s.receiptNumber}</div>
-        <div>${formattedDateTime}</div>
+        <div style="font-weight:600;">Receipt #${s.receiptNumber}</div><div>${formattedDateTime}</div>
       </td>
     </tr>
   </table>
-
   <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-bottom:20px;">
-    <tbody>
-      ${rows}
-      ${balanceRow}
-    </tbody>
+    <tbody>${rows}${balanceRow}</tbody>
   </table>
-
   <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-bottom:20px;border-radius:6px;overflow:hidden;">
     <tr>
       <td style="background:#1e3a8a;padding:14px 16px;vertical-align:middle;border-radius:6px 0 0 6px;">
@@ -99,13 +90,11 @@ async function printReceipt(s: SuccessData, formattedDateTime: string) {
       </td>
     </tr>
   </table>
-
   <div style="border-top:1px solid #e5e7eb;padding-top:12px;text-align:center;font-size:10px;color:#aaa;line-height:1.8;">
     <p>Thank you for your payment.</p>
     <p>This is an official receipt from Tsrukpe-Tota Water &amp; Sanitation (WATSAN).</p>
   </div>
-</body>
-</html>`;
+</body></html>`;
   openPrintWindow(html, 580, 820);
 }
 
@@ -125,11 +114,19 @@ export default function PaymentPage() {
   const [billLoading, setBillLoading] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
 
+  // MoMo / Paystack state
+  const [momoPhone, setMomoPhone] = useState('');
+  const [momoProvider, setMomoProvider] = useState<'mtn' | 'vod' | 'tgo'>('mtn');
+  const [momoState, setMomoState] = useState<MoMoState>('idle');
+  const [momoRef, setMomoRef] = useState('');
+  const [momoDisplayText, setMomoDisplayText] = useState('');
+  const [pollCount, setPollCount] = useState(0);
+  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const isMoMo = form.paymentMethod === 'Mobile Money';
+
   useEffect(() => {
-    getCustomers({}).then((res) => {
-      setCustomers(res.customers);
-      setCustomersLoaded(true);
-    });
+    getCustomers({}).then((res) => { setCustomers(res.customers); setCustomersLoaded(true); });
   }, []);
 
   useEffect(() => {
@@ -139,6 +136,9 @@ export default function PaymentPage() {
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
   }, []);
+
+  // Cleanup polling on unmount
+  useEffect(() => () => { if (pollRef.current) clearInterval(pollRef.current); }, []);
 
   const filteredCustomers = searchQuery.trim().length > 0
     ? customers.filter((c) => {
@@ -152,30 +152,114 @@ export default function PaymentPage() {
   const selectCustomer = (c: Customer) => {
     setSelectedCustomer(c);
     setPhoneNumber(c.phoneNumber ?? '');
+    setMomoPhone(c.phoneNumber ?? '');
     setSearchQuery('');
     setShowDropdown(false);
-    // Fetch bill info
     if (c.fullName) {
       setBillLoading(true);
       setBillInfo(null);
-      getCustomerBill({ customerName: c.fullName }).then((res) => {
-        setBillInfo(res);
-        // Pre-fill amount with balance if available
-        if (res.hasBill && res.balance && res.balance > 0) {
-          setForm((f) => ({ ...f, amountPaid: res.balance!.toFixed(2) }));
-        }
-      }).catch(() => setBillInfo(null)).finally(() => setBillLoading(false));
+      getCustomerBill({ customerName: c.fullName })
+        .then((res) => {
+          setBillInfo(res);
+          if (res.hasBill && res.balance && res.balance > 0) {
+            setForm((f) => ({ ...f, amountPaid: res.balance!.toFixed(2) }));
+          }
+        }).catch(() => setBillInfo(null)).finally(() => setBillLoading(false));
     }
   };
 
   const clearCustomer = () => {
-    setSelectedCustomer(null);
-    setPhoneNumber('');
-    setBillInfo(null);
-    setForm(defaultForm);
+    setSelectedCustomer(null); setPhoneNumber(''); setMomoPhone('');
+    setBillInfo(null); setForm(defaultForm); resetMoMo();
   };
   const set = (field: string, value: string) => setForm((f) => ({ ...f, [field]: value }));
 
+  const resetMoMo = () => {
+    if (pollRef.current) clearInterval(pollRef.current);
+    setMomoState('idle'); setMomoRef(''); setMomoDisplayText(''); setPollCount(0);
+  };
+
+  // Poll Paystack for verification
+  const startPolling = (reference: string) => {
+    let attempts = 0;
+    const MAX = 12; // 60 seconds
+
+    pollRef.current = setInterval(async () => {
+      attempts++;
+      setPollCount(attempts);
+
+      try {
+        const res = await verifyPaystackPayment({
+          reference,
+          customerName: selectedCustomer?.fullName ?? '',
+          customerLocation: selectedCustomer?.location ?? '',
+          phoneNumber: momoPhone,
+          paymentType: form.paymentType,
+          collectedBy: form.collectedBy,
+        });
+
+        if (res.verified) {
+          clearInterval(pollRef.current!);
+          setMomoState('idle');
+          setSuccess({
+            id: reference,
+            receiptNumber: res.receiptNumber ?? '',
+            fullName: selectedCustomer?.fullName ?? '',
+            amount: (res.amount ?? 0).toLocaleString('en-GH', { minimumFractionDigits: 2 }),
+            type: form.paymentType,
+            date: (res.timestamp ?? new Date().toISOString()).split('T')[0],
+            collectedBy: form.collectedBy || 'Paystack',
+            method: 'Mobile Money (Paystack)',
+            location: selectedCustomer?.location ?? '',
+            timestamp: res.timestamp ?? new Date().toISOString(),
+            smsSent: false,
+            billUpdated: res.billUpdated ?? false,
+            billStatus: res.billStatus,
+            billBalance: res.billBalance,
+          });
+        } else if (attempts >= MAX) {
+          clearInterval(pollRef.current!);
+          setMomoState('timeout');
+        }
+      } catch {
+        if (attempts >= MAX) { clearInterval(pollRef.current!); setMomoState('timeout'); }
+      }
+    }, 5000);
+  };
+
+  const handleSendMoMoPrompt = async () => {
+    if (!selectedCustomer) { toast.error('Please select a customer.'); return; }
+    if (!form.amountPaid || parseFloat(form.amountPaid) <= 0) { toast.error('Enter a valid amount.'); return; }
+    if (!momoPhone.trim()) { toast.error('Enter the customer MoMo phone number.'); return; }
+    if (!form.collectedBy.trim()) { toast.error('Collected By is required.'); return; }
+
+    setMomoState('sending');
+    try {
+      const res = await initializeCharge({
+        amount: parseFloat(form.amountPaid),
+        phone: momoPhone,
+        provider: momoProvider,
+        customerName: selectedCustomer.fullName ?? '',
+        paymentType: form.paymentType,
+      });
+
+      if (!res.success || !res.reference) {
+        toast.error(res.error ?? 'Failed to send MoMo prompt. Please try again.');
+        setMomoState('idle');
+        return;
+      }
+
+      setMomoRef(res.reference);
+      setMomoDisplayText(res.displayText ?? 'MoMo prompt sent to customer phone');
+      setMomoState('waiting');
+      startPolling(res.reference);
+    } catch {
+      toast.error('Network error. Please try again.');
+      setMomoState('idle');
+    }
+  };
+
+  // Manual submit (Cash / Bank Transfer)
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedCustomer) { toast.error('Please select a registered customer.'); return; }
@@ -195,42 +279,30 @@ export default function PaymentPage() {
         notes: form.notes,
       });
       setSuccess({
-        id: res.id,
-        receiptNumber: res.receiptNumber,
+        id: res.id, receiptNumber: res.receiptNumber,
         fullName: selectedCustomer.fullName ?? '',
         amount: parseFloat(form.amountPaid).toLocaleString('en-GH', { minimumFractionDigits: 2 }),
-        type: form.paymentType,
-        date: form.paymentDate,
-        collectedBy: form.collectedBy,
-        method: form.paymentMethod,
-        location: selectedCustomer.location ?? '',
-        timestamp: res.timestamp,
-        smsSent: res.smsSent,
-        smsError: res.smsError,
-        billUpdated: res.billUpdated,
-        billStatus: res.billStatus,
-        billBalance: res.billBalance,
+        type: form.paymentType, date: form.paymentDate,
+        collectedBy: form.collectedBy, method: form.paymentMethod,
+        location: selectedCustomer.location ?? '', timestamp: res.timestamp,
+        smsSent: res.smsSent, smsError: res.smsError,
+        billUpdated: res.billUpdated, billStatus: res.billStatus, billBalance: res.billBalance,
       });
-    } catch {
-      toast.error('Failed to submit payment. Please try again.');
-    } finally {
-      setLoading(false);
-    }
+    } catch { toast.error('Failed to submit payment. Please try again.'); }
+    finally { setLoading(false); }
   };
 
+  // ── Success screen ──────────────────────────────────────────────────────────
   if (success) {
     const formattedDateTime = new Date(success.timestamp).toLocaleString('en-GH', {
       day: '2-digit', month: 'short', year: 'numeric',
       hour: '2-digit', minute: '2-digit', hour12: true,
     });
-
     return (
       <div className="min-h-screen bg-muted flex items-center justify-center px-4 py-10">
         <div className="bg-card rounded-2xl shadow-lg p-6 max-w-md w-full text-center border border-border">
           <div className="flex justify-center mb-3">
-            <div className="bg-primary/10 rounded-full p-4">
-              <CheckCircle size={44} className="text-primary" />
-            </div>
+            <div className="bg-primary/10 rounded-full p-4"><CheckCircle size={44} className="text-primary" /></div>
           </div>
           <h2 className="text-xl font-bold text-foreground mb-1">Payment Recorded!</h2>
           <p className="text-muted-foreground mb-4 text-sm">Receipt generated successfully</p>
@@ -264,7 +336,6 @@ export default function PaymentPage() {
             <Row label="Collected By" value={success.collectedBy} />
             <Row label="Date & Time" value={formattedDateTime} />
           </div>
-
           <div className="flex gap-2 mb-3">
             <Button variant="outline" size="sm" className="flex-1 flex items-center justify-center gap-1.5" onClick={() => printReceipt(success, formattedDateTime)}>
               <Printer size={14} /> Print
@@ -274,7 +345,7 @@ export default function PaymentPage() {
             </Button>
           </div>
           <Button className="w-full bg-primary text-primary-foreground font-bold"
-            onClick={() => { setSuccess(null); setSelectedCustomer(null); setForm(defaultForm); setPhoneNumber(''); setBillInfo(null); }}>
+            onClick={() => { setSuccess(null); setSelectedCustomer(null); setForm(defaultForm); setPhoneNumber(''); setBillInfo(null); resetMoMo(); }}>
             New Payment
           </Button>
           <button onClick={() => navigate('/records')} className="mt-3 text-sm text-primary hover:underline flex items-center gap-1 mx-auto">
@@ -285,6 +356,7 @@ export default function PaymentPage() {
     );
   }
 
+  // ── Main form ───────────────────────────────────────────────────────────────
   return (
     <div className="min-h-screen bg-muted py-8 px-4">
       <div className="max-w-xl mx-auto">
@@ -293,7 +365,27 @@ export default function PaymentPage() {
           <p className="text-muted-foreground text-sm mt-1">Only registered customers can make payments.</p>
         </div>
 
+        {/* MoMo Reference Card */}
+        <div className="bg-card border border-border rounded-2xl p-4 mb-5 flex items-center gap-4 shadow-sm">
+          <div className="w-10 h-10 rounded-full bg-yellow-400 flex items-center justify-center flex-shrink-0 shadow">
+            <Smartphone size={18} className="text-yellow-900" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-xs font-bold text-muted-foreground uppercase tracking-wide">MTN MoMo (Manual Fallback)</p>
+            <p className="font-bold text-foreground text-base tracking-widest font-mono">0539429110</p>
+            <p className="text-xs text-muted-foreground">Obed Kweku Banson</p>
+          </div>
+          <button
+            onClick={() => { navigator.clipboard.writeText('0539429110'); toast.success('Number copied!'); }}
+            className="p-2 rounded-lg hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
+            title="Copy number"
+          >
+            <Copy size={15} />
+          </button>
+        </div>
+
         <form onSubmit={handleSubmit} className="space-y-4">
+          {/* Customer Select */}
           <div className="bg-card rounded-2xl shadow-sm border border-border p-6 space-y-4">
             <h3 className="font-bold text-foreground text-base">1. Select Registered Customer</h3>
 
@@ -301,9 +393,7 @@ export default function PaymentPage() {
               <div>
                 <div className="flex items-start justify-between gap-3 bg-primary/5 border border-primary/20 rounded-xl p-4">
                   <div className="flex items-start gap-3">
-                    <div className="bg-primary/10 rounded-full p-2 mt-0.5">
-                      <UserCheck size={18} className="text-primary" />
-                    </div>
+                    <div className="bg-primary/10 rounded-full p-2 mt-0.5"><UserCheck size={18} className="text-primary" /></div>
                     <div>
                       <p className="font-bold text-foreground">{selectedCustomer.fullName}</p>
                       <div className="flex flex-wrap gap-x-3 gap-y-0.5 mt-1 text-xs text-muted-foreground">
@@ -321,7 +411,6 @@ export default function PaymentPage() {
                   </button>
                 </div>
 
-                {/* Outstanding Bill Banner */}
                 {billLoading && (
                   <div className="mt-3 bg-muted rounded-xl px-4 py-3 flex items-center gap-2 text-sm text-muted-foreground animate-pulse">
                     <Receipt size={14} /> Checking outstanding balance...
@@ -405,6 +494,7 @@ export default function PaymentPage() {
             )}
           </div>
 
+          {/* Payment Details */}
           {selectedCustomer && (
             <div className="bg-card rounded-2xl shadow-sm border border-border p-6 space-y-4">
               <h3 className="font-bold text-foreground text-base">2. Payment Details</h3>
@@ -432,31 +522,124 @@ export default function PaymentPage() {
               </div>
               <div>
                 <Label className="text-sm font-medium">Payment Method <span className="text-destructive">*</span></Label>
-                <Select value={form.paymentMethod} onValueChange={(v) => set('paymentMethod', v)}>
+                <Select value={form.paymentMethod} onValueChange={(v) => { set('paymentMethod', v); resetMoMo(); }}>
                   <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="Cash">Cash</SelectItem>
-                    <SelectItem value="Mobile Money">Mobile Money</SelectItem>
+                    <SelectItem value="Mobile Money">Mobile Money (Paystack)</SelectItem>
                     <SelectItem value="Bank Transfer">Bank Transfer</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
-              <div>
-                <Label className="text-sm font-medium">Payment Date <span className="text-destructive">*</span></Label>
-                <Input type="date" value={form.paymentDate} onChange={(e) => set('paymentDate', e.target.value)} className="mt-1" />
-              </div>
+
+              {/* MoMo fields */}
+              {isMoMo && (
+                <div className="space-y-3 bg-muted/50 rounded-xl p-4 border border-border">
+                  <p className="text-xs font-bold text-primary uppercase tracking-wide flex items-center gap-1.5">
+                    <Smartphone size={12} /> Paystack MoMo — Customer will get a prompt on their phone
+                  </p>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <Label className="text-sm font-medium">Network</Label>
+                      <Select value={momoProvider} onValueChange={(v) => setMomoProvider(v as 'mtn' | 'vod' | 'tgo')}>
+                        <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="mtn">MTN</SelectItem>
+                          <SelectItem value="vod">Vodafone</SelectItem>
+                          <SelectItem value="tgo">AirtelTigo</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div>
+                      <Label className="text-sm font-medium">MoMo Phone Number</Label>
+                      <Input value={momoPhone} onChange={(e) => setMomoPhone(e.target.value)} placeholder="e.g. 0551234987" className="mt-1 font-mono" />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {!isMoMo && (
+                <div>
+                  <Label className="text-sm font-medium">Payment Date <span className="text-destructive">*</span></Label>
+                  <Input type="date" value={form.paymentDate} onChange={(e) => set('paymentDate', e.target.value)} className="mt-1" />
+                </div>
+              )}
               <div>
                 <Label className="text-sm font-medium">Collected By <span className="text-destructive">*</span></Label>
                 <Input value={form.collectedBy} onChange={(e) => set('collectedBy', e.target.value)} placeholder="Staff name" className="mt-1" />
               </div>
-              <div>
-                <Label className="text-sm font-medium">Notes (Optional)</Label>
-                <Textarea value={form.notes} onChange={(e) => set('notes', e.target.value)} placeholder="Additional remarks..." className="mt-1 resize-none" rows={3} />
-              </div>
+              {!isMoMo && (
+                <div>
+                  <Label className="text-sm font-medium">Notes (Optional)</Label>
+                  <Textarea value={form.notes} onChange={(e) => set('notes', e.target.value)} placeholder="Additional remarks..." className="mt-1 resize-none" rows={3} />
+                </div>
+              )}
             </div>
           )}
 
-          {selectedCustomer && (
+          {/* MoMo Prompt Status */}
+          {selectedCustomer && isMoMo && momoState === 'waiting' && (
+            <div className="bg-card border border-primary/30 rounded-2xl p-5 space-y-3">
+              <div className="flex items-center gap-3">
+                <div className="relative flex-shrink-0">
+                  <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                    <Smartphone size={20} className="text-primary" />
+                  </div>
+                  <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-green-500 rounded-full animate-ping" />
+                </div>
+                <div>
+                  <p className="font-bold text-foreground text-sm">MoMo prompt sent!</p>
+                  <p className="text-xs text-muted-foreground">{momoDisplayText}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <Clock size={12} className="animate-pulse" />
+                <span>Waiting for customer to enter PIN on their phone… ({pollCount * 5}s / 60s)</span>
+              </div>
+              <div className="w-full bg-muted rounded-full h-1.5 overflow-hidden">
+                <div
+                  className="h-full bg-primary rounded-full transition-all duration-500"
+                  style={{ width: `${Math.min((pollCount / 12) * 100, 100)}%` }}
+                />
+              </div>
+              <p className="text-xs text-muted-foreground">Ref: <span className="font-mono">{momoRef}</span></p>
+            </div>
+          )}
+
+          {selectedCustomer && isMoMo && momoState === 'timeout' && (
+            <div className="bg-card border border-destructive/30 rounded-2xl p-5 space-y-3">
+              <div className="flex items-start gap-3">
+                <AlertCircle size={20} className="text-destructive flex-shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-bold text-foreground text-sm">Payment not confirmed</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">The customer did not complete the MoMo prompt in time. You can resend the prompt or collect payment manually.</p>
+                </div>
+              </div>
+              <Button type="button" size="sm" variant="outline" onClick={resetMoMo} className="flex items-center gap-1.5">
+                <RefreshCw size={13} /> Try Again
+              </Button>
+            </div>
+          )}
+
+          {/* Action Buttons */}
+          {selectedCustomer && isMoMo && momoState === 'idle' && (
+            <Button
+              type="button"
+              onClick={handleSendMoMoPrompt}
+              disabled={momoState !== 'idle'}
+              className="w-full bg-primary text-primary-foreground font-bold py-4 rounded-xl text-base flex items-center justify-center gap-2"
+            >
+              <Smartphone size={18} /> Send MoMo Prompt to Customer
+            </Button>
+          )}
+
+          {selectedCustomer && isMoMo && momoState === 'sending' && (
+            <Button disabled className="w-full py-4 rounded-xl text-base flex items-center justify-center gap-2">
+              <RefreshCw size={16} className="animate-spin" /> Sending prompt...
+            </Button>
+          )}
+
+          {selectedCustomer && !isMoMo && (
             <Button type="submit" disabled={loading} className="w-full bg-primary text-primary-foreground font-bold py-4 rounded-xl text-base">
               {loading ? 'Recording...' : 'Record Payment & Generate Receipt'}
             </Button>

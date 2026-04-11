@@ -3,10 +3,9 @@ import { getPayments, getCustomers, GetCustomersOutputType, GetPaymentsOutputTyp
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Skeleton } from '@/components/ui/skeleton';
 import {
   Search, Printer, User, Phone, MapPin, Zap,
-  Calendar, TrendingUp, CheckCircle, Clock, X,
+  Calendar, CheckCircle, Clock, X,
 } from 'lucide-react';
 import { toast } from 'sonner';
 

@@ -36,9 +36,19 @@ export default createEndpoint({
         limit: 100,
       });
 
-      const openBills = records.filter(
-        (r) => r.billStatus === 'Unpaid' || r.billStatus === 'Partial'
-      );
+      // Only consider real meter reading bills — skip old debts added manually
+      const openBills = records.filter((r) => {
+        if (r.billStatus !== 'Unpaid' && r.billStatus !== 'Partial') return false;
+        // Skip old debts from manual records (identified by note or all-zero readings)
+        if (r.notes && r.notes.includes('Old debt from manual records')) return false;
+        if (
+          (r.previousReading ?? 0) === 0 &&
+          (r.currentReading ?? 0) === 0 &&
+          (r.unitsConsumed ?? 0) === 0 &&
+          (r.ratePerUnit ?? 0) === 0
+        ) return false;
+        return true;
+      });
       if (openBills.length === 0) continue;
 
       // Sort ascending — oldest first

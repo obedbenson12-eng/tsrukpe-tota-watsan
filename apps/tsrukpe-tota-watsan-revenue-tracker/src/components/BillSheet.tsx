@@ -165,9 +165,38 @@ function buildPrintHtml(data: BillSheetData, logoSrc: string): string {
 
   ${notesHtml}
 
+  <!-- IMPORTANT NOTICES -->
+  <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-bottom:16px;border:1.5px solid #b45309;border-radius:6px;overflow:hidden;">
+    <tr>
+      <td style="-webkit-print-color-adjust:exact;print-color-adjust:exact;background:#fffbeb;padding:12px 16px;">
+        <div style="font-size:10px;font-weight:900;color:#1e3a8a;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;padding-bottom:5px;border-bottom:1px solid #d97706;">
+          &#9888;&nbsp; Important Notices
+        </div>
+        <table width="100%" cellpadding="0" cellspacing="0">
+          <tr>
+            <td style="padding:3px 0;font-size:10.5px;color:#333;vertical-align:top;width:18px;font-weight:700;">1.</td>
+            <td style="padding:3px 0;font-size:10.5px;color:#333;line-height:1.6;"><b style="color:#1e3a8a;">Payment Due:</b> This bill must be paid within <b>thirty (30) days</b> from the date of issue.</td>
+          </tr>
+          <tr>
+            <td style="padding:3px 0;font-size:10.5px;color:#333;vertical-align:top;width:18px;font-weight:700;">2.</td>
+            <td style="padding:3px 0;font-size:10.5px;color:#333;line-height:1.6;"><b style="color:#b91c1c;">Late Payment:</b> Failure to pay within the 30-day period may result in <b>temporary disconnection</b> of water supply.</td>
+          </tr>
+          <tr>
+            <td style="padding:3px 0;font-size:10.5px;color:#333;vertical-align:top;width:18px;font-weight:700;">3.</td>
+            <td style="padding:3px 0;font-size:10.5px;color:#333;line-height:1.6;"><b style="color:#b91c1c;">Reconnection Fee:</b> A reconnection charge of <b>GH&#8373; 50.00</b> applies after disconnection, in addition to settlement of all outstanding bills.</td>
+          </tr>
+          <tr>
+            <td style="padding:3px 0;font-size:10.5px;color:#333;vertical-align:top;width:18px;font-weight:700;">4.</td>
+            <td style="padding:3px 0;font-size:10.5px;color:#333;line-height:1.6;"><b style="color:#1e3a8a;">Payment Point:</b> Pay at the WATSAN office or through the designated collection point.</td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+
   <div style="border-top:1px solid #e5e7eb;padding-top:10px;text-align:center;font-size:9.5px;color:#aaa;line-height:1.7;">
-    <p>Please pay at the WATSAN office or through the designated collection point.</p>
     <p>Tsrukpe-Tota Water &amp; Sanitation (WATSAN) &middot; Community Water &amp; Sanitation Agency</p>
+    <p>North Dayi District, Volta Region, Ghana</p>
   </div>
 </body>
 </html>`;
@@ -298,10 +327,34 @@ export default function BillSheet({ open, onClose, data }: Props) {
             </div>
           )}
 
+          {/* Important Notices */}
+          <div style={{ border: '1.5px solid #b45309', borderRadius: 6, overflow: 'hidden', marginBottom: 16 }}>
+            <div style={{ background: '#fffbeb', padding: '12px 16px' }}>
+              <div style={{ fontSize: 10, fontWeight: 900, color: '#1e3a8a', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8, paddingBottom: 5, borderBottom: '1px solid #d97706' }}>
+                ⚠ Important Notices
+              </div>
+              <table width="100%" cellPadding={0} cellSpacing={0}><tbody>
+                {[
+                  { label: 'Payment Due:', labelColor: '#1e3a8a', text: <>This bill must be paid within <b>thirty (30) days</b> from the date of issue.</> },
+                  { label: 'Late Payment:', labelColor: '#b91c1c', text: <>Failure to pay within the 30-day period may result in <b>temporary disconnection</b> of water supply.</> },
+                  { label: 'Reconnection Fee:', labelColor: '#b91c1c', text: <>A reconnection charge of <b>GH₵ 50.00</b> applies after disconnection, in addition to settlement of all outstanding bills.</> },
+                  { label: 'Payment Point:', labelColor: '#1e3a8a', text: <>Pay at the WATSAN office or through the designated collection point.</> },
+                ].map((item, i) => (
+                  <tr key={i}>
+                    <td style={{ padding: '3px 0', fontSize: 10.5, color: '#333', verticalAlign: 'top', width: 18, fontWeight: 700 }}>{i + 1}.</td>
+                    <td style={{ padding: '3px 0', fontSize: 10.5, color: '#333', lineHeight: 1.6 }}>
+                      <b style={{ color: item.labelColor }}>{item.label}</b> {item.text}
+                    </td>
+                  </tr>
+                ))}
+              </tbody></table>
+            </div>
+          </div>
+
           {/* Footer */}
           <div style={{ borderTop: '1px solid #e5e7eb', paddingTop: 10, textAlign: 'center', fontSize: 9.5, color: '#aaa', lineHeight: 1.7 }}>
-            <p>Please pay at the WATSAN office or through the designated collection point.</p>
             <p>Tsrukpe-Tota Water &amp; Sanitation (WATSAN) · Community Water &amp; Sanitation Agency</p>
+            <p>North Dayi District, Volta Region, Ghana</p>
           </div>
         </div>
 

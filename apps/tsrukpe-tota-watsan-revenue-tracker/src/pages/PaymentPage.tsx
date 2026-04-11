@@ -244,7 +244,9 @@ export default function PaymentPage() {
       });
 
       if (!res.success || !res.reference) {
-        toast.error(res.error ?? 'Failed to send MoMo prompt. Please try again.');
+        const errMsg = res.error ?? 'Failed to send MoMo prompt. Please try again.';
+        toast.error(errMsg, { duration: 8000 });
+        console.error('[MoMo] Paystack error:', errMsg, res.rawResponse);
         setMomoState('idle');
         return;
       }
@@ -253,8 +255,9 @@ export default function PaymentPage() {
       setMomoDisplayText(res.displayText ?? 'MoMo prompt sent to customer phone');
       setMomoState('waiting');
       startPolling(res.reference);
-    } catch {
-      toast.error('Network error. Please try again.');
+    } catch (err) {
+      console.error('[MoMo] initializeCharge call failed:', err);
+      toast.error('Network error. Could not reach payment server. Please try again.', { duration: 8000 });
       setMomoState('idle');
     }
   };

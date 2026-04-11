@@ -4,9 +4,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { UserPlus, Search, Pencil, Trash2, MapPin, Phone, Zap, FileText, Hash, Download } from 'lucide-react';
+import { UserPlus, Search, Pencil, Trash2, MapPin, Phone, Zap, FileText, Hash, Printer } from 'lucide-react';
 import { printRegistrationForm } from '@/utils/registrationFormPrint';
 import { toast } from 'sonner';
+import { getLogoBase64, printBanner, printBaseStyle, openPrintWindow } from '@/utils/printUtils';
 import CustomerForm from '@/components/CustomerForm';
 
 type Customer = GetCustomersOutputType['customers'][0];
@@ -76,22 +77,70 @@ export default function CustomersPage() {
     disconnected: customers.filter((c) => c.status === 'Disconnected').length,
   };
 
-  const downloadCsv = () => {
-    if (filtered.length === 0) { toast.error('No customers to export'); return; }
-    const headers = ['Full Name','Phone','Location','GPS Address','Meter Number','Area Code','Postal Address','Connection Type','Status','Date Registered','Notes'];
-    const rows = filtered.map((c) => [
-      c.fullName ?? '', c.phoneNumber ?? '', c.location ?? '', c.houseNumber ?? '',
-      c.meterNumber ?? '', (c as any).areaCode ?? '', c.postalAddress ?? '',
-      c.connectionType ?? '', c.status ?? '', c.dateRegistered ?? '', c.notes ?? '',
-    ]);
-    const escape = (v: string) => `"${v.replace(/"/g, '""')}"`;
-    const csv = [headers.map(escape).join(','), ...rows.map((r) => r.map(escape).join(','))].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = `customers_${new Date().toISOString().slice(0,10)}.csv`;
-    a.click(); URL.revokeObjectURL(url);
-    toast.success(`Exported ${filtered.length} customers`);
+  const printCustomerList = async () => {
+    if (filtered.length === 0) { toast.error('No customers to print'); return; }
+    const logoSrc = await getLogoBase64();
+    const generatedAt = new Date().toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
+    const TH = `background:#1e3a8a;-webkit-print-color-adjust:exact;print-color-adjust:exact;color:#fff;padding:8px 8px;text-align:left;font-size:9px;font-weight:700;border:none;`;
+    const rows = filtered.map((c, i) => {
+      const rowBg = i % 2 === 1 ? 'background:#f5f7fc;-webkit-print-color-adjust:exact;print-color-adjust:exact;' : '';
+      const TD = `padding:7px 8px;font-size:10px;border-bottom:1px solid #e5e7eb;${rowBg}`;
+      return `<tr>
+        <td style="${TD}text-align:center;color:#888;width:28px;">${i + 1}</td>
+        <td style="${TD}font-weight:600;">${c.fullName ?? ''}</td>
+        <td style="${TD}">${c.phoneNumber ?? '-'}</td>
+        <td style="${TD}">${c.location ?? '-'}</td>
+        <td style="${TD}">${c.meterNumber ?? '-'}</td>
+        <td style="${TD}">${c.connectionType ?? '-'}</td>
+        <td style="${TD}text-align:center;"><span style="display:inline-block;padding:2px 8px;border-radius:10px;font-size:9px;font-weight:600;${c.status === 'Active' ? 'background:#dcfce7;color:#166534;' : c.status === 'Disconnected' ? 'background:#fee2e2;color:#991b1b;' : 'background:#f3f4f6;color:#6b7280;'}">${c.status ?? '-'}</span></td>
+      </tr>`;
+    }).join('');
+
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"/><title>Customer List</title>
+<style>
+  ${printBaseStyle()}
+  table { border-collapse: collapse; width: 100%; }
+  @media print { * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; } }
+</style></head><body>
+<div class="watermark">WATSAN</div>
+${printBanner(logoSrc)}
+
+<div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:12px;">
+  <div>
+    <div style="font-size:15px;font-weight:800;color:#1e3a8a;">Customer List</div>
+    <div style="font-size:10px;color:#888;margin-top:2px;">Generated: ${generatedAt}</div>
+  </div>
+  <div style="background:#1e3a8a;-webkit-print-color-adjust:exact;print-color-adjust:exact;color:#fff;padding:8px 18px;border-radius:8px;text-align:center;">
+    <div style="font-size:9px;text-transform:uppercase;letter-spacing:0.5px;opacity:0.8;">Total Customers</div>
+    <div style="font-size:20px;font-weight:900;">${filtered.length}</div>
+  </div>
+</div>
+
+<table>
+  <thead><tr>
+    <th style="${TH}text-align:center;width:28px;">#</th>
+    <th style="${TH}">Full Name</th>
+    <th style="${TH}">Phone</th>
+    <th style="${TH}">Location</th>
+    <th style="${TH}">Meter No.</th>
+    <th style="${TH}">Type</th>
+    <th style="${TH}text-align:center;">Status</th>
+  </tr></thead>
+  <tbody>${rows}
+    <tr>
+      <td colspan="7" style="-webkit-print-color-adjust:exact;print-color-adjust:exact;background:#eef1f8;padding:9px 10px;font-size:11px;font-weight:800;text-align:right;color:#1e3a8a;border-top:2px solid #1e3a8a;">
+        Total: ${filtered.length} customer${filtered.length !== 1 ? 's' : ''}
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<div style="margin-top:18px;text-align:center;font-size:9px;color:#aaa;">
+  Tsrukpe-Tota WATSAN &mdash; Water &amp; Sanitation &bull; ${new Date().getFullYear()}
+</div>
+</body></html>`;
+
+    openPrintWindow(html, 900, 1000);
   };
 
   return (
@@ -104,8 +153,8 @@ export default function CustomersPage() {
             <p className="text-muted-foreground text-sm mt-0.5">{stats.total} registered · {stats.active} active · {stats.inactive} inactive</p>
           </div>
           <div className="flex gap-2">
-            <Button variant="outline" onClick={downloadCsv} className="flex items-center gap-2">
-              <Download size={16} /> Export
+            <Button variant="outline" onClick={printCustomerList} className="flex items-center gap-2">
+              <Printer size={16} /> Print List
             </Button>
             <Button onClick={openAdd} className="bg-primary text-primary-foreground font-bold flex items-center gap-2">
               <UserPlus size={16} /> Add Customer

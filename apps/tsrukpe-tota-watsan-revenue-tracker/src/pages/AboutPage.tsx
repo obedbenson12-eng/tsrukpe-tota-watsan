@@ -27,11 +27,8 @@ export default function AboutPage() {
             </div>
             <h3 className="text-xl font-bold text-[#003580]">Who We Are</h3>
           </div>
-          <p className="text-gray-700 leading-relaxed mb-4">
-            The <strong>Tsrukpe-Tota Water and Sanitation (WATSAN)</strong> is a community-based organization established to manage and deliver clean water supply and proper sanitation services to the residents of the Tsrukpe-Tota community.
-          </p>
           <p className="text-gray-700 leading-relaxed">
-            Operating under the Community Water and Sanitation Agency (CWSA) framework, we are committed to ensuring that every household in our community has access to safe drinking water and adequate sanitation facilities at affordable prices.
+            The <strong>Tsrukpe-Tota Water and Sanitation (WATSAN)</strong> is a community-based organization established to manage and deliver clean water supply and proper sanitation services to the residents of the Tsrukpe-Tota community.
           </p>
         </section>
 

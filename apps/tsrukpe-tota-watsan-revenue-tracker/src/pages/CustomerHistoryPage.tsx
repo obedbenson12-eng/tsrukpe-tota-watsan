@@ -113,7 +113,7 @@ export default function CustomerHistoryPage() {
       <div className="max-w-2xl mx-auto">
 
         {/* Header */}
-        <div className="flex items-start justify-between mb-6">
+        <div className="flex items-start justify-between mb-6 print:hidden">
           <div>
             <h2 className="text-2xl font-bold text-foreground">Customer Payment History</h2>
             <p className="text-muted-foreground text-sm mt-1">Search a customer to view & print their payment records</p>

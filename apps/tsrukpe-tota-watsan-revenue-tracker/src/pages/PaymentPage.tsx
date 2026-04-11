@@ -419,42 +419,66 @@ export default function PaymentPage() {
                   <div className="mt-3 bg-destructive/5 border border-destructive/30 rounded-xl overflow-hidden">
                     <div className="flex items-center gap-2 px-4 py-3 bg-destructive/10 border-b border-destructive/20">
                       <WifiOff size={15} className="text-destructive flex-shrink-0" />
-                      <p className="text-sm font-bold text-destructive">Account Disconnected — Pay Everything At Once</p>
+                      <p className="text-sm font-bold text-destructive">Account Disconnected — Reconnection Payment Required</p>
                     </div>
                     <div className="p-4 space-y-3">
                       <p className="text-xs text-muted-foreground leading-relaxed">
                         One payment covers both the outstanding debt <strong>and</strong> the reconnection fee. The system automatically splits and records them separately.
                       </p>
-                      {/* Auto-calculated breakdown */}
-                      <div className="bg-card border border-border rounded-lg overflow-hidden">
-                        <div className="divide-y divide-border">
-                          <div className="flex items-center justify-between px-3 py-2.5 text-sm">
-                            <span className="text-muted-foreground flex items-center gap-1.5">
-                              <span className="bg-destructive text-destructive-foreground rounded-full w-4 h-4 flex-shrink-0 flex items-center justify-center font-bold text-[9px]">1</span>
-                              Outstanding debt
-                              {billInfo?.billCount && billInfo.billCount > 1 && (
-                                <span className="text-[10px] text-muted-foreground">({billInfo.billCount} bills)</span>
-                              )}
-                            </span>
-                            <span className="font-bold text-destructive">
-                              {billLoading ? '…' : billInfo?.balance && billInfo.balance > 0 ? `GHC ${billInfo.balance.toFixed(2)}` : <span className="text-muted-foreground text-xs">None ✓</span>}
-                            </span>
+
+                      {billLoading ? (
+                        <div className="flex items-center gap-2 text-xs text-muted-foreground animate-pulse py-2">
+                          <Loader2 size={12} className="animate-spin" /> Calculating outstanding balance...
+                        </div>
+                      ) : (
+                        <div className="bg-card border border-border rounded-lg overflow-hidden">
+                          <div className="px-3 py-2 bg-muted border-b border-border">
+                            <p className="text-xs font-bold text-foreground uppercase tracking-wide">What the Customer Owes</p>
                           </div>
-                          <div className="flex items-center justify-between px-3 py-2.5 text-sm">
-                            <span className="text-muted-foreground flex items-center gap-1.5">
-                              <span className="bg-destructive text-destructive-foreground rounded-full w-4 h-4 flex-shrink-0 flex items-center justify-center font-bold text-[9px]">2</span>
-                              Reconnection fee
-                            </span>
-                            <span className="font-bold text-destructive">GHC {RECONNECTION_FEE}.00</span>
-                          </div>
-                          <div className="flex items-center justify-between px-3 py-3 bg-destructive/5">
-                            <span className="font-bold text-foreground text-sm">Total (Pre-filled in Form)</span>
-                            <span className="text-base font-black text-destructive">
-                              GHC {((billInfo?.balance ?? 0) + RECONNECTION_FEE).toFixed(2)}
-                            </span>
+                          <div className="divide-y divide-border">
+                            {/* Outstanding debt row */}
+                            <div className="flex items-center justify-between px-3 py-3">
+                              <div>
+                                <p className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                                  <span className="bg-destructive text-destructive-foreground rounded-full w-4 h-4 flex-shrink-0 flex items-center justify-center font-bold text-[9px]">1</span>
+                                  Outstanding Water Bill Debt
+                                  {billInfo?.billCount && billInfo.billCount > 1 && (
+                                    <span className="text-[10px] text-muted-foreground font-normal">({billInfo.billCount} bills)</span>
+                                  )}
+                                </p>
+                                {billInfo?.oldestMonth && (
+                                  <p className="text-[10px] text-muted-foreground mt-0.5 ml-5">From {billInfo.oldestMonth} onwards</p>
+                                )}
+                              </div>
+                              <span className="text-base font-black text-destructive ml-4">
+                                {billInfo?.balance && billInfo.balance > 0
+                                  ? `GHC ${billInfo.balance.toFixed(2)}`
+                                  : <span className="text-sm font-semibold text-muted-foreground">None ✓</span>
+                                }
+                              </span>
+                            </div>
+                            {/* Reconnection fee row */}
+                            <div className="flex items-center justify-between px-3 py-3">
+                              <p className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                                <span className="bg-destructive text-destructive-foreground rounded-full w-4 h-4 flex-shrink-0 flex items-center justify-center font-bold text-[9px]">2</span>
+                                Reconnection Fee (Fixed)
+                              </p>
+                              <span className="text-base font-black text-destructive ml-4">GHC {RECONNECTION_FEE}.00</span>
+                            </div>
+                            {/* Total */}
+                            <div className="flex items-center justify-between px-3 py-3 bg-destructive/5">
+                              <div>
+                                <p className="text-sm font-bold text-foreground">Total to Pay</p>
+                                <p className="text-[10px] text-muted-foreground mt-0.5">Pre-filled in the form below</p>
+                              </div>
+                              <span className="text-xl font-black text-destructive ml-4">
+                                GHC {((billInfo?.balance ?? 0) + RECONNECTION_FEE).toFixed(2)}
+                              </span>
+                            </div>
                           </div>
                         </div>
-                      </div>
+                      )}
+
                       <div className="flex items-center gap-2 bg-primary/5 border border-primary/20 rounded-lg px-3 py-2">
                         <CheckCircle size={13} className="text-primary flex-shrink-0" />
                         <p className="text-xs text-primary font-medium">Account will be <strong>automatically reactivated</strong> once payment is confirmed</p>
@@ -463,12 +487,13 @@ export default function PaymentPage() {
                   </div>
                 )}
 
-                {billLoading && (
+                {/* Outstanding balance — active customers only */}
+                {selectedCustomer.status !== 'Disconnected' && billLoading && (
                   <div className="mt-3 bg-muted rounded-xl px-4 py-3 flex items-center gap-2 text-sm text-muted-foreground animate-pulse">
                     <Receipt size={14} /> Checking outstanding balance...
                   </div>
                 )}
-                {!billLoading && billInfo?.hasBill && billInfo.balance !== undefined && billInfo.balance > 0 && (
+                {selectedCustomer.status !== 'Disconnected' && !billLoading && billInfo?.hasBill && billInfo.balance !== undefined && billInfo.balance > 0 && (
                   <div className="mt-3 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 flex items-center justify-between gap-3">
                     <div className="flex items-start gap-2">
                       <AlertCircle size={16} className="text-amber-600 flex-shrink-0 mt-0.5" />
@@ -488,7 +513,7 @@ export default function PaymentPage() {
                     <p className="text-lg font-black text-amber-800 flex-shrink-0">GHC {billInfo.balance.toFixed(2)}</p>
                   </div>
                 )}
-                {!billLoading && billInfo && !billInfo.hasBill && (
+                {selectedCustomer.status !== 'Disconnected' && !billLoading && billInfo && !billInfo.hasBill && (
                   <div className="mt-3 bg-primary/5 border border-primary/15 rounded-xl px-4 py-3 flex items-center gap-2 text-sm text-primary">
                     <CheckCircle size={14} className="flex-shrink-0" /> No outstanding balance — all bills cleared.
                   </div>

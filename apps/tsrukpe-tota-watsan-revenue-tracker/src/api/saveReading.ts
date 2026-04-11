@@ -24,10 +24,6 @@ export default createEndpoint({
   execute: async ({ input }) => {
     const units = Math.max(0, input.currentReading - input.previousReading);
     const amount = units * RATE_PER_UNIT;
-    const year = new Date().getFullYear();
-    const seq = String(Date.now()).slice(-5);
-    const readingRef = `WR-${year}-${seq}`;
-
     if (input.id) {
       await WaterReadings.update({
         id: input.id,
@@ -49,7 +45,6 @@ export default createEndpoint({
 
     const record = await WaterReadings.create({
       record: {
-        readingId: readingRef,
         customerName: input.customerName,
         meterNumber: input.meterNumber,
         readingMonth: input.readingMonth,

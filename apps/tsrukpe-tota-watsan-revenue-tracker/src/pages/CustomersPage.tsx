@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { UserPlus, Search, Pencil, Trash2, MapPin, Phone, Zap, FileText } from 'lucide-react';
+import { UserPlus, Search, Pencil, Trash2, MapPin, Phone, Zap, FileText, Hash } from 'lucide-react';
 import { printRegistrationForm } from '@/utils/registrationFormPrint';
 import { toast } from 'sonner';
 import CustomerForm from '@/components/CustomerForm';
@@ -153,6 +153,8 @@ export default function CustomersPage() {
                       {c.location && <span className="flex items-center gap-1"><MapPin size={11} /> {c.location}</span>}
                       {c.phoneNumber && <span className="flex items-center gap-1"><Phone size={11} /> {c.phoneNumber}</span>}
                       {c.meterNumber && <span className="flex items-center gap-1"><Zap size={11} /> Meter: {c.meterNumber}</span>}
+                      {c.houseNumber && <span className="flex items-center gap-1 font-mono"><MapPin size={11} className="text-primary" /> GPS: {c.houseNumber}</span>}
+                      {c.postalAddress && <span className="flex items-center gap-1"><Hash size={11} /> Area: {c.postalAddress}</span>}
                       {c.dateRegistered && (
                         <span>Registered: {(() => { const d = new Date(c.dateRegistered!.includes('T') ? c.dateRegistered! : c.dateRegistered + 'T00:00:00'); return isNaN(d.getTime()) ? c.dateRegistered : d.toLocaleDateString(); })()}</span>
                       )}

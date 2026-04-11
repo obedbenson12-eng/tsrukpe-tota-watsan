@@ -1,12 +1,13 @@
-import { useState } from 'react';
-import { saveCustomer, GetCustomersOutputType } from 'zite-endpoints-sdk';
+import { useState, useCallback } from 'react';
+import { saveCustomer, checkGpsAddress, GetCustomersOutputType } from 'zite-endpoints-sdk';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Zap, CreditCard, XCircle, ShieldCheck, ShieldAlert } from 'lucide-react';
+import { Zap, CreditCard, XCircle, ShieldCheck, ShieldAlert, MapPin, Loader2, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { useDebouncedCallback } from 'use-debounce';
 
 type Customer = GetCustomersOutputType['customers'][0];
 
@@ -23,45 +24,65 @@ const blank = {
   postalAddress: '', houseNumber: '',
 };
 
-// Ghana Card format: GHA-XXXXXXXXX-X (GHA + 9 digits + dash + 1 check digit)
+// Ghana Card format: GHA-XXXXXXXXX-X
 const GHANA_ID_REGEX = /^GHA-\d{9}-\d$/;
-
 type GhanaIdStatus = 'empty' | 'invalid_format' | 'valid';
 
 function validateGhanaId(value: string): { status: GhanaIdStatus; message: string } {
   if (!value.trim()) return { status: 'empty', message: '' };
-
   const upper = value.toUpperCase().trim();
-
-  if (!upper.startsWith('GHA-')) {
-    return { status: 'invalid_format', message: 'Ghana Card must start with GHA-' };
-  }
-  if (!GHANA_ID_REGEX.test(upper)) {
-    return { status: 'invalid_format', message: 'Format: GHA-XXXXXXXXX-X  (9 digits + 1 check digit)' };
-  }
-
+  if (!upper.startsWith('GHA-')) return { status: 'invalid_format', message: 'Ghana Card must start with GHA-' };
+  if (!GHANA_ID_REGEX.test(upper)) return { status: 'invalid_format', message: 'Format: GHA-XXXXXXXXX-X  (9 digits + 1 check digit)' };
   return { status: 'valid', message: 'Ghana Card verified ✓' };
 }
 
-/**
- * Smart auto-formatter — guides user to the correct GHA-XXXXXXXXX-X format
- * Strips non-digits/letters and inserts dashes automatically as they type.
- */
 function formatGhanaIdInput(raw: string): string {
   const upper = raw.toUpperCase();
   const stripped = upper.replace(/[^A-Z0-9]/g, '');
-
   if (!stripped.startsWith('GHA')) {
-    // Only allow G, GH, GHA prefix while typing
-    const prefix = 'GHA'.slice(0, Math.min(stripped.length, 3));
-    return prefix;
+    return 'GHA'.slice(0, Math.min(stripped.length, 3));
   }
-
   const digits = stripped.slice(3).replace(/\D/g, '');
-
   if (digits.length === 0) return 'GHA-';
   if (digits.length <= 9) return `GHA-${digits}`;
   return `GHA-${digits.slice(0, 9)}-${digits.slice(9, 10)}`;
+}
+
+// Ghana Post GPS format: XX-XXXX-XXXX (2 letters + 3-5 digits + 3-5 digits)
+// e.g. GS-0294-3453, ND-002-3421, VL-1234-5678
+const GPS_REGEX = /^[A-Z]{2}-\d{3,5}-\d{3,5}$/;
+type GpsStatus = 'empty' | 'invalid_format' | 'valid' | 'checking' | 'duplicate' | 'unique';
+
+function validateGpsFormat(value: string): boolean {
+  if (!value.trim()) return false;
+  return GPS_REGEX.test(value.trim().toUpperCase());
+}
+
+function formatGpsInput(raw: string): string {
+  const upper = raw.toUpperCase().replace(/[^A-Z0-9-]/g, '');
+  const parts = upper.split('-');
+
+  // Build step by step
+  const letters = upper.replace(/[^A-Z]/g, '').slice(0, 2);
+  const digits = upper.replace(/[^0-9]/g, '');
+
+  if (!letters) return upper.slice(0, 2);
+
+  // If user typed the dash manually, respect it
+  if (upper.includes('-')) {
+    const segs = upper.split('-');
+    if (segs.length === 1) return `${segs[0].slice(0, 2)}`;
+    if (segs.length === 2) {
+      return `${segs[0].slice(0, 2)}-${segs[1].slice(0, 5)}`;
+    }
+    return `${segs[0].slice(0, 2)}-${segs[1].slice(0, 5)}-${segs[2].slice(0, 5)}`;
+  }
+
+  // Auto-insert dashes
+  const cleanLetters = letters.slice(0, 2);
+  if (digits.length === 0) return cleanLetters;
+  if (digits.length <= 5) return `${cleanLetters}-${digits}`;
+  return `${cleanLetters}-${digits.slice(0, 5)}-${digits.slice(5, 10)}`;
 }
 
 export default function CustomerForm({ customer, onSaved, onCancel }: Props) {
@@ -80,9 +101,12 @@ export default function CustomerForm({ customer, onSaved, onCancel }: Props) {
     postalAddress: customer.postalAddress ?? '',
     houseNumber: customer.houseNumber ?? '',
   } : { ...blank });
+
   const [loading, setLoading] = useState(false);
   const [assignedMeter, setAssignedMeter] = useState<string | null>(null);
   const [ghanaIdTouched, setGhanaIdTouched] = useState(false);
+  const [gpsStatus, setGpsStatus] = useState<GpsStatus>('empty');
+  const [gpsDuplicateName, setGpsDuplicateName] = useState<string>('');
 
   const set = (field: string, value: string) => setForm((f) => ({ ...f, [field]: value }));
 
@@ -92,6 +116,39 @@ export default function CustomerForm({ customer, onSaved, onCancel }: Props) {
   const handleGhanaIdChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     set('email', formatGhanaIdInput(e.target.value));
   };
+
+  // Debounced GPS address duplicate check
+  const debouncedGpsCheck = useDebouncedCallback(async (value: string, excludeId?: string) => {
+    if (!value.trim() || !validateGpsFormat(value)) {
+      setGpsStatus(value.trim() ? 'invalid_format' : 'empty');
+      return;
+    }
+    setGpsStatus('checking');
+    try {
+      const res = await checkGpsAddress({ gpsAddress: value.trim().toUpperCase(), excludeId });
+      if (res.exists) {
+        setGpsStatus('duplicate');
+        setGpsDuplicateName(res.existingCustomer ?? 'another customer');
+      } else {
+        setGpsStatus('unique');
+      }
+    } catch {
+      setGpsStatus('valid');
+    }
+  }, 600);
+
+  const handleGpsChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const formatted = formatGpsInput(e.target.value);
+    set('houseNumber', formatted);
+    if (!formatted.trim()) {
+      setGpsStatus('empty');
+      return;
+    }
+    if (!validateGpsFormat(formatted)) {
+      setGpsStatus('invalid_format');
+    }
+    debouncedGpsCheck(formatted, customer?.id);
+  }, [customer?.id, debouncedGpsCheck]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -105,9 +162,19 @@ export default function CustomerForm({ customer, onSaved, onCancel }: Props) {
       }
     }
 
+    if (form.houseNumber.trim() && !validateGpsFormat(form.houseNumber)) {
+      toast.error('Invalid GPS Address format. Use format: XX-XXXX-XXXX (e.g. GS-0294-3453)');
+      return;
+    }
+
+    if (gpsStatus === 'duplicate') {
+      toast.error(`GPS Address already registered to ${gpsDuplicateName}. Please verify.`);
+      return;
+    }
+
     setLoading(true);
     try {
-      const res = await saveCustomer({ ...form, id: customer?.id, postalAddress: form.postalAddress, houseNumber: form.houseNumber });
+      const res = await saveCustomer({ ...form, id: customer?.id });
       const finalMeter = res.meterNumber ?? form.meterNumber;
       if (isNew && res.meterNumber) setAssignedMeter(res.meterNumber);
       onSaved({ ...form, meterNumber: finalMeter, id: res.id });
@@ -119,7 +186,7 @@ export default function CustomerForm({ customer, onSaved, onCancel }: Props) {
     }
   };
 
-  // Status indicator UI
+  // Ghana ID badge
   const GhanaIdBadge = () => {
     if (!form.email.trim()) return null;
     if (validation.status === 'valid') {
@@ -136,24 +203,69 @@ export default function CustomerForm({ customer, onSaved, onCancel }: Props) {
         </div>
       );
     }
-    return (
-      <p className="text-xs text-muted-foreground mt-1">Format: GHA-123456789-0 (optional)</p>
+    return <p className="text-xs text-muted-foreground mt-1">Format: GHA-123456789-0 (optional)</p>;
+  };
+
+  // GPS status badge
+  const GpsBadge = () => {
+    if (gpsStatus === 'empty') return <p className="text-xs text-muted-foreground mt-1">Format: XX-XXXX-XXXX · e.g. GS-0294-3453 (optional)</p>;
+    if (gpsStatus === 'invalid_format') return (
+      <div className="mt-1.5 flex items-center gap-1.5 text-xs text-destructive">
+        <XCircle size={11} /> Invalid format — use XX-XXXX-XXXX (e.g. GS-0294-3453)
+      </div>
     );
+    if (gpsStatus === 'checking') return (
+      <div className="mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+        <Loader2 size={11} className="animate-spin" /> Checking database...
+      </div>
+    );
+    if (gpsStatus === 'duplicate') return (
+      <div className="mt-1.5 flex items-center gap-1.5 text-xs text-amber-600 font-medium">
+        <AlertTriangle size={12} /> Already registered to <strong>{gpsDuplicateName}</strong>
+      </div>
+    );
+    if (gpsStatus === 'unique') return (
+      <div className="mt-1.5 flex items-center gap-1.5 text-xs text-green-600 font-medium">
+        <CheckCircle2 size={12} /> GPS address is available ✓
+      </div>
+    );
+    return null;
+  };
+
+  const gpsInputClass = () => {
+    if (!form.houseNumber.trim()) return '';
+    if (gpsStatus === 'duplicate') return 'border-amber-400 focus-visible:ring-amber-400';
+    if (gpsStatus === 'unique') return 'border-green-500 focus-visible:ring-green-400';
+    if (gpsStatus === 'invalid_format') return 'border-destructive focus-visible:ring-destructive';
+    return '';
+  };
+
+  const gpsIconRight = () => {
+    if (!form.houseNumber.trim()) return null;
+    if (gpsStatus === 'checking') return <Loader2 size={14} className="animate-spin text-muted-foreground" />;
+    if (gpsStatus === 'duplicate') return <AlertTriangle size={14} className="text-amber-500" />;
+    if (gpsStatus === 'unique') return <CheckCircle2 size={14} className="text-green-500" />;
+    if (gpsStatus === 'invalid_format') return <XCircle size={14} className="text-destructive" />;
+    return null;
   };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div className="grid grid-cols-2 gap-3">
+
+        {/* Full Name */}
         <div className="col-span-2">
           <Label className="text-sm font-medium">Full Name <span className="text-destructive">*</span></Label>
           <Input value={form.fullName} onChange={(e) => set('fullName', e.target.value)} placeholder="e.g. Kwame Asante" className="mt-1" />
         </div>
+
+        {/* Phone Number */}
         <div>
           <Label className="text-sm font-medium">Phone Number</Label>
           <Input value={form.phoneNumber} onChange={(e) => set('phoneNumber', e.target.value)} placeholder="0XX XXX XXXX" className="mt-1" />
         </div>
 
-        {/* Ghana ID Field */}
+        {/* Ghana Card ID */}
         <div>
           <Label className="text-sm font-medium flex items-center gap-1">
             <CreditCard size={13} className="text-primary" /> Ghana Card ID
@@ -185,18 +297,42 @@ export default function CustomerForm({ customer, onSaved, onCancel }: Props) {
           <GhanaIdBadge />
         </div>
 
+        {/* Town */}
         <div className="col-span-2">
-          <Label className="text-sm font-medium">Town</Label>
+          <Label className="text-sm font-medium">Town / Community</Label>
           <Input value={form.location} onChange={(e) => set('location', e.target.value)} placeholder="e.g. Tsrukpe-Tota" className="mt-1" />
         </div>
 
+        {/* Area Code */}
         <div>
-          <Label className="text-sm font-medium">Postal Address</Label>
-          <Input value={form.postalAddress} onChange={(e) => set('postalAddress', e.target.value)} placeholder="e.g. P.O. Box 123" className="mt-1" />
+          <Label className="text-sm font-medium">Area Code</Label>
+          <Input
+            value={form.postalAddress}
+            onChange={(e) => set('postalAddress', e.target.value)}
+            placeholder="e.g. ND-001 or Zone A"
+            className="mt-1"
+          />
+          <p className="text-xs text-muted-foreground mt-1">Local area or zone code</p>
         </div>
+
+        {/* GPS Address */}
         <div>
-          <Label className="text-sm font-medium">House No.</Label>
-          <Input value={form.houseNumber} onChange={(e) => set('houseNumber', e.target.value)} placeholder="e.g. ND/NDA/001" className="mt-1" />
+          <Label className="text-sm font-medium flex items-center gap-1">
+            <MapPin size={13} className="text-primary" /> GPS Address (GhanaPostGPS)
+          </Label>
+          <div className="relative mt-1">
+            <Input
+              value={form.houseNumber}
+              onChange={handleGpsChange}
+              placeholder="e.g. GS-0294-3453"
+              maxLength={14}
+              className={`pr-8 font-mono tracking-wider text-sm uppercase ${gpsInputClass()}`}
+            />
+            <div className="absolute right-2.5 top-1/2 -translate-y-1/2">
+              {gpsIconRight()}
+            </div>
+          </div>
+          <GpsBadge />
         </div>
 
         {/* Meter Number */}
@@ -260,6 +396,7 @@ export default function CustomerForm({ customer, onSaved, onCancel }: Props) {
           <Textarea value={form.notes} onChange={(e) => set('notes', e.target.value)} placeholder="Additional notes..." className="mt-1 resize-none" rows={2} />
         </div>
       </div>
+
       <div className="flex gap-3 pt-1">
         <Button type="button" variant="outline" className="flex-1" onClick={onCancel} disabled={loading}>Cancel</Button>
         <Button type="submit" disabled={loading} className="flex-1 bg-primary text-primary-foreground font-bold">

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { createEndpoint, Customers } from 'zite-integrations-backend-sdk';
+import { sendSms } from '../utils/sms';
 
 function generateMeterNumber(): string {
   const year = new Date().getFullYear();
@@ -24,7 +25,13 @@ export default createEndpoint({
     houseNumber: z.string().optional(),
     areaCode: z.string().optional(),
   }),
-  outputSchema: z.object({ success: z.boolean(), id: z.string(), meterNumber: z.string().optional() }),
+  outputSchema: z.object({
+    success: z.boolean(),
+    id: z.string(),
+    meterNumber: z.string().optional(),
+    smsSent: z.boolean().optional(),
+    smsError: z.string().optional(),
+  }),
   execute: async ({ input }) => {
     if (input.id) {
       const updated = await Customers.update({
@@ -65,6 +72,25 @@ export default createEndpoint({
         areaCode: input.areaCode,
       },
     });
-    return { success: true, id: created.id, meterNumber };
+
+    // Send welcome SMS to newly registered customer
+    let smsSent = false;
+    let smsError: string | undefined;
+
+    if (input.phoneNumber && input.phoneNumber.trim().length >= 9) {
+      const smsMessage =
+        `Dear ${input.fullName}, welcome to Tsrukpe-Tota WATSAN! ` +
+        `You have been successfully registered. ` +
+        `Your Meter Number: ${meterNumber}. ` +
+        `Connection Type: ${input.connectionType ?? 'Standard'}. ` +
+        `Location: ${input.location ?? 'N/A'}. ` +
+        `Thank you for joining us! - Tsrukpe-Tota WATSAN Committee.`;
+
+      const result = await sendSms(input.phoneNumber.trim(), smsMessage);
+      smsSent = result.sent;
+      smsError = result.error;
+    }
+
+    return { success: true, id: created.id, meterNumber, smsSent, smsError };
   },
 });

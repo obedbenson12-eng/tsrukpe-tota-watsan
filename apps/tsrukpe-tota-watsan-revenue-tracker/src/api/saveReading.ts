@@ -1,11 +1,12 @@
 import { z } from 'zod';
-import { createEndpoint, WaterReadings } from 'zite-integrations-backend-sdk';
+import { createEndpoint, WaterReadings, Customers } from 'zite-integrations-backend-sdk';
+import { sendSms } from '../utils/sms';
 
 const RATE_PER_UNIT = 5;
 const METER_FEE = 2;
 
 export default createEndpoint({
-  description: 'Save a water meter reading and calculate bill',
+  description: 'Save a water meter reading and calculate bill, then send SMS notification',
   inputSchema: z.object({
     id: z.string().optional(),
     customerName: z.string(),
@@ -22,6 +23,8 @@ export default createEndpoint({
     unitsConsumed: z.number(),
     amountDue: z.number(),
     meterFeeIncluded: z.boolean(),
+    smsSent: z.boolean().optional(),
+    smsError: z.string().optional(),
   }),
   execute: async ({ input }) => {
     const units = Math.max(0, input.currentReading - input.previousReading);
@@ -76,6 +79,28 @@ export default createEndpoint({
         notes: input.notes,
       },
     });
-    return { success: true, id: record.id, unitsConsumed: units, amountDue: amount, meterFeeIncluded };
+
+    // Send billing SMS notification to the customer
+    let smsSent = false;
+    let smsError: string | undefined;
+
+    // Look up the customer's phone number from the database
+    const customer = await Customers.findOne({ filters: { fullName: input.customerName } });
+
+    if (customer?.phoneNumber && customer.phoneNumber.trim().length >= 9) {
+      const smsMessage =
+        `Dear ${input.customerName}, your water bill for ${input.readingMonth} is ready. ` +
+        `Previous Reading: ${input.previousReading}, Current Reading: ${input.currentReading}. ` +
+        `Units Consumed: ${units}. ` +
+        `Amount Due: GHC ${amount.toFixed(2)}${meterFeeIncluded ? ' (incl. GHC 2.00 meter fee)' : ''}. ` +
+        `Please make payment at your earliest convenience. ` +
+        `Thank you - Tsrukpe-Tota WATSAN Committee.`;
+
+      const result = await sendSms(customer.phoneNumber.trim(), smsMessage);
+      smsSent = result.sent;
+      smsError = result.error;
+    }
+
+    return { success: true, id: record.id, unitsConsumed: units, amountDue: amount, meterFeeIncluded, smsSent, smsError };
   },
 });

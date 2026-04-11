@@ -4,8 +4,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { RefreshCw, Search, Trash2, Printer, Download } from 'lucide-react';
+import { RefreshCw, Search, Printer, Download } from 'lucide-react';
 import { toast } from 'sonner';
 import { getLogoBase64, printBanner, openPrintWindow } from '@/utils/printUtils';
 
@@ -109,8 +108,6 @@ export default function RecordsPage() {
   const [typeFilter, setTypeFilter] = useState('all');
   const [methodFilter, setMethodFilter] = useState('all');
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<Payment | null>(null);
-  const [deleting, setDeleting] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [offset, setOffset] = useState(0);
@@ -155,12 +152,6 @@ export default function RecordsPage() {
   };
 
   useEffect(() => { load(); }, [load]);
-
-  const handleDelete = async () => {
-    if (!deleteTarget) return;
-    toast.error('Delete is disabled. Please remove payments from the database directly.');
-    setDeleteTarget(null);
-  };
 
   const filtered = payments.filter((p) => {
     const q = search.toLowerCase();
@@ -304,13 +295,6 @@ export default function RecordsPage() {
                     </div>
                     {p.notes && <p className="text-xs text-muted-foreground italic mt-2">Note: {p.notes}</p>}
                   </div>
-                  <button
-                    onClick={() => setDeleteTarget(p)}
-                    className="p-2 rounded-lg hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors flex-shrink-0 mt-0.5"
-                    title="Delete payment"
-                  >
-                    <Trash2 size={16} />
-                  </button>
                 </div>
               </div>
             ))}
@@ -327,25 +311,6 @@ export default function RecordsPage() {
         </div>
       )}
 
-      <AlertDialog open={!!deleteTarget} onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete Payment Record?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This will permanently delete the payment of{' '}
-              <strong>GHC {(deleteTarget?.amountPaid ?? 0).toLocaleString('en-GH', { minimumFractionDigits: 2 })}</strong>{' '}
-              from <strong>{deleteTarget?.fullName}</strong> (Receipt: #{deleteTarget?.receiptNumber}).
-              This action cannot be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete} disabled={deleting} className="bg-destructive hover:bg-destructive/90 text-destructive-foreground">
-              {deleting ? 'Deleting...' : 'Delete Payment'}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   );
 }

@@ -3,8 +3,7 @@ import { getCustomers, GetCustomersOutputType } from 'zite-endpoints-sdk';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { UserPlus, Search, Pencil, Trash2, MapPin, Phone, Zap, FileText, Hash, Printer } from 'lucide-react';
+import { UserPlus, Search, Pencil, MapPin, Phone, Zap, FileText, Hash, Printer } from 'lucide-react';
 import { printRegistrationForm } from '@/utils/registrationFormPrint';
 import { toast } from 'sonner';
 import { getLogoBase64, printBanner, printBaseStyle, openPrintWindow } from '@/utils/printUtils';
@@ -30,8 +29,6 @@ export default function CustomersPage() {
   const [search, setSearch] = useState('');
   const [formOpen, setFormOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<Customer | undefined>();
-  const [deleteTarget, setDeleteTarget] = useState<Customer | null>(null);
-  const [deleting, setDeleting] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -57,12 +54,6 @@ export default function CustomersPage() {
     if (isNew) {
       setTimeout(() => printRegistrationForm(saved), 400);
     }
-  };
-
-  const handleDelete = async () => {
-    if (!deleteTarget) return;
-    toast.error('Delete is disabled. Please remove customers from the database directly.');
-    setDeleteTarget(null);
   };
 
   const filtered = customers.filter((c) => {
@@ -234,9 +225,6 @@ ${printBanner(logoSrc)}
                     <button onClick={() => openEdit(c)} className="p-2 rounded-lg hover:bg-primary/10 text-muted-foreground hover:text-primary transition-colors" title="Edit">
                       <Pencil size={15} />
                     </button>
-                    <button onClick={() => setDeleteTarget(c)} className="p-2 rounded-lg hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors" title="Delete">
-                      <Trash2 size={15} />
-                    </button>
                   </div>
                 </div>
               </div>
@@ -259,23 +247,6 @@ ${printBanner(logoSrc)}
         </DialogContent>
       </Dialog>
 
-      {/* ── Delete Confirm ─────────────────────────────────────────────────── */}
-      <AlertDialog open={!!deleteTarget} onOpenChange={(o) => { if (!o) setDeleteTarget(null); }}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete Customer?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This will permanently remove <strong>{deleteTarget?.fullName}</strong> from the customer list. This cannot be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete} disabled={deleting} className="bg-destructive hover:bg-destructive/90 text-destructive-foreground">
-              {deleting ? 'Deleting...' : 'Delete'}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   );
 }

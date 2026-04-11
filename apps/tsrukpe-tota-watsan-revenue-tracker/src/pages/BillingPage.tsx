@@ -12,9 +12,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Gauge, Plus, Search, Trash2, CheckCircle, Clock, AlertCircle, X, UserCheck, Zap, MapPin, Wallet, WifiOff, ArrowRight, Loader2, History } from 'lucide-react';
+import { Gauge, Plus, Search, CheckCircle, Clock, AlertCircle, X, UserCheck, Zap, MapPin, Wallet, WifiOff, ArrowRight, Loader2, History } from 'lucide-react';
 import { toast } from 'sonner';
 import BillSheet, { BillSheetData } from '@/components/BillSheet';
 
@@ -46,8 +45,6 @@ export default function BillingPage() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [formOpen, setFormOpen] = useState(false);
-  const [deleteTarget, setDeleteTarget] = useState<Reading | null>(null);
-  const [deleting, setDeleting] = useState(false);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState(blankForm);
   const [billSheet, setBillSheet] = useState<BillSheetData | null>(null);
@@ -266,12 +263,6 @@ export default function BillingPage() {
     }
   };
 
-  const handleDelete = async () => {
-    if (!deleteTarget) return;
-    toast.error('Delete is disabled. Please remove readings from the database directly.');
-    setDeleteTarget(null);
-  };
-
   const filtered = readings.filter(r => {
     const q = search.toLowerCase();
     const matchSearch = !q || r.customerName?.toLowerCase().includes(q) || r.meterNumber?.toLowerCase().includes(q) || String(r.readingId ?? '').toLowerCase().includes(q);
@@ -416,9 +407,6 @@ export default function BillingPage() {
                         </div>
                       )}
                     </div>
-                    <button onClick={() => setDeleteTarget(r)} className="p-2 rounded-lg hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors flex-shrink-0" title="Delete">
-                      <Trash2 size={14} />
-                    </button>
                   </div>
                 </div>
               );
@@ -829,23 +817,6 @@ export default function BillingPage() {
       {/* Bill Sheet */}
       <BillSheet open={billSheetOpen} onClose={() => setBillSheetOpen(false)} data={billSheet} />
 
-      {/* Delete confirm */}
-      <AlertDialog open={!!deleteTarget} onOpenChange={o => { if (!o) setDeleteTarget(null); }}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete Reading?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This will permanently delete the reading for <strong>{deleteTarget?.customerName}</strong> — <strong>GHC {(deleteTarget?.amountDue ?? 0).toFixed(2)}</strong> bill for {formatMonth(deleteTarget?.readingMonth)}. This cannot be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete} disabled={deleting} className="bg-destructive hover:bg-destructive/90 text-destructive-foreground">
-              {deleting ? 'Deleting...' : 'Delete'}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   );
 }

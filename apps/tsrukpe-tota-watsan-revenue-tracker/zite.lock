@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "generatedAt": "2026-04-11T01:17:41.623Z",
+  "generatedAt": "2026-04-11T01:29:39.791Z",
   "integrations": {
     "tsrukpe-tota-watsan": {
       "idMappings": {
@@ -19,7 +19,8 @@
             "paymentDate": "f9SyjVVDtQa",
             "receiptNumber": "f9uv6iG52T5",
             "status": "fcZ6atKE5pe",
-            "notes": "f66xua75mhP"
+            "notes": "f66xua75mhP",
+            "collectedBy": "fuyL9y3FspK"
           }
         }
       }

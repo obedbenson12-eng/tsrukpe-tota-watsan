@@ -1,21 +1,30 @@
 import { useEffect, useState, useCallback } from 'react';
-import { getPayments, GetPaymentsOutputType } from 'zite-endpoints-sdk';
+import { getPayments, deletePayment, GetPaymentsOutputType } from 'zite-endpoints-sdk';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import { RefreshCw, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { RefreshCw, Search, Trash2, Printer } from 'lucide-react';
+import { toast } from 'sonner';
 
 type Payment = GetPaymentsOutputType['payments'][0];
 
-const statusColor = (s?: string) =>
-  s === 'Confirmed' ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700';
+const methodColor: Record<string, string> = {
+  'Cash': 'bg-green-100 text-green-700',
+  'Mobile Money': 'bg-purple-100 text-purple-700',
+  'Bank Transfer': 'bg-blue-100 text-blue-700',
+};
 
 export default function RecordsPage() {
   const [payments, setPayments] = useState<Payment[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [typeFilter, setTypeFilter] = useState('all');
+  const [methodFilter, setMethodFilter] = useState('all');
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Payment | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -33,85 +42,168 @@ export default function RecordsPage() {
     return () => clearInterval(interval);
   }, [load]);
 
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      await deletePayment({ id: deleteTarget.id });
+      setPayments((prev) => prev.filter((p) => p.id !== deleteTarget.id));
+      toast.success('Payment deleted successfully.');
+    } catch {
+      toast.error('Failed to delete payment.');
+    } finally {
+      setDeleting(false);
+      setDeleteTarget(null);
+    }
+  };
+
   const filtered = payments.filter((p) => {
     const q = search.toLowerCase();
-    return (
-      p.fullName?.toLowerCase().includes(q) ||
-      p.receiptNumber?.toLowerCase().includes(q) ||
-      p.housePlotNumber?.toLowerCase().includes(q) ||
-      p.paymentType?.toLowerCase().includes(q)
-    );
+    const matchSearch = !q || p.fullName?.toLowerCase().includes(q) || p.receiptNumber?.toLowerCase().includes(q) || p.housePlotNumber?.toLowerCase().includes(q) || p.collectedBy?.toLowerCase().includes(q);
+    const matchType = typeFilter === 'all' || p.paymentType === typeFilter;
+    const matchMethod = methodFilter === 'all' || p.paymentMethod === methodFilter;
+    return matchSearch && matchType && matchMethod;
   });
 
   const totalAmount = filtered.reduce((sum, p) => sum + (p.amountPaid ?? 0), 0);
 
   return (
-    <div className="min-h-screen bg-gray-50 py-8 px-4">
-      <div className="max-w-5xl mx-auto">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
+    <div className="min-h-screen bg-muted py-8 px-4">
+      <div className="max-w-2xl mx-auto">
+        {/* Header */}
+        <div className="flex items-start justify-between mb-1">
           <div>
-            <h2 className="text-2xl font-bold text-[#003580]">Payment Records</h2>
-            {lastUpdated && (
-              <p className="text-xs text-gray-400 mt-1">Auto-refreshes every 10s · Last updated: {lastUpdated.toLocaleTimeString()}</p>
-            )}
+            <h2 className="text-2xl font-bold text-foreground">Payment History</h2>
+            <p className="text-sm mt-0.5">
+              <span className="text-muted-foreground">{filtered.length} record{filtered.length !== 1 ? 's' : ''} · Total: </span>
+              <span className="text-green-600 font-bold">GH₵ {totalAmount.toLocaleString('en-GH', { minimumFractionDigits: 2 })}</span>
+            </p>
           </div>
-          <Button variant="outline" size="sm" onClick={load} className="flex items-center gap-2">
-            <RefreshCw size={14} /> Refresh
-          </Button>
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" onClick={() => window.print()} className="flex items-center gap-1.5 text-xs">
+              <Printer size={13} /> Print Report
+            </Button>
+            <Button variant="outline" size="sm" onClick={load} className="flex items-center gap-1.5 text-xs">
+              <RefreshCw size={13} /> Refresh
+            </Button>
+          </div>
         </div>
 
-        {/* Search */}
-        <div className="relative mb-5">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by name, receipt, plot, or type..." className="pl-9" />
+        {lastUpdated && (
+          <p className="text-xs text-muted-foreground mb-4">Auto-refreshes every 10s · {lastUpdated.toLocaleTimeString()}</p>
+        )}
+
+        {/* Filters */}
+        <div className="space-y-2 mb-5">
+          <div className="relative">
+            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by name, receipt number, or plot..." className="pl-9 bg-card" />
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <Select value={typeFilter} onValueChange={setTypeFilter}>
+              <SelectTrigger className="bg-card"><SelectValue placeholder="All Types" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Types</SelectItem>
+                <SelectItem value="Monthly Water Bill">Water Bill</SelectItem>
+                <SelectItem value="New Connection Fee">New Connection Fee</SelectItem>
+                <SelectItem value="Reconnection Fee">Reconnection Fee</SelectItem>
+                <SelectItem value="Sanitation Levy">Sanitation Levy</SelectItem>
+                <SelectItem value="Other">Other</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select value={methodFilter} onValueChange={setMethodFilter}>
+              <SelectTrigger className="bg-card"><SelectValue placeholder="All Methods" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Methods</SelectItem>
+                <SelectItem value="Cash">Cash</SelectItem>
+                <SelectItem value="Mobile Money">Mobile Money</SelectItem>
+                <SelectItem value="Bank Transfer">Bank Transfer</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         </div>
 
-        {/* Summary */}
-        <div className="bg-[#003580] text-white rounded-xl p-4 mb-5 flex flex-col sm:flex-row items-center justify-between gap-2">
-          <span className="font-medium">{filtered.length} payment{filtered.length !== 1 ? 's' : ''} found</span>
-          <span className="text-lg font-bold">Total: ₵{totalAmount.toLocaleString('en-GH', { minimumFractionDigits: 2 })}</span>
-        </div>
-
+        {/* Records */}
         {loading ? (
           <div className="space-y-3">
-            {[...Array(5)].map((_, i) => <Skeleton key={i} className="h-16 w-full rounded-xl" />)}
+            {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-28 w-full rounded-2xl" />)}
           </div>
         ) : filtered.length === 0 ? (
-          <div className="text-center py-16 text-gray-400">
-            <p className="text-lg">No payments found</p>
-            <p className="text-sm mt-1">Payments will appear here as they are submitted</p>
+          <div className="bg-card rounded-2xl border border-border p-12 text-center">
+            <p className="text-muted-foreground">No payments found.</p>
           </div>
         ) : (
           <div className="space-y-3">
             {filtered.map((p) => (
-              <div key={p.id} className="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div key={p.id} className="bg-card rounded-2xl border border-border p-4 shadow-sm">
+                <div className="flex items-start justify-between gap-2">
                   <div className="flex-1 min-w-0">
+                    {/* Name & Receipt */}
                     <div className="flex items-center gap-2 flex-wrap">
-                      <p className="font-semibold text-gray-900">{p.fullName || 'N/A'}</p>
-                      <Badge className={`text-xs ${statusColor(p.status)}`}>{p.status || 'Pending'}</Badge>
+                      <span className="font-bold text-foreground text-base">{p.fullName || 'N/A'}</span>
+                      {p.receiptNumber && (
+                        <span className="text-xs text-primary font-mono bg-primary/10 px-2 py-0.5 rounded-full">#{p.receiptNumber}</span>
+                      )}
                     </div>
-                    <div className="flex flex-wrap gap-x-4 gap-y-1 mt-1 text-xs text-gray-500">
-                      {p.receiptNumber && <span>Receipt: <span className="font-medium text-gray-700">{p.receiptNumber}</span></span>}
+
+                    {/* Plot · Type · Collected by */}
+                    <div className="flex flex-wrap gap-x-3 mt-1 text-xs text-muted-foreground">
                       {p.housePlotNumber && <span>Plot: {p.housePlotNumber}</span>}
-                      {p.phoneNumber && <span>{p.phoneNumber}</span>}
-                      {p.paymentDate && <span>{new Date(p.paymentDate).toLocaleDateString()}</span>}
+                      {p.paymentType && <span>· {p.paymentType}</span>}
+                      {p.collectedBy && <span>· Collected by: <span className="font-medium text-foreground">{p.collectedBy}</span></span>}
                     </div>
-                    <div className="flex flex-wrap gap-x-4 mt-1 text-xs text-gray-500">
-                      {p.paymentType && <span className="bg-blue-50 text-[#003580] px-2 py-0.5 rounded-full">{p.paymentType}</span>}
-                      {p.paymentMethod && <span className="bg-gray-100 px-2 py-0.5 rounded-full">{p.paymentMethod}</span>}
+
+                    {/* Method & Amount row */}
+                    <div className="flex items-center gap-3 mt-2">
+                      {p.paymentMethod && (
+                        <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${methodColor[p.paymentMethod] ?? 'bg-muted text-muted-foreground'}`}>
+                          {p.paymentMethod}
+                        </span>
+                      )}
+                      <span className="text-green-600 font-bold text-base">GH₵ {(p.amountPaid ?? 0).toLocaleString('en-GH', { minimumFractionDigits: 2 })}</span>
+                      {p.paymentDate && (
+                        <span className="text-xs text-muted-foreground ml-auto">{new Date(p.paymentDate + 'T00:00:00').toLocaleDateString()}</span>
+                      )}
                     </div>
+
+                    {p.notes && <p className="text-xs text-muted-foreground italic mt-2">Note: {p.notes}</p>}
                   </div>
-                  <div className="text-right">
-                    <p className="text-xl font-bold text-[#003580]">₵{(p.amountPaid ?? 0).toLocaleString('en-GH', { minimumFractionDigits: 2 })}</p>
-                  </div>
+
+                  {/* Delete button */}
+                  <button
+                    onClick={() => setDeleteTarget(p)}
+                    className="p-2 rounded-lg hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors flex-shrink-0 mt-0.5"
+                    title="Delete payment"
+                  >
+                    <Trash2 size={16} />
+                  </button>
                 </div>
-                {p.notes && <p className="text-xs text-gray-400 mt-2 border-t pt-2">{p.notes}</p>}
               </div>
             ))}
           </div>
         )}
       </div>
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={!!deleteTarget} onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Payment Record?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete the payment of{' '}
+              <strong>GH₵ {(deleteTarget?.amountPaid ?? 0).toLocaleString('en-GH', { minimumFractionDigits: 2 })}</strong>{' '}
+              from <strong>{deleteTarget?.fullName}</strong> (Receipt: #{deleteTarget?.receiptNumber}).
+              This action cannot be undone and will reflect on the dashboard immediately.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDelete} disabled={deleting} className="bg-destructive hover:bg-destructive/90 text-destructive-foreground">
+              {deleting ? 'Deleting...' : 'Delete Payment'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

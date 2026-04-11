@@ -11,7 +11,7 @@ export default createEndpoint({
     paymentType: z.string(),
     paymentMethod: z.string(),
     paymentDate: z.string(),
-    receiptNumber: z.string().optional(),
+    collectedBy: z.string().optional(),
     notes: z.string().optional(),
   }),
   outputSchema: z.object({
@@ -20,7 +20,9 @@ export default createEndpoint({
     receiptNumber: z.string(),
   }),
   execute: async ({ input }) => {
-    const receiptNum = input.receiptNumber || `WT-${Date.now().toString().slice(-6)}`;
+    const year = new Date().getFullYear();
+    const seq = String(Date.now()).slice(-4).padStart(4, '0');
+    const receiptNum = `CWSA-${year}-${seq}`;
     const record = await Payments.create({
       record: {
         fullName: input.fullName,
@@ -31,6 +33,7 @@ export default createEndpoint({
         paymentMethod: input.paymentMethod,
         paymentDate: input.paymentDate,
         receiptNumber: receiptNum,
+        collectedBy: input.collectedBy,
         status: 'Confirmed',
         notes: input.notes,
       },

@@ -8,111 +8,93 @@ export default function HomePage() {
   const [stats, setStats] = useState<GetStatsOutputType | null>(null);
   const [loading, setLoading] = useState(true);
 
+  const load = () => getStats({}).then(setStats).finally(() => setLoading(false));
+
   useEffect(() => {
-    getStats({}).then(setStats).finally(() => setLoading(false));
-    const interval = setInterval(() => {
-      getStats({}).then(setStats);
-    }, 10000);
+    load();
+    const interval = setInterval(load, 10000);
     return () => clearInterval(interval);
   }, []);
 
   const statCards = [
-    {
-      label: 'Total Revenue Collected',
-      value: stats ? `₵${stats.totalRevenue.toLocaleString('en-GH', { minimumFractionDigits: 2 })}` : '—',
-      icon: Wallet,
-      color: 'bg-[#003580]',
-    },
-    {
-      label: 'This Month',
-      value: stats ? `₵${stats.monthlyRevenue.toLocaleString('en-GH', { minimumFractionDigits: 2 })}` : '—',
-      icon: TrendingUp,
-      color: 'bg-blue-600',
-    },
-    {
-      label: 'Confirmed Payments',
-      value: stats ? stats.confirmedPayments.toString() : '—',
-      icon: CheckCircle,
-      color: 'bg-green-600',
-    },
-    {
-      label: 'Pending Payments',
-      value: stats ? stats.pendingPayments.toString() : '—',
-      icon: Clock,
-      color: 'bg-amber-500',
-    },
+    { label: 'Total Revenue', value: stats ? `GH₵ ${stats.totalRevenue.toLocaleString('en-GH', { minimumFractionDigits: 2 })}` : null, icon: Wallet, iconBg: 'bg-primary', textColor: 'text-foreground' },
+    { label: 'This Month', value: stats ? `GH₵ ${stats.monthlyRevenue.toLocaleString('en-GH', { minimumFractionDigits: 2 })}` : null, icon: TrendingUp, iconBg: 'bg-primary/80', textColor: 'text-foreground' },
+    { label: 'Confirmed', value: stats ? String(stats.confirmedPayments) : null, icon: CheckCircle, iconBg: 'bg-green-600', textColor: 'text-green-700' },
+    { label: 'Pending', value: stats ? String(stats.pendingPayments) : null, icon: Clock, iconBg: 'bg-amber-500', textColor: 'text-amber-700' },
   ];
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-muted">
       {/* Hero */}
-      <section className="bg-gradient-to-br from-[#003580] to-blue-700 text-white py-16 px-4">
+      <section className="bg-primary text-primary-foreground py-14 px-4">
         <div className="container mx-auto text-center max-w-3xl">
           <div className="flex justify-center mb-4">
-            <Droplets size={48} className="text-blue-200" />
+            <img
+              src="https://images.fillout.com/orgid-650474/flowpublicid-default/widgetid-default/sry3VJJKS3raqKbpxBLMpA/pasted-image-1775870206065.jpeg"
+              alt="WATSAN Logo"
+              className="h-20 w-20 rounded-full object-cover border-4 border-primary-foreground/30 shadow-lg"
+            />
           </div>
-          <h2 className="text-3xl md:text-4xl font-bold mb-3">
-            Tsrukpe-Tota Water & Sanitation
-          </h2>
-          <p className="text-blue-100 text-lg mb-8">
-            Community Revenue Collection Portal — Live updates for everyone on this link
+          <h2 className="text-3xl md:text-4xl font-bold mb-2">Tsrukpe-Tota WATSAN</h2>
+          <p className="text-primary-foreground/80 text-base mb-8">
+            Community Water & Sanitation — Revenue Collection Portal
           </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Link
-              to="/pay"
-              className="bg-white text-[#003580] font-bold px-8 py-3 rounded-lg hover:bg-blue-50 transition flex items-center justify-center gap-2"
-            >
-              Make a Payment <ArrowRight size={18} />
+          <div className="flex flex-col sm:flex-row gap-3 justify-center">
+            <Link to="/pay" className="bg-card text-primary font-bold px-8 py-3 rounded-xl hover:bg-card/90 transition flex items-center justify-center gap-2 shadow">
+              Collect Revenue <ArrowRight size={18} />
             </Link>
-            <Link
-              to="/records"
-              className="border-2 border-white text-white font-bold px-8 py-3 rounded-lg hover:bg-white hover:text-[#003580] transition"
-            >
-              View All Records
+            <Link to="/records" className="border-2 border-primary-foreground/40 text-primary-foreground font-bold px-8 py-3 rounded-xl hover:bg-primary-foreground/10 transition">
+              View Payment Records
             </Link>
           </div>
         </div>
       </section>
 
       {/* Stats */}
-      <section className="container mx-auto px-4 py-10">
-        <h3 className="text-xl font-bold text-[#003580] mb-5">Revenue Overview</h3>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <section className="container mx-auto px-4 py-8">
+        <h3 className="text-lg font-bold text-foreground mb-4">Revenue Overview</h3>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {statCards.map((card) => (
-            <div key={card.label} className="bg-white rounded-xl shadow p-5 flex flex-col gap-2">
-              <div className={`${card.color} w-10 h-10 rounded-lg flex items-center justify-center`}>
-                <card.icon size={20} className="text-white" />
+            <div key={card.label} className="bg-card rounded-2xl shadow-sm border border-border p-5">
+              <div className={`${card.iconBg} w-9 h-9 rounded-lg flex items-center justify-center mb-3`}>
+                <card.icon size={18} className="text-white" />
               </div>
-              {loading ? (
-                <Skeleton className="h-7 w-24" />
+              {loading || !card.value ? (
+                <Skeleton className="h-7 w-20 mb-1" />
               ) : (
-                <p className="text-2xl font-bold text-gray-900">{card.value}</p>
+                <p className={`text-xl font-bold ${card.textColor}`}>{card.value}</p>
               )}
-              <p className="text-sm text-gray-500">{card.label}</p>
+              <p className="text-xs text-muted-foreground mt-1">{card.label}</p>
             </div>
           ))}
         </div>
       </section>
 
-      {/* Quick links */}
+      {/* Quick Action Cards */}
       <section className="container mx-auto px-4 pb-10">
-        <div className="grid md:grid-cols-2 gap-6">
-          <div className="bg-white rounded-xl shadow p-6 border-l-4 border-[#003580]">
-            <h4 className="text-lg font-bold text-[#003580] mb-2">Pay Your Water Bill</h4>
-            <p className="text-gray-600 mb-4 text-sm">
-              Submit your monthly water bill, connection fee, or sanitation levy payment quickly and easily.
+        <div className="grid md:grid-cols-2 gap-4">
+          <div className="bg-card rounded-2xl shadow-sm border border-border p-6 border-l-4 border-l-primary">
+            <div className="flex items-center gap-2 mb-2">
+              <Wallet size={20} className="text-primary" />
+              <h4 className="text-base font-bold text-foreground">Record a Payment</h4>
+            </div>
+            <p className="text-muted-foreground mb-4 text-sm">
+              Collect monthly water bills, connection fees, or sanitation levies and generate receipts instantly.
             </p>
-            <Link to="/pay" className="inline-flex items-center gap-2 text-[#003580] font-semibold hover:underline">
-              Go to payment form <ArrowRight size={16} />
+            <Link to="/pay" className="inline-flex items-center gap-2 text-primary font-semibold hover:underline text-sm">
+              Go to payment form <ArrowRight size={15} />
             </Link>
           </div>
-          <div className="bg-white rounded-xl shadow p-6 border-l-4 border-green-500">
-            <h4 className="text-lg font-bold text-[#003580] mb-2">Payment Records</h4>
-            <p className="text-gray-600 mb-4 text-sm">
-              View all submitted payments in real time. Any payment made on this link instantly appears here.
+          <div className="bg-card rounded-2xl shadow-sm border border-border p-6 border-l-4 border-l-green-500">
+            <div className="flex items-center gap-2 mb-2">
+              <Droplets size={20} className="text-green-600" />
+              <h4 className="text-base font-bold text-foreground">Live Payment Records</h4>
+            </div>
+            <p className="text-muted-foreground mb-4 text-sm">
+              All payments appear here in real time. Anyone with this link sees updates instantly across all devices.
             </p>
-            <Link to="/records" className="inline-flex items-center gap-2 text-green-600 font-semibold hover:underline">
-              View records <ArrowRight size={16} />
+            <Link to="/records" className="inline-flex items-center gap-2 text-green-600 font-semibold hover:underline text-sm">
+              View records <ArrowRight size={15} />
             </Link>
           </div>
         </div>

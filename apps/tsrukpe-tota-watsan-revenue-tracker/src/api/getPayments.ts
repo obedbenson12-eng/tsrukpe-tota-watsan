@@ -19,15 +19,15 @@ export default createEndpoint({
       paymentDate: z.string().optional(),
       receiptNumber: z.string().optional(),
       status: z.string().optional(),
+      collectedBy: z.string().optional(),
       notes: z.string().optional(),
     })),
     hasMore: z.boolean(),
-    total: z.number(),
   }),
   execute: async ({ input }) => {
     const result = await Payments.findAll({
       offset: input.offset ?? 0,
-      limit: input.limit ?? 100,
+      limit: input.limit ?? 200,
     });
     return {
       payments: result.records.map((r) => ({
@@ -41,10 +41,10 @@ export default createEndpoint({
         paymentDate: r.paymentDate,
         receiptNumber: r.receiptNumber,
         status: r.status,
+        collectedBy: r.collectedBy,
         notes: r.notes,
       })),
       hasMore: result.hasMore,
-      total: result.records.length,
     };
   },
 });

@@ -278,9 +278,9 @@ export default function BillingPage() {
                       </div>
                       <div className="mt-3 grid grid-cols-4 gap-2 text-center">
                         {[
-                          { label: 'Prev Reading', value: (r.previousReading ?? 0).toFixed(1) },
-                          { label: 'Curr Reading', value: (r.currentReading ?? 0).toFixed(1) },
-                          { label: 'Units Used', value: (r.unitsConsumed ?? 0).toFixed(1), highlight: true },
+                          { label: 'Prev Reading', value: String(Math.round(r.previousReading ?? 0)).padStart(4, '0') },
+                          { label: 'Curr Reading', value: String(Math.round(r.currentReading ?? 0)).padStart(4, '0') },
+                          { label: 'Units Used', value: Math.round(r.unitsConsumed ?? 0).toString(), highlight: true },
                           { label: 'Bill (GHC)', value: due.toFixed(2), highlight: true },
                         ].map(item => (
                           <div key={item.label} className={`rounded-lg p-2 ${item.highlight ? 'bg-primary/10' : 'bg-muted'}`}>
@@ -438,11 +438,11 @@ export default function BillingPage() {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <Label className="text-sm font-medium">Previous Reading</Label>
-                    <Input type="number" min="0" step="0.01" value={form.previousReading} onChange={e => set('previousReading', e.target.value)} placeholder="0.00" className="mt-1" />
+                    <Input type="number" min="0" step="1" value={form.previousReading} onChange={e => set('previousReading', e.target.value)} placeholder="0000" className="mt-1" />
                   </div>
                   <div>
                     <Label className="text-sm font-medium">Current Reading <span className="text-destructive">*</span></Label>
-                    <Input type="number" min="0" step="0.01" value={form.currentReading} onChange={e => set('currentReading', e.target.value)} placeholder="0.00" className="mt-1" />
+                    <Input type="number" min="0" step="1" value={form.currentReading} onChange={e => set('currentReading', e.target.value)} placeholder="0000" className="mt-1" />
                   </div>
                 </div>
 

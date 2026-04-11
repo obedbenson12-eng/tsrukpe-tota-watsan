@@ -141,9 +141,9 @@ function buildPrintHtml(data: BillSheetData, logoSrc: string): string {
     </thead>
     <tbody>
       <tr>
-        <td style="padding:10px;text-align:center;font-size:12px;border-bottom:1px solid #e8eaf0;">${data.previousReading.toFixed(2)}</td>
-        <td style="padding:10px;text-align:center;font-size:12px;border-bottom:1px solid #e8eaf0;">${data.currentReading.toFixed(2)}</td>
-        <td style="padding:10px;text-align:center;font-size:12px;font-weight:700;color:#1e3a8a;border-bottom:1px solid #e8eaf0;">${data.unitsConsumed.toFixed(2)}</td>
+        <td style="padding:10px;text-align:center;font-size:12px;border-bottom:1px solid #e8eaf0;">${String(Math.round(data.previousReading)).padStart(4, '0')}</td>
+        <td style="padding:10px;text-align:center;font-size:12px;border-bottom:1px solid #e8eaf0;">${String(Math.round(data.currentReading)).padStart(4, '0')}</td>
+        <td style="padding:10px;text-align:center;font-size:12px;font-weight:700;color:#1e3a8a;border-bottom:1px solid #e8eaf0;">${Math.round(data.unitsConsumed)}</td>
         <td style="padding:10px;text-align:center;font-size:12px;border-bottom:1px solid #e8eaf0;">GHC ${RATE}.00</td>
         <td style="padding:10px;text-align:center;font-size:12px;border-bottom:1px solid #e8eaf0;">GHC ${METER_FEE}.00</td>
       </tr>
@@ -155,7 +155,7 @@ function buildPrintHtml(data: BillSheetData, logoSrc: string): string {
     <tr>
       <td class="total-td" style="background:#1e3a8a;padding:14px 18px;vertical-align:middle;border-radius:6px 0 0 6px;">
         <div style="color:#fff;font-size:13px;">Total Amount Due</div>
-        <div style="color:#cdd5f0;font-size:9px;margin-top:3px;">(${data.unitsConsumed.toFixed(2)} units &times; GHC ${RATE}) + GHC ${METER_FEE} meter fee</div>
+        <div style="color:#cdd5f0;font-size:9px;margin-top:3px;">(${Math.round(data.unitsConsumed)} units &times; GHC ${RATE}) + GHC ${METER_FEE} meter fee</div>
       </td>
       <td class="total-td" style="background:#1e3a8a;padding:14px 18px;text-align:right;vertical-align:middle;white-space:nowrap;border-radius:0 6px 6px 0;">
         <span style="color:#fff;font-size:26px;font-weight:900;">GHC ${data.amountDue.toFixed(2)}</span>
@@ -270,9 +270,9 @@ export default function BillSheet({ open, onClose, data }: Props) {
             </thead>
             <tbody>
               <tr>
-                <td style={{ padding: 10, textAlign: 'center', fontSize: 12, borderBottom: '1px solid #e8eaf0' }}>{data.previousReading.toFixed(2)}</td>
-                <td style={{ padding: 10, textAlign: 'center', fontSize: 12, borderBottom: '1px solid #e8eaf0' }}>{data.currentReading.toFixed(2)}</td>
-                <td style={{ padding: 10, textAlign: 'center', fontSize: 12, fontWeight: 700, color: '#1e3a8a', borderBottom: '1px solid #e8eaf0' }}>{data.unitsConsumed.toFixed(2)}</td>
+                <td style={{ padding: 10, textAlign: 'center', fontSize: 12, borderBottom: '1px solid #e8eaf0' }}>{String(Math.round(data.previousReading)).padStart(4, '0')}</td>
+                <td style={{ padding: 10, textAlign: 'center', fontSize: 12, borderBottom: '1px solid #e8eaf0' }}>{String(Math.round(data.currentReading)).padStart(4, '0')}</td>
+                <td style={{ padding: 10, textAlign: 'center', fontSize: 12, fontWeight: 700, color: '#1e3a8a', borderBottom: '1px solid #e8eaf0' }}>{Math.round(data.unitsConsumed)}</td>
                 <td style={{ padding: 10, textAlign: 'center', fontSize: 12, borderBottom: '1px solid #e8eaf0' }}>GHC {RATE}.00</td>
                 <td style={{ padding: 10, textAlign: 'center', fontSize: 12, borderBottom: '1px solid #e8eaf0' }}>GHC {METER_FEE}.00</td>
               </tr>
@@ -284,7 +284,7 @@ export default function BillSheet({ open, onClose, data }: Props) {
             <tbody><tr>
               <td style={{ background: '#1e3a8a', padding: '14px 18px', verticalAlign: 'middle', borderRadius: '6px 0 0 6px' }}>
                 <div style={{ color: '#fff', fontSize: 13 }}>Total Amount Due</div>
-                <div style={{ color: '#cdd5f0', fontSize: 9, marginTop: 3 }}>({data.unitsConsumed.toFixed(2)} units × GHC {RATE}) + GHC {METER_FEE} meter fee</div>
+                <div style={{ color: '#cdd5f0', fontSize: 9, marginTop: 3 }}>({Math.round(data.unitsConsumed)} units × GHC {RATE}) + GHC {METER_FEE} meter fee</div>
               </td>
               <td style={{ background: '#1e3a8a', padding: '14px 18px', textAlign: 'right', verticalAlign: 'middle', whiteSpace: 'nowrap', borderRadius: '0 6px 6px 0' }}>
                 <span style={{ color: '#fff', fontSize: 26, fontWeight: 900 }}>GHC {data.amountDue.toFixed(2)}</span>

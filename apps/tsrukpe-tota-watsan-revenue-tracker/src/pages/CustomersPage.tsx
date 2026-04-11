@@ -165,7 +165,7 @@ export default function CustomersPage() {
                         </span>
                       )}
                       {c.dateRegistered && (
-                        <span>Registered: {new Date(c.dateRegistered + 'T00:00:00').toLocaleDateString()}</span>
+                        <span>Registered: {(() => { const d = new Date(c.dateRegistered!.includes('T') ? c.dateRegistered! : c.dateRegistered + 'T00:00:00'); return isNaN(d.getTime()) ? c.dateRegistered : d.toLocaleDateString(); })()}</span>
                       )}
                     </div>
                     {c.notes && <p className="text-xs text-muted-foreground italic mt-1">{c.notes}</p>}

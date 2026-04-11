@@ -132,7 +132,7 @@ export default function PaymentPage() {
             <Row label="Type" value={success.type} />
             <Row label="Method" value={success.method} />
             <Row label="Collected By" value={success.collectedBy} />
-            <Row label="Date" value={new Date(success.date + 'T00:00:00').toLocaleDateString()} />
+            <Row label="Date" value={(() => { const d = new Date(success.date.includes('T') ? success.date : success.date + 'T00:00:00'); return isNaN(d.getTime()) ? success.date : d.toLocaleDateString(); })()} />
           </div>
           <div className="flex gap-3">
             <Button variant="outline" className="flex-1" onClick={() => window.print()}>

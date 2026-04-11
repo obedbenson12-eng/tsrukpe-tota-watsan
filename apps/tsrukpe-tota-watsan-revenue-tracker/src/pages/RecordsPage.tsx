@@ -10,6 +10,12 @@ import { toast } from 'sonner';
 
 type Payment = GetPaymentsOutputType['payments'][0];
 
+const formatDate = (d?: string) => {
+  if (!d) return '—';
+  const date = new Date(d.includes('T') ? d : d + 'T00:00:00');
+  return isNaN(date.getTime()) ? d : date.toLocaleDateString();
+};
+
 const methodColor: Record<string, string> = {
   'Cash': 'bg-green-100 text-green-700',
   'Mobile Money': 'bg-purple-100 text-purple-700',
@@ -162,7 +168,7 @@ export default function RecordsPage() {
                       )}
                       <span className="text-green-600 font-bold text-base">GH₵ {(p.amountPaid ?? 0).toLocaleString('en-GH', { minimumFractionDigits: 2 })}</span>
                       {p.paymentDate && (
-                        <span className="text-xs text-muted-foreground ml-auto">{new Date(p.paymentDate + 'T00:00:00').toLocaleDateString()}</span>
+                        <span className="text-xs text-muted-foreground ml-auto">{formatDate(p.paymentDate)}</span>
                       )}
                     </div>
 

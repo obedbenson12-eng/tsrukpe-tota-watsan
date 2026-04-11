@@ -5,7 +5,7 @@ import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Zap, CreditCard, CheckCircle, XCircle, ShieldCheck, ShieldX, ShieldAlert } from 'lucide-react';
+import { Zap, CreditCard, XCircle, ShieldCheck, ShieldAlert } from 'lucide-react';
 import { toast } from 'sonner';
 
 type Customer = GetCustomersOutputType['customers'][0];
@@ -25,32 +25,7 @@ const blank = {
 // Ghana Card format: GHA-XXXXXXXXX-X (GHA + 9 digits + dash + 1 check digit)
 const GHANA_ID_REGEX = /^GHA-\d{9}-\d$/;
 
-/**
- * Luhn Algorithm — the mathematical check digit system embedded
- * in every Ghana NIA card number to detect invalid/fake IDs.
- * 
- * How it works:
- * 1. Take all 10 digits (9 personal + 1 check digit)
- * 2. Starting from the rightmost digit, double every 2nd digit going left
- * 3. If doubling > 9, subtract 9
- * 4. Sum all digits → must be divisible by 10 to be valid
- */
-function luhnValidate(digits: string): boolean {
-  let sum = 0;
-  let isEven = false;
-  for (let i = digits.length - 1; i >= 0; i--) {
-    let d = parseInt(digits[i], 10);
-    if (isEven) {
-      d *= 2;
-      if (d > 9) d -= 9;
-    }
-    sum += d;
-    isEven = !isEven;
-  }
-  return sum % 10 === 0;
-}
-
-type GhanaIdStatus = 'empty' | 'invalid_format' | 'invalid_luhn' | 'valid';
+type GhanaIdStatus = 'empty' | 'invalid_format' | 'valid';
 
 function validateGhanaId(value: string): { status: GhanaIdStatus; message: string } {
   if (!value.trim()) return { status: 'empty', message: '' };
@@ -62,17 +37,6 @@ function validateGhanaId(value: string): { status: GhanaIdStatus; message: strin
   }
   if (!GHANA_ID_REGEX.test(upper)) {
     return { status: 'invalid_format', message: 'Format: GHA-XXXXXXXXX-X  (9 digits + 1 check digit)' };
-  }
-
-  // Extract the 10 digits (9 personal + 1 check digit) for Luhn check
-  const parts = upper.split('-'); // ['GHA', '123456789', '0']
-  const allDigits = parts[1] + parts[2]; // e.g. '1234567890'
-
-  if (!luhnValidate(allDigits)) {
-    return {
-      status: 'invalid_luhn',
-      message: 'Check digit is invalid — this Ghana Card number is not authentic',
-    };
   }
 
   return { status: 'valid', message: 'Ghana Card verified ✓' };
@@ -136,10 +100,6 @@ export default function CustomerForm({ customer, onSaved, onCancel }: Props) {
         toast.error('Invalid Ghana ID format. Must be GHA-XXXXXXXXX-X');
         return;
       }
-      if (validation.status === 'invalid_luhn') {
-        toast.error('Ghana Card check digit failed — this ID is not a valid NIA-issued number.');
-        return;
-      }
     }
 
     setLoading(true);
@@ -162,14 +122,7 @@ export default function CustomerForm({ customer, onSaved, onCancel }: Props) {
     if (validation.status === 'valid') {
       return (
         <div className="mt-1.5 flex items-center gap-1.5 text-xs text-green-600 font-medium">
-          <ShieldCheck size={13} /> Ghana Card number verified by Luhn check — authentic format
-        </div>
-      );
-    }
-    if (validation.status === 'invalid_luhn') {
-      return (
-        <div className="mt-1.5 flex items-center gap-1.5 text-xs text-destructive font-medium">
-          <ShieldX size={13} /> {validation.message}
+          <ShieldCheck size={13} /> Valid Ghana Card format ✓
         </div>
       );
     }
@@ -221,8 +174,6 @@ export default function CustomerForm({ customer, onSaved, onCancel }: Props) {
               <div className="absolute right-2.5 top-1/2 -translate-y-1/2">
                 {validation.status === 'valid'
                   ? <ShieldCheck size={15} className="text-green-500" />
-                  : validation.status === 'invalid_luhn'
-                  ? <ShieldX size={15} className="text-destructive" />
                   : <ShieldAlert size={15} className="text-amber-500" />
                 }
               </div>

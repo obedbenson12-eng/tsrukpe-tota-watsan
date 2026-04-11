@@ -75,29 +75,34 @@ function buildPrintHtml(data: BillSheetData, logoSrc: string): string {
       position: fixed; top: 45%; left: 50%; transform: translate(-50%,-50%) rotate(-30deg);
       pointer-events: none; white-space: nowrap; }
     @media print {
-      .readings-th { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-      .total-td    { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      .readings-th, .total-td { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
     }
   </style>
 </head>
 <body>
   <div class="watermark">WATSAN</div>
 
-  <!-- HEADER -->
-  <table width="100%" cellpadding="0" cellspacing="0" style="border-bottom:3px solid #1e3a8a;padding-bottom:14px;margin-bottom:18px;">
+  <!-- BANNER HEADER: logo centered across full width -->
+  <table width="100%" cellpadding="0" cellspacing="0" style="border-bottom:3px solid #1e3a8a;margin-bottom:16px;">
     <tr>
-      <td width="86" valign="middle">
-        <img src="${logoSrc}" width="80" height="80" style="display:block;object-fit:contain;" alt="Logo"/>
+      <td align="center" style="padding-bottom:14px;">
+        <img src="${logoSrc}" width="120" height="120" style="display:block;margin:0 auto;object-fit:contain;" alt="WATSAN Logo"/>
+        <div style="font-size:20px;font-weight:900;color:#1e3a8a;margin-top:8px;letter-spacing:0.5px;">Tsrukpe-Tota WATSAN</div>
+        <div style="font-size:11.5px;color:#555;margin-top:3px;">Water &amp; Sanitation &mdash; Revenue Collection</div>
+        <div style="font-size:11px;color:#888;margin-top:2px;">Community Water &amp; Sanitation Agency</div>
       </td>
-      <td valign="middle" style="padding-left:14px;">
-        <div style="font-size:16px;font-weight:800;color:#1e3a8a;">Tsrukpe-Tota WATSAN</div>
-        <div style="font-size:11px;color:#666;margin-top:3px;">Water &amp; Sanitation &mdash; Revenue Collection</div>
-        <div style="font-size:11px;color:#666;margin-top:2px;">Community Water &amp; Sanitation Agency</div>
+    </tr>
+  </table>
+
+  <!-- WATER BILL title + ref row -->
+  <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:16px;">
+    <tr>
+      <td>
+        <div style="font-size:18px;font-weight:900;color:#1e3a8a;text-transform:uppercase;letter-spacing:1px;">Water Bill</div>
       </td>
-      <td valign="middle" align="right" style="white-space:nowrap;">
-        <div style="font-size:22px;font-weight:900;color:#1e3a8a;text-transform:uppercase;letter-spacing:1px;">Water Bill</div>
-        <div style="font-size:10px;color:#888;margin-top:3px;">Ref: ${data.readingId ?? 'N/A'}</div>
-        <div style="font-size:10px;color:#888;margin-top:2px;">Generated: ${data.generatedAt}</div>
+      <td align="right" style="font-size:10px;color:#888;line-height:1.7;">
+        <div>Ref: ${data.readingId ?? 'N/A'}</div>
+        <div>Generated: ${data.generatedAt}</div>
       </td>
     </tr>
   </table>
@@ -109,8 +114,7 @@ function buildPrintHtml(data: BillSheetData, logoSrc: string): string {
         <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#1e3a8a;margin-bottom:8px;">Customer Details</div>
         <table width="100%" cellpadding="0" cellspacing="0">
           <tr><td style="color:#666;padding:2px 0;font-size:11.5px;">Name</td><td style="font-weight:600;text-align:right;padding:2px 0;font-size:11.5px;">${data.customerName}</td></tr>
-          ${meterRow}
-          ${locationRow}
+          ${meterRow}${locationRow}
         </table>
       </td>
       <td width="2%"></td>
@@ -147,13 +151,13 @@ function buildPrintHtml(data: BillSheetData, logoSrc: string): string {
   </table>
 
   <!-- TOTAL BOX -->
-  <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;border-radius:6px;margin-bottom:18px;overflow:hidden;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-bottom:18px;">
     <tr>
-      <td class="total-td" style="background:#1e3a8a;padding:14px 18px;vertical-align:middle;">
-        <div style="color:#fff;font-size:13px;opacity:0.9;">Total Amount Due</div>
+      <td class="total-td" style="background:#1e3a8a;padding:14px 18px;vertical-align:middle;border-radius:6px 0 0 6px;">
+        <div style="color:#fff;font-size:13px;">Total Amount Due</div>
         <div style="color:#cdd5f0;font-size:9px;margin-top:3px;">(${data.unitsConsumed.toFixed(2)} units &times; GHC ${RATE}) + GHC ${METER_FEE} meter fee</div>
       </td>
-      <td class="total-td" style="background:#1e3a8a;padding:14px 18px;text-align:right;vertical-align:middle;white-space:nowrap;">
+      <td class="total-td" style="background:#1e3a8a;padding:14px 18px;text-align:right;vertical-align:middle;white-space:nowrap;border-radius:0 6px 6px 0;">
         <span style="color:#fff;font-size:26px;font-weight:900;">GHC ${data.amountDue.toFixed(2)}</span>
       </td>
     </tr>
@@ -161,7 +165,6 @@ function buildPrintHtml(data: BillSheetData, logoSrc: string): string {
 
   ${notesHtml}
 
-  <!-- FOOTER -->
   <div style="border-top:1px solid #e5e7eb;padding-top:10px;text-align:center;font-size:9.5px;color:#aaa;line-height:1.7;">
     <p>Please pay at the WATSAN office or through the designated collection point.</p>
     <p>Tsrukpe-Tota Water &amp; Sanitation (WATSAN) &middot; Community Water &amp; Sanitation Agency</p>
@@ -172,7 +175,6 @@ function buildPrintHtml(data: BillSheetData, logoSrc: string): string {
 
 export default function BillSheet({ open, onClose, data }: Props) {
   const printRef = useRef<HTMLDivElement>(null);
-
   if (!data) return null;
 
   const openPrintWindow = async () => {
@@ -207,24 +209,30 @@ export default function BillSheet({ open, onClose, data }: Props) {
           </div>
         </div>
 
-        {/* Bill preview — matches print layout */}
+        {/* Bill preview */}
         <div ref={printRef} style={{ fontFamily: 'Arial, Helvetica, sans-serif', background: '#fff', color: '#111', padding: '28px 28px 24px' }}>
 
-          {/* Header */}
-          <table width="100%" cellPadding={0} cellSpacing={0} style={{ borderBottom: '3px solid #1e3a8a', paddingBottom: 14, marginBottom: 18 }}>
+          {/* Banner header — logo centred across full width */}
+          <table width="100%" cellPadding={0} cellSpacing={0} style={{ borderBottom: '3px solid #1e3a8a', marginBottom: 16 }}>
             <tbody><tr>
-              <td style={{ width: 86, verticalAlign: 'middle' }}>
-                <img src={LOGO_URL} width={80} height={80} style={{ display: 'block', objectFit: 'contain' }} alt="Logo" />
+              <td style={{ textAlign: 'center', paddingBottom: 14 }}>
+                <img src={LOGO_URL} width={120} height={120} style={{ display: 'block', margin: '0 auto', objectFit: 'contain' }} alt="WATSAN Logo" />
+                <div style={{ fontSize: 20, fontWeight: 900, color: '#1e3a8a', marginTop: 8, letterSpacing: 0.5 }}>Tsrukpe-Tota WATSAN</div>
+                <div style={{ fontSize: 11.5, color: '#555', marginTop: 3 }}>Water &amp; Sanitation — Revenue Collection</div>
+                <div style={{ fontSize: 11, color: '#888', marginTop: 2 }}>Community Water &amp; Sanitation Agency</div>
               </td>
-              <td style={{ verticalAlign: 'middle', paddingLeft: 14 }}>
-                <div style={{ fontSize: 16, fontWeight: 800, color: '#1e3a8a' }}>Tsrukpe-Tota WATSAN</div>
-                <div style={{ fontSize: 11, color: '#666', marginTop: 3 }}>Water &amp; Sanitation — Revenue Collection</div>
-                <div style={{ fontSize: 11, color: '#666', marginTop: 2 }}>Community Water &amp; Sanitation Agency</div>
+            </tr></tbody>
+          </table>
+
+          {/* Bill title + ref */}
+          <table width="100%" cellPadding={0} cellSpacing={0} style={{ marginBottom: 16 }}>
+            <tbody><tr>
+              <td>
+                <div style={{ fontSize: 18, fontWeight: 900, color: '#1e3a8a', textTransform: 'uppercase', letterSpacing: 1 }}>Water Bill</div>
               </td>
-              <td style={{ verticalAlign: 'middle', textAlign: 'right', whiteSpace: 'nowrap' }}>
-                <div style={{ fontSize: 22, fontWeight: 900, color: '#1e3a8a', textTransform: 'uppercase', letterSpacing: 1 }}>Water Bill</div>
-                <div style={{ fontSize: 10, color: '#888', marginTop: 3 }}>Ref: {data.readingId ?? 'N/A'}</div>
-                <div style={{ fontSize: 10, color: '#888', marginTop: 2 }}>Generated: {data.generatedAt}</div>
+              <td style={{ textAlign: 'right', fontSize: 10, color: '#888', lineHeight: 1.7 }}>
+                <div>Ref: {data.readingId ?? 'N/A'}</div>
+                <div>Generated: {data.generatedAt}</div>
               </td>
             </tr></tbody>
           </table>
@@ -272,13 +280,13 @@ export default function BillSheet({ open, onClose, data }: Props) {
           </table>
 
           {/* Total box */}
-          <table width="100%" cellPadding={0} cellSpacing={0} style={{ borderCollapse: 'collapse', borderRadius: 6, marginBottom: 18, overflow: 'hidden' }}>
+          <table width="100%" cellPadding={0} cellSpacing={0} style={{ borderCollapse: 'collapse', marginBottom: 18 }}>
             <tbody><tr>
-              <td style={{ background: '#1e3a8a', padding: '14px 18px', verticalAlign: 'middle' }}>
-                <div style={{ color: '#fff', fontSize: 13, opacity: 0.9 }}>Total Amount Due</div>
+              <td style={{ background: '#1e3a8a', padding: '14px 18px', verticalAlign: 'middle', borderRadius: '6px 0 0 6px' }}>
+                <div style={{ color: '#fff', fontSize: 13 }}>Total Amount Due</div>
                 <div style={{ color: '#cdd5f0', fontSize: 9, marginTop: 3 }}>({data.unitsConsumed.toFixed(2)} units × GHC {RATE}) + GHC {METER_FEE} meter fee</div>
               </td>
-              <td style={{ background: '#1e3a8a', padding: '14px 18px', textAlign: 'right', verticalAlign: 'middle', whiteSpace: 'nowrap' }}>
+              <td style={{ background: '#1e3a8a', padding: '14px 18px', textAlign: 'right', verticalAlign: 'middle', whiteSpace: 'nowrap', borderRadius: '0 6px 6px 0' }}>
                 <span style={{ color: '#fff', fontSize: 26, fontWeight: 900 }}>GHC {data.amountDue.toFixed(2)}</span>
               </td>
             </tr></tbody>

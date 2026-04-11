@@ -54,7 +54,7 @@ export default function BillingPage() {
   const prev = parseFloat(form.previousReading) || 0;
   const curr = parseFloat(form.currentReading) || 0;
   const units = Math.max(0, curr - prev);
-  const billAmt = units * RATE;
+  const billAmt = units * RATE + METER_FEE;
 
   const load = useCallback(async () => {
     try {
@@ -176,7 +176,7 @@ export default function BillingPage() {
         <div className="flex items-center justify-between mb-5">
           <div>
             <h2 className="text-2xl font-bold text-foreground">Water Billing</h2>
-            <p className="text-muted-foreground text-sm mt-0.5">1 unit = GHC {RATE}.00 · Track meter readings & bills</p>
+            <p className="text-muted-foreground text-sm mt-0.5">1 unit = GHC {RATE}.00 + GHC {METER_FEE}.00 meter fee · Track meter readings & bills</p>
           </div>
           <Button onClick={openAdd} className="bg-primary text-primary-foreground font-bold flex items-center gap-2">
             <Plus size={16} /> Record Reading
@@ -395,18 +395,26 @@ export default function BillingPage() {
             </div>
 
             {(units > 0 || form.currentReading) && (
-              <div className="bg-primary/5 border border-primary/20 rounded-xl p-4 grid grid-cols-3 gap-3 text-center">
-                <div>
-                  <p className="text-xs text-muted-foreground">Units Consumed</p>
-                  <p className="text-xl font-bold text-foreground mt-0.5">{units.toFixed(1)}</p>
+              <div className="bg-primary/5 border border-primary/20 rounded-xl p-4 space-y-3">
+                <div className="grid grid-cols-3 gap-3 text-center">
+                  <div>
+                    <p className="text-xs text-muted-foreground">Units Consumed</p>
+                    <p className="text-xl font-bold text-foreground mt-0.5">{units.toFixed(1)}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground">Rate / Unit</p>
+                    <p className="text-xl font-bold text-foreground mt-0.5">GHC {RATE}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground">Meter Fee</p>
+                    <p className="text-xl font-bold text-foreground mt-0.5">GHC {METER_FEE}</p>
+                  </div>
                 </div>
-                <div>
-                  <p className="text-xs text-muted-foreground">Rate / Unit</p>
-                  <p className="text-xl font-bold text-foreground mt-0.5">GHC {RATE}</p>
-                </div>
-                <div className="bg-primary rounded-lg py-2">
-                  <p className="text-xs text-primary-foreground/80">Bill Amount</p>
-                  <p className="text-xl font-bold text-primary-foreground mt-0.5">GHC {billAmt.toFixed(2)}</p>
+                <div className="border-t border-primary/20 pt-2 flex items-center justify-between">
+                  <p className="text-xs text-muted-foreground">({units.toFixed(1)} units × GHC {RATE}) + GHC {METER_FEE} meter fee</p>
+                  <div className="bg-primary rounded-lg px-4 py-1.5">
+                    <p className="text-sm font-bold text-primary-foreground">GHC {billAmt.toFixed(2)}</p>
+                  </div>
                 </div>
               </div>
             )}

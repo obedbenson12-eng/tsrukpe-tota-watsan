@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { createEndpoint, WaterReadings } from 'zite-integrations-backend-sdk';
 
 const RATE_PER_UNIT = 5;
+const METER_FEE = 2;
 
 export default createEndpoint({
   description: 'Save a water meter reading and calculate bill',
@@ -23,7 +24,7 @@ export default createEndpoint({
   }),
   execute: async ({ input }) => {
     const units = Math.max(0, input.currentReading - input.previousReading);
-    const amount = units * RATE_PER_UNIT;
+    const amount = units * RATE_PER_UNIT + METER_FEE;
     if (input.id) {
       await WaterReadings.update({
         id: input.id,

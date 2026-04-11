@@ -451,7 +451,7 @@ export default function BillingPage() {
                     <div className="grid grid-cols-3 gap-3 text-center">
                       <div>
                         <p className="text-xs text-muted-foreground">Units Consumed</p>
-                        <p className="text-xl font-bold text-foreground mt-0.5">{units.toFixed(1)}</p>
+                        <p className="text-xl font-bold text-foreground mt-0.5">{Math.round(units)}</p>
                       </div>
                       <div>
                         <p className="text-xs text-muted-foreground">Rate / Unit</p>
@@ -463,7 +463,7 @@ export default function BillingPage() {
                       </div>
                     </div>
                     <div className="border-t border-primary/20 pt-2 flex items-center justify-between">
-                      <p className="text-xs text-muted-foreground">({units.toFixed(1)} units × GHC {RATE}) + GHC {METER_FEE} meter fee</p>
+                      <p className="text-xs text-muted-foreground">({Math.round(units)} units × GHC {RATE}) + GHC {METER_FEE} meter fee</p>
                       <div className="bg-primary rounded-lg px-4 py-1.5">
                         <p className="text-sm font-bold text-primary-foreground">GHC {billAmt.toFixed(2)}</p>
                       </div>

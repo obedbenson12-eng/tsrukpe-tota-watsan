@@ -82,8 +82,8 @@
     --popover: 0 0% 7%;
     --popover-foreground: 0 0% 93%;
 
-    --primary: 213 70% 50%;
-    --primary-foreground: 0 0% 100%;
+    --primary: 0 0% 90%;
+    --primary-foreground: 0 0% 4%;
 
     --secondary: 0 0% 12%;
     --secondary-foreground: 0 0% 93%;
@@ -99,22 +99,22 @@
 
     --border: 0 0% 15%;
     --input: 0 0% 15%;
-    --ring: 213 70% 50%;
+    --ring: 0 0% 60%;
 
-    --chart-1: 213 70% 50%;
-    --chart-2: 210 60% 60%;
-    --chart-3: 215 40% 45%;
-    --chart-4: 213 70% 65%;
-    --chart-5: 210 50% 35%;
+    --chart-1: 0 0% 80%;
+    --chart-2: 0 0% 60%;
+    --chart-3: 0 0% 45%;
+    --chart-4: 0 0% 70%;
+    --chart-5: 0 0% 35%;
 
     --sidebar-background: 0 0% 5%;
     --sidebar-foreground: 0 0% 93%;
-    --sidebar-primary: 213 70% 50%;
-    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-primary: 0 0% 90%;
+    --sidebar-primary-foreground: 0 0% 4%;
     --sidebar-accent: 0 0% 13%;
     --sidebar-accent-foreground: 0 0% 93%;
     --sidebar-border: 0 0% 15%;
-    --sidebar-ring: 213 70% 50%;
+    --sidebar-ring: 0 0% 60%;
 
     --shadow-rgb: 0 0 0;
     --shadow-opacity: 0.5;

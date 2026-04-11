@@ -84,14 +84,25 @@ function SectionCard({ icon, title, preview, onClick }: {
 /* ─── Welcome Banner ─── */
 function WelcomeBanner() {
   return (
-    <div className="bg-card rounded-xl border border-border p-6 text-center">
-      <Droplets className="w-8 h-8 text-primary mx-auto mb-3" />
-      <h2 className="text-lg font-bold text-card-foreground mb-2">Welcome to the WATSAN Payment Portal</h2>
-      <p className="text-sm text-muted-foreground leading-relaxed mb-3">
-        This portal allows you to conveniently view and pay your water bills online. Simply tap the{' '}
-        <span className="font-semibold text-foreground">☰ menu</span> at the top right, enter your meter number, and make your payment securely via Mobile Money.
-      </p>
-      <p className="text-xs text-muted-foreground/80 italic">Fast, easy, and secure — pay anytime, anywhere.</p>
+    <div className="bg-card rounded-xl border border-border p-6">
+      <div className="flex items-start gap-4">
+        <div className="w-12 h-12 rounded-full bg-primary/15 text-primary font-bold text-sm flex items-center justify-center shrink-0 mt-1">
+          AE
+        </div>
+        <div className="flex-1">
+          <p className="text-xs text-muted-foreground mb-0.5">Message from the Chairman</p>
+          <h3 className="font-bold text-card-foreground text-sm">Amewotse Edwin</h3>
+        </div>
+      </div>
+      <div className="mt-4 bg-muted rounded-lg p-4">
+        <p className="text-sm text-foreground leading-relaxed">
+          "Dear valued customers, welcome to the <strong>WATSAN Billpay Portal</strong>. This platform has been set up to make it easy and convenient for you to check and pay your water bills from anywhere.
+        </p>
+        <p className="text-sm text-foreground leading-relaxed mt-2">
+          To get started, simply tap the <span className="font-semibold text-primary">☰ menu</span> button at the top right corner of your screen, enter your <strong>meter number</strong>, and you will be able to view your bills and make payment securely via Mobile Money."
+        </p>
+      </div>
+      <p className="text-xs text-muted-foreground mt-3 italic text-right">— Chairman, WATSAN Committee</p>
     </div>
   );
 }

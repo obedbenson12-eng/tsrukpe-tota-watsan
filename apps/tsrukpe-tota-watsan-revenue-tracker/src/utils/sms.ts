@@ -1,5 +1,6 @@
 /**
  * Shared mNotify SMS utility for sending SMS messages to Ghana phone numbers.
+ * Uses mNotify v2 API at api.mnotify.com
  */
 
 export function formatGhanaPhone(phone: string): string {
@@ -21,11 +22,21 @@ export async function sendSms(to: string, message: string): Promise<{ sent: bool
 
   const phone = formatGhanaPhone(to);
 
-  const url = `https://apps.mnotify.net/smsapi?key=${encodeURIComponent(apiKey)}&to=${encodeURIComponent(phone)}&msg=${encodeURIComponent(message)}&sender_id=${encodeURIComponent(senderId)}`;
+  const url = `https://api.mnotify.com/api/sms/quick?key=${encodeURIComponent(apiKey)}`;
 
   let response: Response;
   try {
-    response = await fetch(url, { method: 'GET' });
+    response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        recipient: [phone],
+        sender: senderId,
+        message: message,
+        is_schedule: false,
+        schedule_date: '',
+      }),
+    });
   } catch (err) {
     console.error('[SMS] Network error:', err);
     return { sent: false, error: 'Network error' };
@@ -34,20 +45,14 @@ export async function sendSms(to: string, message: string): Promise<{ sent: bool
   const responseText = await response.text();
   console.log('[SMS] mNotify response:', responseText);
 
-  // mNotify returns JSON: {"status":"success","code":"1000"} or {"status":"error","code":"1004","message":"..."}
-  // Parse the response to check the actual status
   try {
     const parsed = JSON.parse(responseText);
-    if (parsed.code === '1000' || parsed.status === 'success') {
+    if (parsed.status === 'success') {
       return { sent: true };
     }
     console.error('[SMS] mNotify error:', parsed.message || parsed.code);
-    return { sent: false, error: `mNotify: ${parsed.message || 'Error code ' + parsed.code}` };
+    return { sent: false, error: `mNotify: ${parsed.message || JSON.stringify(parsed)}` };
   } catch {
-    // If response is not JSON, check for plain text "1000"
-    if (responseText.trim() === '1000') {
-      return { sent: true };
-    }
     console.error('[SMS] mNotify unexpected response:', responseText);
     return { sent: false, error: `mNotify unexpected response: ${responseText.slice(0, 200)}` };
   }

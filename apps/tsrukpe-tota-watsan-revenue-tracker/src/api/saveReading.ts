@@ -21,10 +21,27 @@ export default createEndpoint({
     id: z.string(),
     unitsConsumed: z.number(),
     amountDue: z.number(),
+    meterFeeIncluded: z.boolean(),
   }),
   execute: async ({ input }) => {
     const units = Math.max(0, input.currentReading - input.previousReading);
-    const amount = units * RATE_PER_UNIT + METER_FEE;
+
+    // Check if a meter fee bill already exists for this customer + month
+    const { records: existing } = await WaterReadings.findAll({
+      filters: {
+        customerName: input.customerName,
+        readingMonth: input.readingMonth,
+      },
+      limit: 50,
+    });
+
+    const hasMeterFee = existing.some(
+      (r) => r.notes && r.notes.toLowerCase().includes('meter fee')
+    );
+
+    const meterFeeIncluded = !hasMeterFee;
+    const amount = units * RATE_PER_UNIT + (meterFeeIncluded ? METER_FEE : 0);
+
     if (input.id) {
       await WaterReadings.update({
         id: input.id,
@@ -41,7 +58,7 @@ export default createEndpoint({
           notes: input.notes,
         },
       });
-      return { success: true, id: input.id, unitsConsumed: units, amountDue: amount };
+      return { success: true, id: input.id, unitsConsumed: units, amountDue: amount, meterFeeIncluded };
     }
 
     const record = await WaterReadings.create({
@@ -59,6 +76,6 @@ export default createEndpoint({
         notes: input.notes,
       },
     });
-    return { success: true, id: record.id, unitsConsumed: units, amountDue: amount };
+    return { success: true, id: record.id, unitsConsumed: units, amountDue: amount, meterFeeIncluded };
   },
 });

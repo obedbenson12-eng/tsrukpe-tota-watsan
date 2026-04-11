@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   getReadings, saveReading,
-  getCustomers, checkDisconnect, getCustomerBill, addOldDebt, generateMeterFees,
+  getCustomers, checkDisconnect, getCustomerBill, addOldDebt, generateMeterFees, checkMeterFee,
   GetReadingsOutputType, GetCustomersOutputType, GetCustomerBillOutputType,
 } from 'zite-endpoints-sdk';
 import { Button } from '@/components/ui/button';
@@ -60,6 +60,8 @@ export default function BillingPage() {
   const [disconnectedBillLoading, setDisconnectedBillLoading] = useState(false);
   const [activeTab, setActiveTab] = useState<'new' | 'old'>('new');
   const [generatingFees, setGeneratingFees] = useState(false);
+  const [meterFeeAlreadyCharged, setMeterFeeAlreadyCharged] = useState(false);
+  const [checkingMeterFee, setCheckingMeterFee] = useState(false);
 
   // Old debt form state
   const blankOldDebt = { customerName: '', meterNumber: '', debtMonth: new Date().toISOString().slice(0, 7) + '-01', amountDue: '', notes: 'Old debt from manual records', recordedBy: '' };
@@ -89,10 +91,24 @@ export default function BillingPage() {
     }
   };
 
+  const doCheckMeterFee = useCallback(async (customerName: string, readingMonth: string) => {
+    if (!customerName.trim()) return;
+    setCheckingMeterFee(true);
+    try {
+      const res = await checkMeterFee({ customerName, readingMonth });
+      setMeterFeeAlreadyCharged(res.alreadyCharged);
+    } catch {
+      setMeterFeeAlreadyCharged(false);
+    } finally {
+      setCheckingMeterFee(false);
+    }
+  }, []);
+
   const prev = parseFloat(form.previousReading) || 0;
   const curr = parseFloat(form.currentReading) || 0;
   const units = Math.max(0, curr - prev);
-  const billAmt = units * RATE + METER_FEE;
+  const effectiveMeterFee = meterFeeAlreadyCharged ? 0 : METER_FEE;
+  const billAmt = units * RATE + effectiveMeterFee;
 
   const isDisconnected = selectedCustomer?.status === 'Disconnected';
 
@@ -146,6 +162,7 @@ export default function BillingPage() {
     setOldDebtCustomer(null);
     setOldDebtCustSearch('');
     setOldDebtForm(blankOldDebt);
+    setMeterFeeAlreadyCharged(false);
     setActiveTab(tab);
     setFormOpen(true);
   };
@@ -199,6 +216,10 @@ export default function BillingPage() {
     setCustSearch('');
     setShowCustDrop(false);
     setDisconnectedBill(null);
+    setMeterFeeAlreadyCharged(false);
+    if (c.fullName) {
+      doCheckMeterFee(c.fullName, form.readingMonth);
+    }
     if (c.status === 'Disconnected' && c.fullName) {
       setDisconnectedBillLoading(true);
       getCustomerBill({ customerName: c.fullName })
@@ -695,7 +716,11 @@ export default function BillingPage() {
                   </div>
                   <div>
                     <Label className="text-sm font-medium">Billing Month</Label>
-                    <Input type="month" value={form.readingMonth.slice(0, 7)} onChange={e => set('readingMonth', e.target.value + '-01')} className="mt-1" />
+                    <Input type="month" value={form.readingMonth.slice(0, 7)} onChange={e => {
+                      const newMonth = e.target.value + '-01';
+                      set('readingMonth', newMonth);
+                      if (form.customerName.trim()) doCheckMeterFee(form.customerName, newMonth);
+                    }} className="mt-1" />
                   </div>
                 </div>
 
@@ -723,11 +748,22 @@ export default function BillingPage() {
                       </div>
                       <div>
                         <p className="text-xs text-muted-foreground">Meter Fee</p>
-                        <p className="text-xl font-bold text-foreground mt-0.5">GHC {METER_FEE}</p>
+                        {checkingMeterFee ? (
+                          <Loader2 size={16} className="animate-spin mx-auto mt-1 text-muted-foreground" />
+                        ) : meterFeeAlreadyCharged ? (
+                          <div className="mt-0.5">
+                            <p className="text-xl font-bold text-muted-foreground line-through">GHC {METER_FEE}</p>
+                            <p className="text-[10px] text-primary font-medium">Already charged</p>
+                          </div>
+                        ) : (
+                          <p className="text-xl font-bold text-foreground mt-0.5">GHC {METER_FEE}</p>
+                        )}
                       </div>
                     </div>
                     <div className="border-t border-primary/20 pt-2 flex items-center justify-between">
-                      <p className="text-xs text-muted-foreground">({Math.round(units)} units × GHC {RATE}) + GHC {METER_FEE} meter fee</p>
+                      <p className="text-xs text-muted-foreground">
+                        ({Math.round(units)} units × GHC {RATE}){meterFeeAlreadyCharged ? '' : ` + GHC ${METER_FEE} meter fee`}
+                      </p>
                       <div className="bg-primary rounded-lg px-4 py-1.5">
                         <p className="text-sm font-bold text-primary-foreground">GHC {Math.round(billAmt)}</p>
                       </div>

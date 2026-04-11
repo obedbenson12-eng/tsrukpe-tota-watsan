@@ -88,8 +88,18 @@ export default function RecordsPage() {
   return (
     <div className="min-h-screen bg-muted py-8 px-4">
       <div className="max-w-2xl mx-auto">
+        {/* Print-only header */}
+        <div className="hidden print:block text-center border-b-2 border-black pb-4 mb-6">
+          <h1 className="text-2xl font-extrabold uppercase tracking-wide">Tsrukpe-Tota WATSAN</h1>
+          <p className="text-sm">Water & Sanitation Services</p>
+          <p className="text-base font-bold mt-2">Payment History Report</p>
+          <p className="text-xs text-gray-500 mt-1">
+            {filtered.length} record{filtered.length !== 1 ? 's' : ''} · Total: GHC {totalAmount.toLocaleString('en-GH', { minimumFractionDigits: 2 })} · Generated: {new Date().toLocaleString('en-GH', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true })}
+          </p>
+        </div>
+
         {/* Header */}
-        <div className="flex items-start justify-between mb-1">
+        <div className="flex items-start justify-between mb-1 print:hidden">
           <div>
             <h2 className="text-2xl font-bold text-foreground">Payment History</h2>
             <p className="text-sm mt-0.5">
@@ -109,11 +119,11 @@ export default function RecordsPage() {
         </div>
 
         {lastUpdated && (
-          <p className="text-xs text-muted-foreground mb-4">Auto-refreshes every 10s · {lastUpdated.toLocaleTimeString()}</p>
+          <p className="text-xs text-muted-foreground mb-4 print:hidden">Auto-refreshes every 10s · {lastUpdated.toLocaleTimeString()}</p>
         )}
 
         {/* Filters */}
-        <div className="space-y-2 mb-5">
+        <div className="space-y-2 mb-5 print:hidden">
           <div className="relative">
             <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by name, receipt number, or plot..." className="pl-9 bg-card" />
@@ -195,7 +205,7 @@ export default function RecordsPage() {
                   {/* Delete button */}
                   <button
                     onClick={() => setDeleteTarget(p)}
-                    className="p-2 rounded-lg hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors flex-shrink-0 mt-0.5"
+                    className="p-2 rounded-lg hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors flex-shrink-0 mt-0.5 print:hidden"
                     title="Delete payment"
                   >
                     <Trash2 size={16} />

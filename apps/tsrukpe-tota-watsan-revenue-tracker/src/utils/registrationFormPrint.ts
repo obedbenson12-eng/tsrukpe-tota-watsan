@@ -252,35 +252,17 @@ export async function printRegistrationForm(customer: Customer) {
 
 <!-- ── SIGNATURE AREA ── -->
 <div class="sig-area">
-  <div class="two-col">
-    <div>
-      <div class="row sig-block">
-        <span class="f-label">Applicant Name:</span>
-        <span class="sig-line" style="min-width:170px;">&nbsp;</span>
-      </div>
-      <div class="row sig-block">
-        <span class="f-label">Applicant Signature:</span>
-        <span class="sig-line" style="min-width:150px;">&nbsp;</span>
-      </div>
-      <div class="row sig-block">
-        <span class="f-label">Date Signed:</span>
-        <span class="sig-line" style="min-width:130px;">&nbsp;</span>
-      </div>
-    </div>
-    <div>
-      <div class="row sig-block">
-        <span class="f-label">WATSAN Chairman:</span>
-        <span class="sig-line" style="min-width:150px;">&nbsp;</span>
-      </div>
-      <div class="row sig-block">
-        <span class="f-label">Chairman Signature:</span>
-        <span class="sig-line" style="min-width:150px;">&nbsp;</span>
-      </div>
-      <div class="row sig-block">
-        <span class="f-label">Date:</span>
-        <span class="sig-line" style="min-width:130px;">&nbsp;</span>
-      </div>
-    </div>
+  <div class="row sig-block">
+    <span class="f-label">Applicant Name:</span>
+    <span class="sig-line" style="min-width:220px;">&nbsp;</span>
+  </div>
+  <div class="row sig-block">
+    <span class="f-label">Applicant Signature:</span>
+    <span class="sig-line" style="min-width:200px;">&nbsp;</span>
+  </div>
+  <div class="row sig-block">
+    <span class="f-label">Date Signed:</span>
+    <span class="sig-line" style="min-width:160px;">&nbsp;</span>
   </div>
 </div>
 

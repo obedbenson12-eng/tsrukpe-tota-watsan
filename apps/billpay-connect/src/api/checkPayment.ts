@@ -2,11 +2,9 @@ import { z } from 'zod';
 import { createEndpoint, Payments, WaterReadings } from 'zite-integrations-backend-sdk';
 
 export default createEndpoint({
-  description: 'Verify a Paystack payment and update records on success',
+  description: 'Verify a Paystack payment by reference and update records on success',
   inputSchema: z.object({
     reference: z.string(),
-    billId: z.string(),
-    amountPaid: z.number(),
   }),
   outputSchema: z.object({
     status: z.enum(['success', 'failed', 'pending']),
@@ -25,17 +23,21 @@ export default createEndpoint({
       const paymentRecord = await Payments.findOne({ filters: { receiptNumber: input.reference } });
       if (paymentRecord) {
         await Payments.update({ id: paymentRecord.id, record: { status: 'Confirmed' } });
-      }
 
-      const reading = await WaterReadings.findOne({ id: input.billId });
-      if (reading) {
-        const totalPaid = (reading.amountPaid || 0) + input.amountPaid;
-        const amountDue = reading.amountDue || 0;
-        const newStatus = totalPaid >= amountDue ? 'Paid' : 'Partial';
-        await WaterReadings.update({
-          id: input.billId,
-          record: { billStatus: newStatus, amountPaid: totalPaid },
-        });
+        // Try to update the water reading bill status
+        const billId = paystackData.data?.metadata?.bill_id;
+        if (billId) {
+          const reading = await WaterReadings.findOne({ id: billId });
+          if (reading) {
+            const totalPaid = (reading.amountPaid || 0) + (paymentRecord.amountPaid || 0);
+            const amountDue = reading.amountDue || 0;
+            const newStatus = totalPaid >= amountDue ? 'Paid' : 'Partial';
+            await WaterReadings.update({
+              id: billId,
+              record: { billStatus: newStatus, amountPaid: totalPaid },
+            });
+          }
+        }
       }
 
       return { status: 'success' as const, message: 'Payment successful!' };
@@ -49,6 +51,6 @@ export default createEndpoint({
       return { status: 'failed' as const, message: 'Payment failed. Please try again.' };
     }
 
-    return { status: 'pending' as const, message: 'Awaiting approval on your phone...' };
+    return { status: 'pending' as const, message: 'Payment is still being processed.' };
   },
 });

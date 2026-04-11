@@ -1,24 +1,17 @@
 import { z } from 'zod';
 import { createEndpoint, WaterReadings, Payments, ZiteError } from 'zite-integrations-backend-sdk';
 
-const PROVIDER_MAP: Record<string, string> = {
-  mtn: 'mtn',
-  vodafone: 'vod',
-  airtel: 'atl',
-};
-
 export default createEndpoint({
-  description: 'Initiate a Paystack Mobile Money charge for a water reading bill',
+  description: 'Initialize a Paystack transaction and return the hosted payment page URL',
   inputSchema: z.object({
     billId: z.string(),
     amount: z.number().min(1),
-    mobileNetwork: z.enum(['mtn', 'vodafone', 'airtel']),
-    mobileNumber: z.string(),
-    email: z.string().optional(),
+    customerName: z.string().optional(),
+    mobileNumber: z.string().optional(),
   }),
   outputSchema: z.object({
     reference: z.string(),
-    status: z.string(),
+    authorizationUrl: z.string(),
     message: z.string(),
   }),
   execute: async ({ input }) => {
@@ -26,10 +19,10 @@ export default createEndpoint({
     if (!reading) throw new ZiteError({ code: 'NOT_FOUND', message: 'Water reading not found' });
 
     const reference = `WATSAN-${Date.now()}-${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
+    const customerEmail = 'billing@tsrukpetotawatsan.com';
+    const callbackUrl = `${process.env.ZITE_APP_URL}/payment-callback`;
 
-    const customerEmail = input.email || 'billing@tsrukpetotawatsan.com';
-
-    const paystackRes = await fetch('https://api.paystack.co/charge', {
+    const paystackRes = await fetch('https://api.paystack.co/transaction/initialize', {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${process.env.ZITE_PAYSTACK_SECRET_KEY}`,
@@ -40,9 +33,12 @@ export default createEndpoint({
         amount: Math.round(input.amount * 100),
         currency: 'GHS',
         reference,
-        mobile_money: {
-          phone: input.mobileNumber.replace(/\s/g, ''),
-          provider: PROVIDER_MAP[input.mobileNetwork],
+        callback_url: callbackUrl,
+        channels: ['mobile_money'],
+        metadata: {
+          bill_id: input.billId,
+          customer_name: reading.customerName || input.customerName || 'Customer',
+          meter_number: reading.meterNumber || 'N/A',
         },
       }),
     });
@@ -53,12 +49,12 @@ export default createEndpoint({
       throw new ZiteError({ code: 'BAD_REQUEST', message: paystackData.message || 'Payment initiation failed' });
     }
 
-    const customerName = reading.customerName || 'Customer';
+    const customerName = reading.customerName || input.customerName || 'Customer';
 
     await Payments.create({
       record: {
         fullName: customerName,
-        phoneNumber: input.mobileNumber,
+        phoneNumber: input.mobileNumber || '',
         amountPaid: input.amount,
         paymentType: 'Monthly Water Bill',
         paymentMethod: 'Mobile Money',
@@ -72,8 +68,8 @@ export default createEndpoint({
 
     return {
       reference,
-      status: paystackData.data?.status || 'pending',
-      message: 'Please approve the payment prompt on your phone.',
+      authorizationUrl: paystackData.data.authorization_url,
+      message: 'Redirecting to Paystack payment page...',
     };
   },
 });

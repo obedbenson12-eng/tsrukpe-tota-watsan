@@ -1,12 +1,12 @@
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import AccountInfoCard from '@/components/AccountInfoCard';
 import BillBreakdownCard from '@/components/BillBreakdownCard';
-import PaymentForm, { PaymentStatus } from '@/components/PaymentForm';
+import PaymentForm from '@/components/PaymentForm';
 import { Skeleton } from '@/components/ui/skeleton';
-import { getBill, initiatePayment, checkPayment } from 'zite-endpoints-sdk';
+import { getBill, initiatePayment } from 'zite-endpoints-sdk';
 import type { GetBillOutputType } from 'zite-endpoints-sdk';
 import { ChevronLeft, CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -22,10 +22,7 @@ export default function BillDetail() {
   const [bill, setBill] = useState<BillType | null>(state?.bill ?? null);
   const [customer, setCustomer] = useState<CustomerType | null>(state?.customer ?? null);
   const [loading, setLoading] = useState(!bill);
-  const [paymentStatus, setPaymentStatus] = useState<PaymentStatus>('idle');
-  const [paymentRef, setPaymentRef] = useState('');
-  const [paidAmount, setPaidAmount] = useState(0);
-  const pollingRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const [paying, setPaying] = useState(false);
 
   useEffect(() => {
     if (bill || !billId) return;
@@ -36,47 +33,17 @@ export default function BillDetail() {
     }).catch(() => setLoading(false));
   }, [billId]);
 
-  useEffect(() => {
-    if (paymentStatus !== 'polling' || !paymentRef || !billId) return;
-
-    pollingRef.current = setInterval(async () => {
-      try {
-        const result = await checkPayment({ reference: paymentRef, billId, amountPaid: paidAmount });
-        if (result.status === 'success') {
-          clearInterval(pollingRef.current!);
-          navigate('/payment-success', { state: { bill, customer, reference: paymentRef, amountPaid: paidAmount } });
-        } else if (result.status === 'failed') {
-          clearInterval(pollingRef.current!);
-          setPaymentStatus('failed');
-        }
-      } catch { /* keep polling */ }
-    }, 3000);
-
-    const timeout = setTimeout(() => {
-      clearInterval(pollingRef.current!);
-      setPaymentStatus('failed');
-    }, 120000);
-
-    return () => { clearInterval(pollingRef.current!); clearTimeout(timeout); };
-  }, [paymentStatus, paymentRef]);
-
   const balance = Math.max(0, (bill?.amountDue || 0) - (bill?.amountPaid || 0));
 
-  const handlePay = async (network: string, mobileNumber: string, amount: number) => {
+  const handlePay = async (amount: number) => {
     if (!billId) return;
-    setPaymentStatus('pending');
+    setPaying(true);
     try {
-      const result = await initiatePayment({
-        billId,
-        amount,
-        mobileNetwork: network as 'mtn' | 'vodafone' | 'airtel',
-        mobileNumber,
-      });
-      setPaymentRef(result.reference);
-      setPaidAmount(amount);
-      setPaymentStatus('polling');
+      const result = await initiatePayment({ billId, amount });
+      // Redirect to Paystack hosted payment page
+      window.location.href = result.authorizationUrl;
     } catch (err: any) {
-      setPaymentStatus('failed');
+      setPaying(false);
       toast.error(err?.message || 'Failed to initiate payment. Please try again.');
     }
   };
@@ -128,12 +95,7 @@ export default function BillDetail() {
             <p className="text-sm text-muted-foreground">No payment is due at this time.</p>
           </div>
         ) : (
-          <PaymentForm
-            totalDue={balance}
-            paymentStatus={paymentStatus}
-            onPay={handlePay}
-            onRetry={() => setPaymentStatus('idle')}
-          />
+          <PaymentForm totalDue={balance} onPay={handlePay} loading={paying} />
         )}
       </div>
       <Footer />

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getStats, getAlerts, checkDisconnect, GetStatsOutputType, GetAlertsOutputType } from 'zite-endpoints-sdk';
-import { Wallet, CheckCircle, Clock, TrendingUp, ArrowRight, Droplets, RefreshCw, WifiOff, AlertTriangle, X, Bell, ChevronDown, ChevronUp } from 'lucide-react';
+import { Wallet, CheckCircle, Clock, TrendingUp, ArrowRight, RefreshCw, WifiOff, AlertTriangle, X, Bell, ChevronDown, ChevronUp } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export default function HomePage() {
@@ -266,35 +266,7 @@ export default function HomePage() {
 
       </section>
 
-      {/* Quick Action Cards */}
-      <section className="container mx-auto px-4 pb-10">
-        <div className="grid md:grid-cols-2 gap-4">
-          <div className="bg-card rounded-2xl shadow-sm border border-border p-6 border-l-4 border-l-primary">
-            <div className="flex items-center gap-2 mb-2">
-              <Wallet size={20} className="text-primary" />
-              <h4 className="text-base font-bold text-foreground">Record a Payment</h4>
-            </div>
-            <p className="text-muted-foreground mb-4 text-sm">
-              Collect monthly water bills, connection fees, or sanitation levies and generate receipts instantly.
-            </p>
-            <Link to="/pay" className="inline-flex items-center gap-2 text-primary font-semibold hover:underline text-sm">
-              Go to payment form <ArrowRight size={15} />
-            </Link>
-          </div>
-          <div className="bg-card rounded-2xl shadow-sm border border-border p-6 border-l-4 border-l-green-500">
-            <div className="flex items-center gap-2 mb-2">
-              <Droplets size={20} className="text-green-600" />
-              <h4 className="text-base font-bold text-foreground">Live Payment Records</h4>
-            </div>
-            <p className="text-muted-foreground mb-4 text-sm">
-              All payments appear here in real time. Anyone with this link sees updates instantly across all devices.
-            </p>
-            <Link to="/records" className="inline-flex items-center gap-2 text-green-600 font-semibold hover:underline text-sm">
-              View records <ArrowRight size={15} />
-            </Link>
-          </div>
-        </div>
-      </section>
+
     </div>
   );
 }

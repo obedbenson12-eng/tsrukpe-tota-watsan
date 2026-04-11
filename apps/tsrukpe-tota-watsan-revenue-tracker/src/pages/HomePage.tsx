@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getStats, getAlerts, checkDisconnect, GetStatsOutputType, GetAlertsOutputType } from 'zite-endpoints-sdk';
-import { Wallet, CheckCircle, Clock, TrendingUp, ArrowRight, Droplets, RefreshCw, WifiOff, AlertTriangle, X, Bell, Users, ChevronDown, ChevronUp } from 'lucide-react';
+import { Wallet, CheckCircle, Clock, TrendingUp, ArrowRight, Droplets, RefreshCw, WifiOff, AlertTriangle, X, Bell, ChevronDown, ChevronUp } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export default function HomePage() {
@@ -263,23 +263,7 @@ export default function HomePage() {
           </div>
         )}
 
-        {/* Unpaid bills summary */}
-        {!alertsLoading && alerts && alerts.unpaidBillsCount > 0 && (
-          <div className="mt-4 bg-card border border-border rounded-2xl px-5 py-4 flex items-center justify-between shadow-sm">
-            <div className="flex items-center gap-3">
-              <div className="bg-amber-500 w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0">
-                <Users size={18} className="text-white" />
-              </div>
-              <div>
-                <p className="text-sm font-bold text-foreground">{alerts.unpaidBillsCount} Unpaid / Partial Bills</p>
-                <p className="text-xs text-muted-foreground">Total outstanding: <span className="font-semibold text-destructive">GHC {alerts.totalOutstandingBalance.toFixed(2)}</span></p>
-              </div>
-            </div>
-            <Link to="/billing" className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline flex-shrink-0">
-              Review Bills <ArrowRight size={12} />
-            </Link>
-          </div>
-        )}
+
       </section>
 
       {/* Quick Action Cards */}

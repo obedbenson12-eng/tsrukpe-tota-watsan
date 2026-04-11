@@ -1,6 +1,12 @@
 import { z } from 'zod';
 import { createEndpoint, Customers } from 'zite-integrations-backend-sdk';
 
+function generateMeterNumber(): string {
+  const year = new Date().getFullYear();
+  const rand = Math.floor(1000 + Math.random() * 9000); // 4-digit random
+  return `MT-${year}-${rand}`;
+}
+
 export default createEndpoint({
   description: 'Add or update a customer',
   inputSchema: z.object({
@@ -15,7 +21,7 @@ export default createEndpoint({
     dateRegistered: z.string().optional(),
     notes: z.string().optional(),
   }),
-  outputSchema: z.object({ success: z.boolean(), id: z.string() }),
+  outputSchema: z.object({ success: z.boolean(), id: z.string(), meterNumber: z.string().optional() }),
   execute: async ({ input }) => {
     if (input.id) {
       const updated = await Customers.update({
@@ -34,6 +40,10 @@ export default createEndpoint({
       });
       return { success: true, id: updated.id };
     }
+
+    // Auto-generate meter number if not provided
+    const meterNumber = input.meterNumber?.trim() || generateMeterNumber();
+
     const created = await Customers.create({
       record: {
         fullName: input.fullName,
@@ -42,11 +52,11 @@ export default createEndpoint({
         email: input.email,
         connectionType: input.connectionType,
         status: input.status ?? 'Active',
-        meterNumber: input.meterNumber,
+        meterNumber,
         dateRegistered: input.dateRegistered ?? new Date().toISOString().split('T')[0],
         notes: input.notes,
       },
     });
-    return { success: true, id: created.id };
+    return { success: true, id: created.id, meterNumber };
   },
 });

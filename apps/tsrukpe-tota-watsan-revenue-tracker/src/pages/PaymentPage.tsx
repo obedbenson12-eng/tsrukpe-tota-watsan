@@ -6,8 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { CheckCircle, Printer, ClipboardList, Search, UserCheck, X, MapPin, Phone, Zap, MessageSquare, AlertCircle } from 'lucide-react';
-// AlertCircle kept for partial payment banner
+import { CheckCircle, Printer, ClipboardList, Search, UserCheck, X, MapPin, Phone, Zap, MessageSquare, AlertCircle, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
 
 type Customer = GetCustomersOutputType['customers'][0];
@@ -20,7 +19,6 @@ type SuccessData = {
 };
 
 const defaultForm = {
-  fullName: '', housePlotNumber: '', phoneNumber: '',
   amountPaid: '', paymentType: 'Monthly Water Bill', paymentMethod: 'Cash',
   paymentDate: new Date().toISOString().split('T')[0], collectedBy: '', notes: '',
 };
@@ -36,6 +34,7 @@ export default function PaymentPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [showDropdown, setShowDropdown] = useState(false);
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
+  const [phoneNumber, setPhoneNumber] = useState('');
   const searchRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -62,31 +61,33 @@ export default function PaymentPage() {
       })
     : [];
 
+  const noResultsFound = customersLoaded && searchQuery.trim().length > 0 && filteredCustomers.length === 0;
+
   const selectCustomer = (c: Customer) => {
     setSelectedCustomer(c);
-    setForm((f) => ({ ...f, fullName: c.fullName ?? '', housePlotNumber: c.location ?? '', phoneNumber: c.phoneNumber ?? '' }));
+    setPhoneNumber(c.phoneNumber ?? '');
     setSearchQuery('');
     setShowDropdown(false);
   };
 
   const clearCustomer = () => {
     setSelectedCustomer(null);
-    setForm((f) => ({ ...f, fullName: '', housePlotNumber: '', phoneNumber: '' }));
+    setPhoneNumber('');
   };
 
   const set = (field: string, value: string) => setForm((f) => ({ ...f, [field]: value }));
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.fullName.trim()) { toast.error('Please select or enter a customer name.'); return; }
+    if (!selectedCustomer) { toast.error('Please select a registered customer.'); return; }
     if (!form.amountPaid || parseFloat(form.amountPaid) <= 0) { toast.error('Enter a valid amount.'); return; }
     if (!form.collectedBy.trim()) { toast.error('Collected By is required.'); return; }
     setLoading(true);
     try {
       const res = await submitPayment({
-        fullName: form.fullName,
-        housePlotNumber: form.housePlotNumber,
-        phoneNumber: form.phoneNumber,
+        fullName: selectedCustomer.fullName ?? '',
+        housePlotNumber: selectedCustomer.location ?? '',
+        phoneNumber: phoneNumber,
         amountPaid: parseFloat(form.amountPaid),
         paymentType: form.paymentType,
         paymentMethod: form.paymentMethod,
@@ -95,11 +96,15 @@ export default function PaymentPage() {
         notes: form.notes,
       });
       setSuccess({
-        id: res.id, receiptNumber: res.receiptNumber, fullName: form.fullName,
+        id: res.id,
+        receiptNumber: res.receiptNumber,
+        fullName: selectedCustomer.fullName ?? '',
         amount: parseFloat(form.amountPaid).toLocaleString('en-GH', { minimumFractionDigits: 2 }),
-        type: form.paymentType, date: form.paymentDate,
-        collectedBy: form.collectedBy, method: form.paymentMethod,
-        location: form.housePlotNumber,
+        type: form.paymentType,
+        date: form.paymentDate,
+        collectedBy: form.collectedBy,
+        method: form.paymentMethod,
+        location: selectedCustomer.location ?? '',
         timestamp: res.timestamp,
         smsSent: res.smsSent,
         smsError: res.smsError,
@@ -132,7 +137,6 @@ export default function PaymentPage() {
           <h2 className="text-2xl font-bold text-foreground mb-1">Payment Recorded!</h2>
           <p className="text-muted-foreground mb-4 text-sm">Visible to everyone on this link in real time</p>
 
-          {/* Bill update banner */}
           {success.billUpdated && success.billStatus === 'Paid' && (
             <div className="flex items-center gap-2 bg-primary/10 border border-primary/20 rounded-xl px-4 py-2.5 mb-3 text-sm text-primary">
               <CheckCircle size={15} className="flex-shrink-0" />
@@ -146,11 +150,10 @@ export default function PaymentPage() {
             </div>
           )}
 
-          {/* SMS status banner — only show on success */}
           {success.smsSent && (
             <div className="flex items-center gap-2 bg-primary/10 border border-primary/20 rounded-xl px-4 py-2.5 mb-4 text-sm text-primary">
               <MessageSquare size={15} className="flex-shrink-0" />
-              <span>SMS receipt sent to <strong>{form.phoneNumber}</strong></span>
+              <span>SMS receipt sent to <strong>{phoneNumber}</strong></span>
             </div>
           )}
 
@@ -170,7 +173,7 @@ export default function PaymentPage() {
               <Printer size={15} className="mr-2" /> Print Receipt
             </Button>
             <Button className="flex-1 bg-primary text-primary-foreground font-bold"
-              onClick={() => { setSuccess(null); setSelectedCustomer(null); setForm(defaultForm); }}>
+              onClick={() => { setSuccess(null); setSelectedCustomer(null); setForm(defaultForm); setPhoneNumber(''); }}>
               New Payment
             </Button>
           </div>
@@ -181,14 +184,11 @@ export default function PaymentPage() {
 
         {/* Print-only clean receipt */}
         <div className="hidden print:block w-full max-w-sm mx-auto font-sans text-black">
-          {/* Header */}
           <div className="text-center border-b-2 border-black pb-3 mb-4">
             <h1 className="text-xl font-bold uppercase tracking-wide">Tsrukpe-Tota WATSAN</h1>
             <p className="text-sm">Water & Sanitation Services</p>
             <p className="text-xs mt-1">Official Payment Receipt</p>
           </div>
-
-          {/* Receipt rows */}
           <table className="w-full text-sm">
             <tbody>
               {[
@@ -214,8 +214,6 @@ export default function PaymentPage() {
               )}
             </tbody>
           </table>
-
-          {/* Footer */}
           <div className="mt-6 text-center text-xs text-gray-500 border-t border-gray-300 pt-3">
             <p>Thank you for your payment.</p>
             <p className="mt-1">This is an official receipt from Tsrukpe-Tota WATSAN.</p>
@@ -230,13 +228,13 @@ export default function PaymentPage() {
       <div className="max-w-xl mx-auto">
         <div className="mb-6">
           <h2 className="text-2xl font-bold text-foreground">Collect Revenue</h2>
-          <p className="text-muted-foreground text-sm mt-1">Search for a registered customer or enter details manually.</p>
+          <p className="text-muted-foreground text-sm mt-1">Only registered customers can make payments.</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* Section 1: Customer Search */}
           <div className="bg-card rounded-2xl shadow-sm border border-border p-6 space-y-4">
-            <h3 className="font-bold text-foreground text-base">1. Select Customer</h3>
+            <h3 className="font-bold text-foreground text-base">1. Select Registered Customer</h3>
 
             {selectedCustomer ? (
               <div className="flex items-start justify-between gap-3 bg-primary/5 border border-primary/20 rounded-xl p-4">
@@ -274,9 +272,7 @@ export default function PaymentPage() {
                 </div>
                 {showDropdown && searchQuery.trim().length > 0 && (
                   <div className="absolute z-50 top-full mt-1 w-full bg-card border border-border rounded-xl shadow-lg overflow-hidden">
-                    {filteredCustomers.length === 0 ? (
-                      <div className="px-4 py-3 text-sm text-muted-foreground text-center">No customer found — you can fill in details manually below</div>
-                    ) : (
+                    {filteredCustomers.length > 0 ? (
                       <ul className="max-h-56 overflow-y-auto">
                         {filteredCustomers.map((c) => (
                           <li key={c.id}>
@@ -298,81 +294,86 @@ export default function PaymentPage() {
                           </li>
                         ))}
                       </ul>
-                    )}
+                    ) : null}
                   </div>
                 )}
               </div>
             )}
 
-            {!selectedCustomer && (
-              <div className="space-y-3 pt-1 border-t border-border">
-                <p className="text-xs text-muted-foreground">Or fill in manually if the customer is not registered:</p>
-                <div>
-                  <Label className="text-sm font-medium">Full Name <span className="text-destructive">*</span></Label>
-                  <Input value={form.fullName} onChange={(e) => set('fullName', e.target.value)} placeholder="Customer full name" className="mt-1" />
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <Label className="text-sm font-medium">Location</Label>
-                    <Input value={form.housePlotNumber} onChange={(e) => set('housePlotNumber', e.target.value)} placeholder="e.g. Zone A" className="mt-1" />
-                  </div>
-                  <div>
-                    <Label className="text-sm font-medium">Phone Number</Label>
-                    <Input value={form.phoneNumber} onChange={(e) => set('phoneNumber', e.target.value)} placeholder="0XX XXX XXXX" className="mt-1" />
-                  </div>
+            {/* Not found — prompt to register */}
+            {noResultsFound && !selectedCustomer && (
+              <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-start gap-3">
+                <AlertCircle size={18} className="text-amber-600 flex-shrink-0 mt-0.5" />
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-semibold text-amber-800">Customer not found in the system</p>
+                  <p className="text-xs text-amber-700 mt-0.5">
+                    Only registered customers can make payments. Please register this customer first.
+                  </p>
+                  <Button
+                    type="button"
+                    size="sm"
+                    className="mt-3 bg-amber-600 hover:bg-amber-700 text-white flex items-center gap-1.5"
+                    onClick={() => navigate('/customers')}
+                  >
+                    <UserPlus size={13} /> Register Customer
+                  </Button>
                 </div>
               </div>
             )}
           </div>
 
-          {/* Section 2: Payment Details */}
-          <div className="bg-card rounded-2xl shadow-sm border border-border p-6 space-y-4">
-            <h3 className="font-bold text-foreground text-base">2. Payment Details</h3>
-            <div>
-              <Label className="text-sm font-medium">Amount (GHC) <span className="text-destructive">*</span></Label>
-              <Input type="number" min="0" step="0.01" value={form.amountPaid} onChange={(e) => set('amountPaid', e.target.value)} placeholder="0.00" className="mt-1 text-lg font-semibold" />
+          {/* Section 2: Payment Details — only shown when customer is selected */}
+          {selectedCustomer && (
+            <div className="bg-card rounded-2xl shadow-sm border border-border p-6 space-y-4">
+              <h3 className="font-bold text-foreground text-base">2. Payment Details</h3>
+              <div>
+                <Label className="text-sm font-medium">Amount (GHC) <span className="text-destructive">*</span></Label>
+                <Input type="number" min="0" step="0.01" value={form.amountPaid} onChange={(e) => set('amountPaid', e.target.value)} placeholder="0.00" className="mt-1 text-lg font-semibold" />
+              </div>
+              <div>
+                <Label className="text-sm font-medium">Payment Type <span className="text-destructive">*</span></Label>
+                <Select value={form.paymentType} onValueChange={(v) => set('paymentType', v)}>
+                  <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Monthly Water Bill">Water Bill</SelectItem>
+                    <SelectItem value="New Connection Fee">New Connection Fee</SelectItem>
+                    <SelectItem value="Reconnection Fee">Reconnection Fee</SelectItem>
+                    <SelectItem value="Sanitation Levy">Sanitation Levy</SelectItem>
+                    <SelectItem value="Other">Other</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label className="text-sm font-medium">Payment Method <span className="text-destructive">*</span></Label>
+                <Select value={form.paymentMethod} onValueChange={(v) => set('paymentMethod', v)}>
+                  <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Cash">Cash</SelectItem>
+                    <SelectItem value="Mobile Money">Mobile Money</SelectItem>
+                    <SelectItem value="Bank Transfer">Bank Transfer</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label className="text-sm font-medium">Payment Date <span className="text-destructive">*</span></Label>
+                <Input type="date" value={form.paymentDate} onChange={(e) => set('paymentDate', e.target.value)} className="mt-1" />
+              </div>
+              <div>
+                <Label className="text-sm font-medium">Collected By <span className="text-destructive">*</span></Label>
+                <Input value={form.collectedBy} onChange={(e) => set('collectedBy', e.target.value)} placeholder="Staff name" className="mt-1" />
+              </div>
+              <div>
+                <Label className="text-sm font-medium">Notes (Optional)</Label>
+                <Textarea value={form.notes} onChange={(e) => set('notes', e.target.value)} placeholder="Additional remarks..." className="mt-1 resize-none" rows={3} />
+              </div>
             </div>
-            <div>
-              <Label className="text-sm font-medium">Payment Type <span className="text-destructive">*</span></Label>
-              <Select value={form.paymentType} onValueChange={(v) => set('paymentType', v)}>
-                <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Monthly Water Bill">Water Bill</SelectItem>
-                  <SelectItem value="New Connection Fee">New Connection Fee</SelectItem>
-                  <SelectItem value="Reconnection Fee">Reconnection Fee</SelectItem>
-                  <SelectItem value="Sanitation Levy">Sanitation Levy</SelectItem>
-                  <SelectItem value="Other">Other</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <Label className="text-sm font-medium">Payment Method <span className="text-destructive">*</span></Label>
-              <Select value={form.paymentMethod} onValueChange={(v) => set('paymentMethod', v)}>
-                <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Cash">Cash</SelectItem>
-                  <SelectItem value="Mobile Money">Mobile Money</SelectItem>
-                  <SelectItem value="Bank Transfer">Bank Transfer</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <Label className="text-sm font-medium">Payment Date <span className="text-destructive">*</span></Label>
-              <Input type="date" value={form.paymentDate} onChange={(e) => set('paymentDate', e.target.value)} className="mt-1" />
-            </div>
-            <div>
-              <Label className="text-sm font-medium">Collected By <span className="text-destructive">*</span></Label>
-              <Input value={form.collectedBy} onChange={(e) => set('collectedBy', e.target.value)} placeholder="Staff name" className="mt-1" />
-            </div>
-            <div>
-              <Label className="text-sm font-medium">Notes (Optional)</Label>
-              <Textarea value={form.notes} onChange={(e) => set('notes', e.target.value)} placeholder="Additional remarks..." className="mt-1 resize-none" rows={3} />
-            </div>
-          </div>
+          )}
 
-          <Button type="submit" disabled={loading} className="w-full bg-primary text-primary-foreground font-bold py-4 rounded-xl text-base">
-            {loading ? 'Recording...' : 'Record Payment & Generate Receipt'}
-          </Button>
+          {selectedCustomer && (
+            <Button type="submit" disabled={loading} className="w-full bg-primary text-primary-foreground font-bold py-4 rounded-xl text-base">
+              {loading ? 'Recording...' : 'Record Payment & Generate Receipt'}
+            </Button>
+          )}
         </form>
       </div>
     </div>

@@ -1,0 +1,460 @@
+import { useEffect, useState, useCallback, useRef } from 'react';
+import {
+  getReadings, saveReading, updateBillStatus, deleteReading,
+  getCustomers,
+  GetReadingsOutputType, GetCustomersOutputType,
+} from 'zite-endpoints-sdk';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { Gauge, Plus, Search, Trash2, CheckCircle, Clock, AlertCircle, Pencil, X, UserCheck, Zap, MapPin } from 'lucide-react';
+import { toast } from 'sonner';
+
+type Reading = GetReadingsOutputType['readings'][0];
+type Customer = GetCustomersOutputType['customers'][0];
+
+const RATE = 5;
+
+const statusStyle: Record<string, { bg: string; text: string; icon: React.ReactNode }> = {
+  Unpaid:  { bg: 'bg-destructive/10', text: 'text-destructive',    icon: <AlertCircle size={12} /> },
+  Paid:    { bg: 'bg-primary/10',     text: 'text-primary',        icon: <CheckCircle size={12} /> },
+  Partial: { bg: 'bg-amber-100',      text: 'text-amber-700',      icon: <Clock size={12} /> },
+};
+
+const blankForm = {
+  customerName: '', meterNumber: '', readingMonth: new Date().toISOString().slice(0, 7) + '-01',
+  previousReading: '', currentReading: '', recordedBy: '', notes: '',
+};
+
+export default function BillingPage() {
+  const [readings, setReadings] = useState<Reading[]>([]);
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [formOpen, setFormOpen] = useState(false);
+  const [editTarget, setEditTarget] = useState<Reading | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Reading | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [form, setForm] = useState(blankForm);
+  const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
+  const [custSearch, setCustSearch] = useState('');
+  const [showCustDrop, setShowCustDrop] = useState(false);
+  const custRef = useRef<HTMLDivElement>(null);
+
+  const prev = parseFloat(form.previousReading) || 0;
+  const curr = parseFloat(form.currentReading) || 0;
+  const units = Math.max(0, curr - prev);
+  const billAmt = units * RATE;
+
+  const load = useCallback(async () => {
+    try {
+      const [r, c] = await Promise.all([getReadings({}), getCustomers({})]);
+      setReadings(r.readings);
+      setCustomers(c.customers);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  useEffect(() => {
+    const h = (e: MouseEvent) => {
+      if (custRef.current && !custRef.current.contains(e.target as Node)) setShowCustDrop(false);
+    };
+    document.addEventListener('mousedown', h);
+    return () => document.removeEventListener('mousedown', h);
+  }, []);
+
+  const filteredCustomers = custSearch.trim()
+    ? customers.filter(c => c.fullName?.toLowerCase().includes(custSearch.toLowerCase()) || c.meterNumber?.toLowerCase().includes(custSearch.toLowerCase()))
+    : [];
+
+  const set = (k: string, v: string) => setForm(f => ({ ...f, [k]: v }));
+
+  const openAdd = () => {
+    setEditTarget(null);
+    setSelectedCustomer(null);
+    setCustSearch('');
+    setForm(blankForm);
+    setFormOpen(true);
+  };
+
+  const openEdit = (r: Reading) => {
+    setEditTarget(r);
+    setSelectedCustomer(null);
+    setCustSearch('');
+    setForm({
+      customerName: r.customerName ?? '',
+      meterNumber: r.meterNumber ?? '',
+      readingMonth: r.readingMonth ?? new Date().toISOString().slice(0, 7) + '-01',
+      previousReading: String(r.previousReading ?? ''),
+      currentReading: String(r.currentReading ?? ''),
+      recordedBy: r.recordedBy ?? '',
+      notes: r.notes ?? '',
+    });
+    setFormOpen(true);
+  };
+
+  const selectCustomer = (c: Customer) => {
+    setSelectedCustomer(c);
+    setForm(f => ({ ...f, customerName: c.fullName ?? '', meterNumber: c.meterNumber ?? '' }));
+    setCustSearch('');
+    setShowCustDrop(false);
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form.customerName.trim()) { toast.error('Customer name is required.'); return; }
+    if (!form.currentReading) { toast.error('Current reading is required.'); return; }
+    if (curr < prev) { toast.error('Current reading cannot be less than previous reading.'); return; }
+    setSaving(true);
+    try {
+      const res = await saveReading({
+        id: editTarget?.id,
+        customerName: form.customerName,
+        meterNumber: form.meterNumber,
+        readingMonth: form.readingMonth,
+        previousReading: prev,
+        currentReading: curr,
+        recordedBy: form.recordedBy,
+        notes: form.notes,
+      });
+      toast.success(editTarget ? 'Reading updated!' : `Bill recorded — GHC ${res.amountDue.toFixed(2)} for ${res.unitsConsumed} units`);
+      setFormOpen(false);
+      load();
+    } catch {
+      toast.error('Failed to save reading.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleStatusChange = async (id: string, status: string) => {
+    try {
+      await updateBillStatus({ id, billStatus: status });
+      setReadings(prev => prev.map(r => r.id === id ? { ...r, billStatus: status } : r));
+      toast.success(`Marked as ${status}`);
+    } catch {
+      toast.error('Failed to update status.');
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      await deleteReading({ id: deleteTarget.id });
+      setReadings(prev => prev.filter(r => r.id !== deleteTarget.id));
+      toast.success('Reading deleted.');
+    } catch {
+      toast.error('Failed to delete.');
+    } finally {
+      setDeleting(false);
+      setDeleteTarget(null);
+    }
+  };
+
+  const filtered = readings.filter(r => {
+    const q = search.toLowerCase();
+    const matchSearch = !q || r.customerName?.toLowerCase().includes(q) || r.meterNumber?.toLowerCase().includes(q) || r.readingId?.toLowerCase().includes(q);
+    const matchStatus = statusFilter === 'all' || r.billStatus === statusFilter;
+    return matchSearch && matchStatus;
+  });
+
+  const totalDue = filtered.filter(r => r.billStatus !== 'Paid').reduce((s, r) => s + (r.amountDue ?? 0), 0);
+  const unpaidCount = readings.filter(r => r.billStatus === 'Unpaid').length;
+  const totalBilled = readings.reduce((s, r) => s + (r.amountDue ?? 0), 0);
+
+  const formatMonth = (d?: string) => {
+    if (!d) return '—';
+    const date = new Date(d.includes('T') ? d : d + 'T00:00:00');
+    return isNaN(date.getTime()) ? d : date.toLocaleDateString('en-GH', { month: 'long', year: 'numeric' });
+  };
+
+  return (
+    <div className="min-h-screen bg-muted py-8 px-4">
+      <div className="max-w-2xl mx-auto">
+        {/* Header */}
+        <div className="flex items-center justify-between mb-5">
+          <div>
+            <h2 className="text-2xl font-bold text-foreground">Water Billing</h2>
+            <p className="text-muted-foreground text-sm mt-0.5">1 unit = GHC {RATE}.00 · Track meter readings & bills</p>
+          </div>
+          <Button onClick={openAdd} className="bg-primary text-primary-foreground font-bold flex items-center gap-2">
+            <Plus size={16} /> Record Reading
+          </Button>
+        </div>
+
+        {/* Stats */}
+        <div className="grid grid-cols-3 gap-3 mb-5">
+          <div className="bg-card rounded-xl border border-border p-4 text-center shadow-sm">
+            <p className="text-2xl font-bold text-foreground">{readings.length}</p>
+            <p className="text-xs text-muted-foreground mt-0.5">Total Bills</p>
+          </div>
+          <div className="bg-card rounded-xl border border-border p-4 text-center shadow-sm">
+            <p className="text-2xl font-bold text-destructive">{unpaidCount}</p>
+            <p className="text-xs text-muted-foreground mt-0.5">Unpaid</p>
+          </div>
+          <div className="bg-card rounded-xl border border-border p-4 text-center shadow-sm">
+            <p className="text-lg font-bold text-primary">GHC {totalBilled.toFixed(2)}</p>
+            <p className="text-xs text-muted-foreground mt-0.5">Total Billed</p>
+          </div>
+        </div>
+
+        {/* Filters */}
+        <div className="flex gap-2 mb-4">
+          <div className="relative flex-1">
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search customer or meter..." className="pl-8 bg-card" />
+          </div>
+          <Select value={statusFilter} onValueChange={setStatusFilter}>
+            <SelectTrigger className="w-36 bg-card"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Status</SelectItem>
+              <SelectItem value="Unpaid">Unpaid</SelectItem>
+              <SelectItem value="Paid">Paid</SelectItem>
+              <SelectItem value="Partial">Partial</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        {/* Outstanding summary bar */}
+        {filtered.some(r => r.billStatus !== 'Paid') && (
+          <div className="bg-destructive/10 border border-destructive/20 rounded-xl px-4 py-3 mb-4 flex justify-between items-center">
+            <span className="text-sm text-destructive font-medium">Outstanding Balance</span>
+            <span className="text-base font-bold text-destructive">GHC {totalDue.toFixed(2)}</span>
+          </div>
+        )}
+
+        {/* Readings list */}
+        {loading ? (
+          <div className="space-y-3">{[...Array(3)].map((_, i) => <Skeleton key={i} className="h-32 rounded-2xl" />)}</div>
+        ) : filtered.length === 0 ? (
+          <div className="bg-card rounded-2xl border border-border p-12 text-center">
+            <Gauge size={36} className="text-muted-foreground mx-auto mb-3" />
+            <p className="font-semibold text-foreground">No readings found</p>
+            <p className="text-sm text-muted-foreground mt-1">Record the first meter reading to get started</p>
+            <Button onClick={openAdd} className="mt-4 bg-primary text-primary-foreground">Record Reading</Button>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {filtered.map(r => {
+              const st = statusStyle[r.billStatus ?? 'Unpaid'] ?? statusStyle.Unpaid;
+              return (
+                <div key={r.id} className="bg-card rounded-2xl border border-border p-4 shadow-sm">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex-1 min-w-0">
+                      {/* Name + ref + status */}
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-bold text-foreground">{r.customerName || 'Unknown'}</span>
+                        {r.readingId && <span className="text-xs font-mono bg-muted text-muted-foreground px-2 py-0.5 rounded-full">{r.readingId}</span>}
+                        <span className={`flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full ${st.bg} ${st.text}`}>
+                          {st.icon} {r.billStatus ?? 'Unpaid'}
+                        </span>
+                      </div>
+
+                      {/* Meter + month */}
+                      <div className="flex gap-x-4 mt-1 text-xs text-muted-foreground flex-wrap">
+                        {r.meterNumber && <span className="flex items-center gap-1"><Zap size={10} /> {r.meterNumber}</span>}
+                        <span>{formatMonth(r.readingMonth)}</span>
+                        {r.recordedBy && <span>By: {r.recordedBy}</span>}
+                      </div>
+
+                      {/* Reading details */}
+                      <div className="mt-3 grid grid-cols-4 gap-2 text-center">
+                        {[
+                          { label: 'Prev Reading', value: (r.previousReading ?? 0).toFixed(1) },
+                          { label: 'Curr Reading', value: (r.currentReading ?? 0).toFixed(1) },
+                          { label: 'Units Used', value: (r.unitsConsumed ?? 0).toFixed(1), highlight: true },
+                          { label: 'Bill (GHC)', value: (r.amountDue ?? 0).toFixed(2), highlight: true },
+                        ].map(item => (
+                          <div key={item.label} className={`rounded-lg p-2 ${item.highlight ? 'bg-primary/10' : 'bg-muted'}`}>
+                            <p className={`text-sm font-bold ${item.highlight ? 'text-primary' : 'text-foreground'}`}>{item.value}</p>
+                            <p className="text-xs text-muted-foreground mt-0.5">{item.label}</p>
+                          </div>
+                        ))}
+                      </div>
+
+                      {/* Status change */}
+                      <div className="flex items-center gap-2 mt-3">
+                        <span className="text-xs text-muted-foreground">Mark as:</span>
+                        {['Unpaid', 'Partial', 'Paid'].map(s => (
+                          <button
+                            key={s}
+                            onClick={() => handleStatusChange(r.id, s)}
+                            className={`text-xs px-3 py-1 rounded-full border transition-colors font-medium ${r.billStatus === s ? `${statusStyle[s].bg} ${statusStyle[s].text} border-transparent` : 'border-border text-muted-foreground hover:border-primary hover:text-primary'}`}
+                          >
+                            {s}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Actions */}
+                    <div className="flex gap-1 flex-shrink-0">
+                      <button onClick={() => openEdit(r)} className="p-2 rounded-lg hover:bg-primary/10 text-muted-foreground hover:text-primary transition-colors" title="Edit">
+                        <Pencil size={14} />
+                      </button>
+                      <button onClick={() => setDeleteTarget(r)} className="p-2 rounded-lg hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors" title="Delete">
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Record / Edit Reading Dialog */}
+      <Dialog open={formOpen} onOpenChange={setFormOpen}>
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{editTarget ? 'Edit Reading' : 'Record Meter Reading'}</DialogTitle>
+          </DialogHeader>
+
+          <form onSubmit={handleSave} className="space-y-5 pt-1">
+            {/* Customer search */}
+            <div>
+              <Label className="text-sm font-medium mb-1 block">Customer <span className="text-destructive">*</span></Label>
+              {selectedCustomer && !editTarget ? (
+                <div className="flex items-center justify-between gap-2 bg-primary/5 border border-primary/20 rounded-xl px-3 py-2.5">
+                  <div className="flex items-center gap-2">
+                    <UserCheck size={16} className="text-primary flex-shrink-0" />
+                    <div>
+                      <p className="text-sm font-semibold text-foreground">{selectedCustomer.fullName}</p>
+                      <div className="flex gap-2 text-xs text-muted-foreground">
+                        {selectedCustomer.meterNumber && <span className="flex items-center gap-1"><Zap size={9} />{selectedCustomer.meterNumber}</span>}
+                        {selectedCustomer.location && <span className="flex items-center gap-1"><MapPin size={9} />{selectedCustomer.location}</span>}
+                      </div>
+                    </div>
+                  </div>
+                  <button type="button" onClick={() => { setSelectedCustomer(null); set('customerName', ''); set('meterNumber', ''); }} className="p-1 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive">
+                    <X size={14} />
+                  </button>
+                </div>
+              ) : editTarget ? (
+                <Input value={form.customerName} onChange={e => set('customerName', e.target.value)} placeholder="Customer name" />
+              ) : (
+                <div ref={custRef} className="relative">
+                  <div className="relative">
+                    <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                    <Input value={custSearch} onChange={e => { setCustSearch(e.target.value); setShowCustDrop(true); }} onFocus={() => setShowCustDrop(true)}
+                      placeholder={`Search ${customers.length} registered customers...`} className="pl-8" />
+                  </div>
+                  {showCustDrop && custSearch.trim().length > 0 && (
+                    <div className="absolute z-50 top-full mt-1 w-full bg-card border border-border rounded-xl shadow-lg overflow-hidden">
+                      {filteredCustomers.length === 0 ? (
+                        <div className="px-4 py-3 text-sm text-muted-foreground text-center">No match — fill manually below</div>
+                      ) : (
+                        <ul className="max-h-48 overflow-y-auto">
+                          {filteredCustomers.map(c => (
+                            <li key={c.id}>
+                              <button type="button" onClick={() => selectCustomer(c)} className="w-full text-left px-4 py-3 hover:bg-primary/5 transition-colors border-b border-border last:border-0">
+                                <p className="font-semibold text-sm text-foreground">{c.fullName}</p>
+                                <p className="text-xs text-muted-foreground">{c.meterNumber ? `Meter: ${c.meterNumber}` : ''} {c.location ?? ''}</p>
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  )}
+                  {/* Manual fallback */}
+                  {!selectedCustomer && (
+                    <div className="mt-2 space-y-2">
+                      <Input value={form.customerName} onChange={e => set('customerName', e.target.value)} placeholder="Or type name manually..." className="text-sm" />
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label className="text-sm font-medium">Meter Number</Label>
+                <Input value={form.meterNumber} onChange={e => set('meterNumber', e.target.value)} placeholder="e.g. MT-001" className="mt-1" />
+              </div>
+              <div>
+                <Label className="text-sm font-medium">Billing Month</Label>
+                <Input type="month" value={form.readingMonth.slice(0, 7)} onChange={e => set('readingMonth', e.target.value + '-01')} className="mt-1" />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label className="text-sm font-medium">Previous Reading</Label>
+                <Input type="number" min="0" step="0.01" value={form.previousReading} onChange={e => set('previousReading', e.target.value)} placeholder="0.00" className="mt-1" />
+              </div>
+              <div>
+                <Label className="text-sm font-medium">Current Reading <span className="text-destructive">*</span></Label>
+                <Input type="number" min="0" step="0.01" value={form.currentReading} onChange={e => set('currentReading', e.target.value)} placeholder="0.00" className="mt-1" />
+              </div>
+            </div>
+
+            {/* Live calculation preview */}
+            {(units > 0 || form.currentReading) && (
+              <div className="bg-primary/5 border border-primary/20 rounded-xl p-4 grid grid-cols-3 gap-3 text-center">
+                <div>
+                  <p className="text-xs text-muted-foreground">Units Consumed</p>
+                  <p className="text-xl font-bold text-foreground mt-0.5">{units.toFixed(1)}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground">Rate / Unit</p>
+                  <p className="text-xl font-bold text-foreground mt-0.5">GHC {RATE}</p>
+                </div>
+                <div className="bg-primary rounded-lg py-2">
+                  <p className="text-xs text-primary-foreground/80">Bill Amount</p>
+                  <p className="text-xl font-bold text-primary-foreground mt-0.5">GHC {billAmt.toFixed(2)}</p>
+                </div>
+              </div>
+            )}
+
+            <div>
+              <Label className="text-sm font-medium">Recorded By</Label>
+              <Input value={form.recordedBy} onChange={e => set('recordedBy', e.target.value)} placeholder="Staff name" className="mt-1" />
+            </div>
+            <div>
+              <Label className="text-sm font-medium">Notes</Label>
+              <Textarea value={form.notes} onChange={e => set('notes', e.target.value)} placeholder="Optional remarks..." className="mt-1 resize-none" rows={2} />
+            </div>
+
+            <div className="flex gap-3 pt-1">
+              <Button type="button" variant="outline" className="flex-1" onClick={() => setFormOpen(false)} disabled={saving}>Cancel</Button>
+              <Button type="submit" disabled={saving} className="flex-1 bg-primary text-primary-foreground font-bold">
+                {saving ? 'Saving...' : editTarget ? 'Update Reading' : 'Save & Generate Bill'}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete confirm */}
+      <AlertDialog open={!!deleteTarget} onOpenChange={o => { if (!o) setDeleteTarget(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Reading?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete the reading for <strong>{deleteTarget?.customerName}</strong> — <strong>GHC {(deleteTarget?.amountDue ?? 0).toFixed(2)}</strong> bill for {formatMonth(deleteTarget?.readingMonth)}. This cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDelete} disabled={deleting} className="bg-destructive hover:bg-destructive/90 text-destructive-foreground">
+              {deleting ? 'Deleting...' : 'Delete'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}

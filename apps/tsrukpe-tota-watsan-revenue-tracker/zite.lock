@@ -1,13 +1,14 @@
 {
   "version": "1.0",
-  "generatedAt": "2026-04-11T02:48:19.857Z",
+  "generatedAt": "2026-04-11T14:56:00.853Z",
   "integrations": {
     "tsrukpe-tota-watsan": {
       "idMappings": {
         "base": "548c90a4682f4c08",
         "tables": {
           "Payments": "tbywv2Sp1Gk",
-          "Customers": "thZZWHkgM6C"
+          "Customers": "thZZWHkgM6C",
+          "WaterReadings": "tcnjc3ukuLz"
         },
         "fields": {
           "Payments": {
@@ -34,6 +35,20 @@
             "meterNumber": "fdiEbz2MXWC",
             "dateRegistered": "femt7iSmXpw",
             "notes": "foucbTEP67U"
+          },
+          "WaterReadings": {
+            "readingId": "fgzHYKdzPfT",
+            "customerName": "fpQywhmAsfr",
+            "meterNumber": "fbs24BosHiy",
+            "readingMonth": "fdXXesxn6K1",
+            "previousReading": "f9saVEh8Jps",
+            "currentReading": "f8NKZ4E812F",
+            "unitsConsumed": "fi4iuNE2SGr",
+            "ratePerUnit": "fsby3Zf5CVi",
+            "amountDue": "fjuBp9kWCMP",
+            "billStatus": "frA83gBqdSS",
+            "recordedBy": "fgu4LPxJfMD",
+            "notes": "fct2jw8V2Vb"
           }
         }
       }

@@ -131,7 +131,7 @@ export default function BillingPage() {
         recordedBy: form.recordedBy,
         notes: form.notes,
       });
-      toast.success(`Bill recorded — GHC ${res.amountDue.toFixed(2)} for ${res.unitsConsumed} units`);
+      toast.success(`Bill recorded — GHC ${Math.round(res.amountDue)} for ${res.unitsConsumed} units`);
       setBillSheet({
         readingId: res.id,
         customerName: form.customerName,
@@ -281,7 +281,7 @@ export default function BillingPage() {
                           { label: 'Prev Reading', value: String(Math.round(r.previousReading ?? 0)).padStart(4, '0') },
                           { label: 'Curr Reading', value: String(Math.round(r.currentReading ?? 0)).padStart(4, '0') },
                           { label: 'Units Used', value: Math.round(r.unitsConsumed ?? 0).toString(), highlight: true },
-                          { label: 'Bill (GHC)', value: due.toFixed(2), highlight: true },
+                          { label: 'Bill (GHC)', value: Math.round(due).toString(), highlight: true },
                         ].map(item => (
                           <div key={item.label} className={`rounded-lg p-2 ${item.highlight ? 'bg-primary/10' : 'bg-muted'}`}>
                             <p className={`text-sm font-bold ${item.highlight ? 'text-primary' : 'text-foreground'}`}>{item.value}</p>
@@ -465,7 +465,7 @@ export default function BillingPage() {
                     <div className="border-t border-primary/20 pt-2 flex items-center justify-between">
                       <p className="text-xs text-muted-foreground">({Math.round(units)} units × GHC {RATE}) + GHC {METER_FEE} meter fee</p>
                       <div className="bg-primary rounded-lg px-4 py-1.5">
-                        <p className="text-sm font-bold text-primary-foreground">GHC {billAmt.toFixed(2)}</p>
+                        <p className="text-sm font-bold text-primary-foreground">GHC {Math.round(billAmt)}</p>
                       </div>
                     </div>
                   </div>

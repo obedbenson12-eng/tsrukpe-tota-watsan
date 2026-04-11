@@ -27,7 +27,7 @@ export default createEndpoint({
 
     const reference = `WATSAN-${Date.now()}-${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
 
-    const customerEmail = input.email || `${input.mobileNumber.replace(/\s/g, '')}@watsan.local`;
+    const customerEmail = input.email || 'billing@tsrukpetotawatsan.com';
 
     const paystackRes = await fetch('https://api.paystack.co/charge', {
       method: 'POST',

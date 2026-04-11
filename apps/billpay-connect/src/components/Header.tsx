@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
+import { Sheet, SheetContent, SheetTrigger, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import { Menu, Search, Loader2, Droplets, X } from 'lucide-react';
 import { lookupBill } from 'zite-endpoints-sdk';
 import type { LookupBillOutputType } from 'zite-endpoints-sdk';
@@ -94,11 +94,14 @@ export default function Header() {
               </button>
             </SheetTrigger>
             <SheetContent side="right" className="w-full sm:w-[420px] p-0 flex flex-col">
-              <div className="bg-primary px-6 py-5 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Droplets className="w-5 h-5 text-primary-foreground" />
-                  <span className="font-bold text-primary-foreground">Check Your Bill</span>
-                </div>
+              <div className="bg-primary px-6 py-5">
+                <SheetTitle className="flex items-center gap-2 text-primary-foreground">
+                  <Droplets className="w-5 h-5" />
+                  Check Your Bill
+                </SheetTitle>
+                <SheetDescription className="text-primary-foreground/70 text-xs mt-1">
+                  Look up your water bill by meter number
+                </SheetDescription>
               </div>
 
               <div className="px-6 py-5 flex-1 overflow-y-auto">

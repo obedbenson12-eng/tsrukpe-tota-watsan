@@ -147,7 +147,7 @@ export default function AboutPage() {
             <h3 className="text-xl font-bold text-primary">Who We Are</h3>
             <span className="ml-auto text-xs text-muted-foreground">Tap to read</span>
           </div>
-          <p className="text-foreground leading-relaxed line-clamp-2">
+          <p className="text-foreground leading-relaxed">
             The <strong>Tsrukpe-Tota Water and Sanitation (WATSAN)</strong> is a community-based organization established to manage and deliver clean water supply and proper sanitation services to the residents of the Tsrukpe-Tota community.
           </p>
         </ClickCard>
@@ -195,8 +195,8 @@ export default function AboutPage() {
               <h3 className="text-lg font-bold text-primary">Our Mission</h3>
               <span className="ml-auto text-xs text-muted-foreground">Tap</span>
             </div>
-            <p className="text-muted-foreground leading-relaxed text-sm line-clamp-2">
-              To provide affordable, reliable, and sustainable water and sanitation services to every member of the Tsrukpe-Tota community.
+            <p className="text-muted-foreground leading-relaxed text-sm">
+              To provide affordable, reliable, and sustainable water and sanitation services to every member of the Tsrukpe-Tota community, ensuring improved health and quality of life for all residents.
             </p>
           </ClickCard>
 
@@ -206,8 +206,8 @@ export default function AboutPage() {
               <h3 className="text-lg font-bold text-primary">Our Vision</h3>
               <span className="ml-auto text-xs text-muted-foreground">Tap</span>
             </div>
-            <p className="text-muted-foreground leading-relaxed text-sm line-clamp-2">
-              A Tsrukpe-Tota community where every resident has consistent access to clean, safe water and proper sanitation.
+            <p className="text-muted-foreground leading-relaxed text-sm">
+              A Tsrukpe-Tota community where every resident has consistent access to clean, safe water and proper sanitation — free from waterborne diseases and with a clean, healthy environment.
             </p>
           </ClickCard>
         </div>

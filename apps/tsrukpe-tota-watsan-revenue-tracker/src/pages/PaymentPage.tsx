@@ -1,17 +1,19 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { submitPayment } from 'zite-endpoints-sdk';
+import { submitPayment, getCustomers, GetCustomersOutputType } from 'zite-endpoints-sdk';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { CheckCircle, Printer, ClipboardList } from 'lucide-react';
+import { CheckCircle, Printer, ClipboardList, Search, UserCheck, X, MapPin, Phone, Zap } from 'lucide-react';
 import { toast } from 'sonner';
+
+type Customer = GetCustomersOutputType['customers'][0];
 
 type SuccessData = {
   id: string; receiptNumber: string; fullName: string;
-  amount: string; type: string; date: string; collectedBy: string; method: string;
+  amount: string; type: string; date: string; collectedBy: string; method: string; location: string;
 };
 
 const defaultForm = {
@@ -26,11 +28,62 @@ export default function PaymentPage() {
   const [success, setSuccess] = useState<SuccessData | null>(null);
   const [form, setForm] = useState(defaultForm);
 
+  // Customer search state
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [customersLoaded, setCustomersLoaded] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [showDropdown, setShowDropdown] = useState(false);
+  const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
+  const searchRef = useRef<HTMLDivElement>(null);
+
+  // Load customers once
+  useEffect(() => {
+    getCustomers({}).then((res) => {
+      setCustomers(res.customers);
+      setCustomersLoaded(true);
+    });
+  }, []);
+
+  // Close dropdown on outside click
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (searchRef.current && !searchRef.current.contains(e.target as Node)) {
+        setShowDropdown(false);
+      }
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
+
+  const filteredCustomers = searchQuery.trim().length > 0
+    ? customers.filter((c) => {
+        const q = searchQuery.toLowerCase();
+        return c.fullName?.toLowerCase().includes(q) || c.meterNumber?.toLowerCase().includes(q) || c.location?.toLowerCase().includes(q);
+      })
+    : [];
+
+  const selectCustomer = (c: Customer) => {
+    setSelectedCustomer(c);
+    setForm((f) => ({
+      ...f,
+      fullName: c.fullName ?? '',
+      housePlotNumber: c.location ?? '',
+      phoneNumber: c.phoneNumber ?? '',
+    }));
+    setSearchQuery('');
+    setShowDropdown(false);
+  };
+
+  const clearCustomer = () => {
+    setSelectedCustomer(null);
+    setForm((f) => ({ ...f, fullName: '', housePlotNumber: '', phoneNumber: '' }));
+  };
+
   const set = (field: string, value: string) => setForm((f) => ({ ...f, [field]: value }));
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.fullName.trim()) { toast.error('Full name is required.'); return; }
+    if (!form.fullName.trim()) { toast.error('Please select or enter a customer name.'); return; }
     if (!form.amountPaid || parseFloat(form.amountPaid) <= 0) { toast.error('Enter a valid amount.'); return; }
     if (!form.collectedBy.trim()) { toast.error('Collected By is required.'); return; }
     setLoading(true);
@@ -51,6 +104,7 @@ export default function PaymentPage() {
         amount: parseFloat(form.amountPaid).toLocaleString('en-GH', { minimumFractionDigits: 2 }),
         type: form.paymentType, date: form.paymentDate,
         collectedBy: form.collectedBy, method: form.paymentMethod,
+        location: form.housePlotNumber,
       });
     } catch {
       toast.error('Failed to submit payment. Please try again.');
@@ -64,8 +118,8 @@ export default function PaymentPage() {
       <div className="min-h-screen bg-muted flex items-center justify-center px-4 py-10">
         <div className="bg-card rounded-2xl shadow-lg p-8 max-w-md w-full text-center border border-border">
           <div className="flex justify-center mb-4">
-            <div className="bg-green-100 rounded-full p-4">
-              <CheckCircle size={48} className="text-green-600" />
+            <div className="bg-primary/10 rounded-full p-4">
+              <CheckCircle size={48} className="text-primary" />
             </div>
           </div>
           <h2 className="text-2xl font-bold text-foreground mb-1">Payment Recorded!</h2>
@@ -73,8 +127,8 @@ export default function PaymentPage() {
           <div className="bg-muted rounded-xl p-5 text-left space-y-3 mb-6 border border-border">
             <Row label="Receipt No." value={`#${success.receiptNumber}`} highlight />
             <Row label="Customer" value={success.fullName} />
-            <Row label="Plot / House" value={success.id ? (success.fullName ? form.housePlotNumber || '—' : '—') : '—'} />
-            <Row label="Amount" value={`GH₵ ${success.amount}`} green />
+            <Row label="Location" value={success.location || '—'} />
+            <Row label="Amount" value={`GH₵ ${success.amount}`} highlight />
             <Row label="Type" value={success.type} />
             <Row label="Method" value={success.method} />
             <Row label="Collected By" value={success.collectedBy} />
@@ -84,8 +138,8 @@ export default function PaymentPage() {
             <Button variant="outline" className="flex-1" onClick={() => window.print()}>
               <Printer size={15} className="mr-2" /> Print Receipt
             </Button>
-            <Button className="flex-1 bg-primary hover:bg-primary/90 text-primary-foreground font-bold"
-              onClick={() => setSuccess(null)}>
+            <Button className="flex-1 bg-primary text-primary-foreground font-bold"
+              onClick={() => { setSuccess(null); setSelectedCustomer(null); setForm(defaultForm); }}>
               New Payment
             </Button>
           </div>
@@ -102,27 +156,110 @@ export default function PaymentPage() {
       <div className="max-w-xl mx-auto">
         <div className="mb-6">
           <h2 className="text-2xl font-bold text-foreground">Collect Revenue</h2>
-          <p className="text-muted-foreground text-sm mt-1">Record a new payment from a customer.</p>
+          <p className="text-muted-foreground text-sm mt-1">Search for a registered customer or enter details manually.</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Section 1: Customer Info */}
+          {/* Section 1: Customer Search */}
           <div className="bg-card rounded-2xl shadow-sm border border-border p-6 space-y-4">
-            <h3 className="font-bold text-foreground text-base">1. Customer Information</h3>
-            <div>
-              <Label className="text-sm font-medium">Full Name <span className="text-destructive">*</span></Label>
-              <Input value={form.fullName} onChange={(e) => set('fullName', e.target.value)} placeholder="Enter customer full name" className="mt-1" />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label className="text-sm font-medium">Location</Label>
-                <Input value={form.housePlotNumber} onChange={(e) => set('housePlotNumber', e.target.value)} placeholder="e.g. Near the school, Zone A" className="mt-1" />
+            <h3 className="font-bold text-foreground text-base">1. Select Customer</h3>
+
+            {/* Selected customer card */}
+            {selectedCustomer ? (
+              <div className="flex items-start justify-between gap-3 bg-primary/5 border border-primary/20 rounded-xl p-4">
+                <div className="flex items-start gap-3">
+                  <div className="bg-primary/10 rounded-full p-2 mt-0.5">
+                    <UserCheck size={18} className="text-primary" />
+                  </div>
+                  <div>
+                    <p className="font-bold text-foreground">{selectedCustomer.fullName}</p>
+                    <div className="flex flex-wrap gap-x-3 gap-y-0.5 mt-1 text-xs text-muted-foreground">
+                      {selectedCustomer.location && <span className="flex items-center gap-1"><MapPin size={10} />{selectedCustomer.location}</span>}
+                      {selectedCustomer.phoneNumber && <span className="flex items-center gap-1"><Phone size={10} />{selectedCustomer.phoneNumber}</span>}
+                      {selectedCustomer.meterNumber && <span className="flex items-center gap-1"><Zap size={10} />Meter: {selectedCustomer.meterNumber}</span>}
+                    </div>
+                    <span className={`inline-block mt-1.5 text-xs px-2 py-0.5 rounded-full font-medium ${selectedCustomer.status === 'Active' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>
+                      {selectedCustomer.connectionType} · {selectedCustomer.status}
+                    </span>
+                  </div>
+                </div>
+                <button type="button" onClick={clearCustomer} className="p-1 rounded-lg hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors flex-shrink-0">
+                  <X size={16} />
+                </button>
               </div>
-              <div>
-                <Label className="text-sm font-medium">Phone Number</Label>
-                <Input value={form.phoneNumber} onChange={(e) => set('phoneNumber', e.target.value)} placeholder="0XX XXX XXXX" className="mt-1" />
+            ) : (
+              /* Search box */
+              <div ref={searchRef} className="relative">
+                <div className="relative">
+                  <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    value={searchQuery}
+                    onChange={(e) => { setSearchQuery(e.target.value); setShowDropdown(true); }}
+                    onFocus={() => setShowDropdown(true)}
+                    placeholder={customersLoaded ? `Search ${customers.length} registered customer${customers.length !== 1 ? 's' : ''}...` : 'Loading customers...'}
+                    className="pl-9"
+                  />
+                </div>
+
+                {/* Dropdown results */}
+                {showDropdown && searchQuery.trim().length > 0 && (
+                  <div className="absolute z-50 top-full mt-1 w-full bg-card border border-border rounded-xl shadow-lg overflow-hidden">
+                    {filteredCustomers.length === 0 ? (
+                      <div className="px-4 py-3 text-sm text-muted-foreground text-center">
+                        No customer found — you can fill in details manually below
+                      </div>
+                    ) : (
+                      <ul className="max-h-56 overflow-y-auto">
+                        {filteredCustomers.map((c) => (
+                          <li key={c.id}>
+                            <button
+                              type="button"
+                              onClick={() => selectCustomer(c)}
+                              className="w-full text-left px-4 py-3 hover:bg-primary/5 transition-colors border-b border-border last:border-0"
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <div>
+                                  <p className="font-semibold text-foreground text-sm">{c.fullName}</p>
+                                  <div className="flex gap-x-3 mt-0.5 text-xs text-muted-foreground flex-wrap">
+                                    {c.location && <span>{c.location}</span>}
+                                    {c.meterNumber && <span>· {c.meterNumber}</span>}
+                                    {c.phoneNumber && <span>· {c.phoneNumber}</span>}
+                                  </div>
+                                </div>
+                                <span className={`text-xs px-2 py-0.5 rounded-full flex-shrink-0 ${c.status === 'Active' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>
+                                  {c.status}
+                                </span>
+                              </div>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )}
               </div>
-            </div>
+            )}
+
+            {/* Manual fallback fields — shown always but readonly when customer selected */}
+            {!selectedCustomer && (
+              <div className="space-y-3 pt-1 border-t border-border">
+                <p className="text-xs text-muted-foreground">Or fill in manually if the customer is not registered:</p>
+                <div>
+                  <Label className="text-sm font-medium">Full Name <span className="text-destructive">*</span></Label>
+                  <Input value={form.fullName} onChange={(e) => set('fullName', e.target.value)} placeholder="Customer full name" className="mt-1" />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <Label className="text-sm font-medium">Location</Label>
+                    <Input value={form.housePlotNumber} onChange={(e) => set('housePlotNumber', e.target.value)} placeholder="e.g. Zone A" className="mt-1" />
+                  </div>
+                  <div>
+                    <Label className="text-sm font-medium">Phone Number</Label>
+                    <Input value={form.phoneNumber} onChange={(e) => set('phoneNumber', e.target.value)} placeholder="0XX XXX XXXX" className="mt-1" />
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Section 2: Payment Details */}
@@ -170,7 +307,7 @@ export default function PaymentPage() {
             </div>
           </div>
 
-          <Button type="submit" disabled={loading} className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold py-4 rounded-xl text-base">
+          <Button type="submit" disabled={loading} className="w-full bg-primary text-primary-foreground font-bold py-4 rounded-xl text-base">
             {loading ? 'Recording...' : 'Record Payment & Generate Receipt'}
           </Button>
         </form>
@@ -179,11 +316,11 @@ export default function PaymentPage() {
   );
 }
 
-function Row({ label, value, highlight, green }: { label: string; value?: string; highlight?: boolean; green?: boolean }) {
+function Row({ label, value, highlight }: { label: string; value?: string; highlight?: boolean }) {
   return (
     <div className="flex justify-between items-center text-sm border-b border-border pb-2 last:border-0 last:pb-0">
       <span className="text-muted-foreground">{label}</span>
-      <span className={`font-semibold ${highlight ? 'text-primary' : green ? 'text-green-600' : 'text-foreground'}`}>{value || '—'}</span>
+      <span className={`font-semibold ${highlight ? 'text-primary' : 'text-foreground'}`}>{value || '—'}</span>
     </div>
   );
 }

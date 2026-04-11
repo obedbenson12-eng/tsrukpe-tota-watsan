@@ -15,7 +15,7 @@ function getInitials(name: string) {
 
 function MemberCard({ name, roleDesc }: { name: string; roleDesc: string }) {
   return (
-    <div className="flex flex-col items-center gap-2 bg-card border border-border rounded-2xl p-4 shadow-sm hover:shadow-md transition-all hover:-translate-y-0.5 text-center">
+    <div className="flex flex-col items-center gap-2 bg-card border border-border rounded-xl px-3 py-3 shadow-sm hover:shadow-md transition-all hover:-translate-y-0.5 text-center">
       <div className="w-14 h-14 rounded-full bg-primary flex items-center justify-center shadow-md">
         <span className="text-primary-foreground font-bold text-base">{getInitials(name)}</span>
       </div>

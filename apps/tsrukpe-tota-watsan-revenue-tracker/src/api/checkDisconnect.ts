@@ -4,7 +4,7 @@ import { createEndpoint, Customers, WaterReadings } from 'zite-integrations-back
 const DAYS_BEFORE_DISCONNECT = 30;
 
 export default createEndpoint({
-  description: 'Auto-disconnect Active customers whose oldest unpaid bill is 30+ days overdue',
+  description: 'Auto-disconnect Active customers whose oldest unpaid bill is 30 or more days overdue',
   inputSchema: z.object({
     customerName: z.string().optional(), // if provided, checks only this one customer
   }),
@@ -53,7 +53,7 @@ export default createEndpoint({
 
       const daysDiff = (now.getTime() - billDate.getTime()) / (1000 * 60 * 60 * 24);
 
-      if (daysDiff > DAYS_BEFORE_DISCONNECT) {
+      if (daysDiff >= DAYS_BEFORE_DISCONNECT) {
         await Customers.update({ id: customer.id, record: { status: 'Disconnected' } });
         disconnectedNames.push(customer.fullName);
       }

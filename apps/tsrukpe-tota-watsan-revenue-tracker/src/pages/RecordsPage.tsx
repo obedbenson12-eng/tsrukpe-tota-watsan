@@ -5,8 +5,9 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { RefreshCw, Search, Trash2, Printer } from 'lucide-react';
+import { RefreshCw, Search, Trash2, Printer, Download } from 'lucide-react';
 import { toast } from 'sonner';
+import { getLogoBase64, printBanner, printBaseStyle, openPrintWindow } from '@/utils/printUtils';
 
 type Payment = GetPaymentsOutputType['payments'][0];
 
@@ -84,46 +85,127 @@ export default function RecordsPage() {
   });
 
   const totalAmount = filtered.reduce((sum, p) => sum + (p.amountPaid ?? 0), 0);
+  const generatedAt = new Date().toLocaleString('en-GH', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true });
+
+  const handlePrint = async () => {
+    const logoSrc = await getLogoBase64();
+    const rows = filtered.map((p, i) => {
+      const dt = p.paymentTimestamp
+        ? new Date(p.paymentTimestamp).toLocaleString('en-GH', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true })
+        : formatDate(p.paymentDate ?? undefined);
+      return `<tr style="border-bottom:1px solid #e8eaf0;">
+        <td style="padding:7px 10px;font-size:11px;color:#888;">${i + 1}</td>
+        <td style="padding:7px 10px;font-size:11px;font-family:monospace;">${p.receiptNumber || '—'}</td>
+        <td style="padding:7px 10px;font-size:11px;font-weight:600;">${p.fullName || '—'}</td>
+        <td style="padding:7px 10px;font-size:11px;">${p.housePlotNumber || '—'}</td>
+        <td style="padding:7px 10px;font-size:11px;">${dt}</td>
+        <td style="padding:7px 10px;font-size:11px;">${p.paymentType || '—'}</td>
+        <td style="padding:7px 10px;font-size:11px;">${p.paymentMethod || '—'}</td>
+        <td style="padding:7px 10px;font-size:11px;text-align:right;font-weight:700;">${(p.amountPaid ?? 0).toLocaleString('en-GH', { minimumFractionDigits: 2 })}</td>
+      </tr>`;
+    }).join('');
+
+    const html = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <title>Payment Records – WATSAN</title>
+  <style>${printBaseStyle()}</style>
+</head>
+<body>
+  <div class="watermark">WATSAN</div>
+  ${printBanner(logoSrc)}
+
+  <!-- REPORT TITLE -->
+  <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:14px;">
+    <tr>
+      <td><div style="font-size:16px;font-weight:900;color:#1e3a8a;text-transform:uppercase;letter-spacing:1px;">Payment Records</div></td>
+      <td align="right" style="font-size:10px;color:#888;line-height:1.7;">
+        <div>${filtered.length} record${filtered.length !== 1 ? 's' : ''}</div>
+        <div>Generated: ${generatedAt}</div>
+      </td>
+    </tr>
+  </table>
+
+  <!-- SUMMARY BOX -->
+  <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:16px;">
+    <tr>
+      <td width="35%" style="background:#f4f6fb;border-radius:6px;padding:12px 14px;text-align:center;">
+        <div style="font-size:22px;font-weight:900;color:#111;">${filtered.length}</div>
+        <div style="font-size:10px;color:#888;margin-top:2px;">Total Transactions</div>
+      </td>
+      <td width="2%"></td>
+      <td width="63%" style="background:#1e3a8a;border-radius:6px;padding:12px 18px;text-align:right;">
+        <div style="font-size:10px;color:#cdd5f0;">Total Amount Collected</div>
+        <div style="font-size:22px;font-weight:900;color:#fff;margin-top:2px;">GHC ${totalAmount.toLocaleString('en-GH', { minimumFractionDigits: 2 })}</div>
+      </td>
+    </tr>
+  </table>
+
+  <!-- TABLE -->
+  <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-bottom:18px;">
+    <thead>
+      <tr>
+        <th class="th-bg" style="background:#1e3a8a;color:#fff;padding:7px 10px;text-align:left;font-size:9px;font-weight:600;">#</th>
+        <th class="th-bg" style="background:#1e3a8a;color:#fff;padding:7px 10px;text-align:left;font-size:9px;font-weight:600;">Receipt No.</th>
+        <th class="th-bg" style="background:#1e3a8a;color:#fff;padding:7px 10px;text-align:left;font-size:9px;font-weight:600;">Customer</th>
+        <th class="th-bg" style="background:#1e3a8a;color:#fff;padding:7px 10px;text-align:left;font-size:9px;font-weight:600;">Location</th>
+        <th class="th-bg" style="background:#1e3a8a;color:#fff;padding:7px 10px;text-align:left;font-size:9px;font-weight:600;">Date &amp; Time</th>
+        <th class="th-bg" style="background:#1e3a8a;color:#fff;padding:7px 10px;text-align:left;font-size:9px;font-weight:600;">Type</th>
+        <th class="th-bg" style="background:#1e3a8a;color:#fff;padding:7px 10px;text-align:left;font-size:9px;font-weight:600;">Method</th>
+        <th class="th-bg" style="background:#1e3a8a;color:#fff;padding:7px 10px;text-align:right;font-size:9px;font-weight:600;">Amount (GHC)</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${rows}
+      <tr>
+        <td class="total-td" colspan="7" style="background:#f4f6fb;padding:8px 10px;font-size:11px;font-weight:700;text-align:right;">TOTAL</td>
+        <td class="total-td" style="background:#f4f6fb;padding:8px 10px;font-size:11px;font-weight:900;text-align:right;color:#1e3a8a;">GHC ${totalAmount.toLocaleString('en-GH', { minimumFractionDigits: 2 })}</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div style="border-top:1px solid #e5e7eb;padding-top:10px;text-align:center;font-size:9.5px;color:#aaa;line-height:1.7;">
+    <p>This is an official document from Tsrukpe-Tota Water &amp; Sanitation (WATSAN).</p>
+    <p>&copy; ${new Date().getFullYear()} All rights reserved.</p>
+  </div>
+</body>
+</html>`;
+    openPrintWindow(html, 1000, 900);
+  };
 
   return (
     <div className="min-h-screen bg-muted py-8 px-4">
       <div className="max-w-2xl mx-auto">
-        {/* Print-only header */}
-        <div className="hidden print:block text-center border-b-2 border-black pb-4 mb-6">
-          <h1 className="text-2xl font-extrabold uppercase tracking-wide">Tsrukpe-Tota WATSAN</h1>
-          <p className="text-sm">Water & Sanitation Services</p>
-          <p className="text-base font-bold mt-2">Payment History Report</p>
-          <p className="text-xs text-gray-500 mt-1">
-            {filtered.length} record{filtered.length !== 1 ? 's' : ''} · Total: GHC {totalAmount.toLocaleString('en-GH', { minimumFractionDigits: 2 })} · Generated: {new Date().toLocaleString('en-GH', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true })}
-          </p>
-        </div>
-
         {/* Header */}
-        <div className="flex items-start justify-between mb-1 print:hidden">
+        <div className="flex items-start justify-between mb-1">
           <div>
-            <h2 className="text-2xl font-bold text-foreground">Payment History</h2>
+            <h2 className="text-2xl font-bold text-foreground">Payment Records</h2>
             <p className="text-sm mt-0.5">
               <span className="text-muted-foreground">{filtered.length} record{filtered.length !== 1 ? 's' : ''} · Total: </span>
-              <span className="text-green-600 font-bold">GHC {totalAmount.toLocaleString('en-GH', { minimumFractionDigits: 2 })}</span>
+              <span className="text-primary font-bold">GHC {totalAmount.toLocaleString('en-GH', { minimumFractionDigits: 2 })}</span>
             </p>
           </div>
           <div className="flex gap-2">
-            <Button variant="outline" size="sm" onClick={() => window.print()} className="flex items-center gap-1.5 text-xs">
-              <Printer size={13} /> Print Report
+            <Button variant="outline" size="sm" onClick={handlePrint} className="flex items-center gap-1.5">
+              <Printer size={14} /> Print
             </Button>
-            <Button variant="outline" size="sm" onClick={handleRefresh} disabled={refreshing} className="flex items-center gap-1.5 text-xs">
-              <RefreshCw size={13} className={refreshing ? 'animate-spin' : ''} />
-              {refreshing ? 'Refreshing...' : 'Refresh'}
+            <Button size="sm" onClick={handlePrint} className="flex items-center gap-1.5 bg-primary text-primary-foreground">
+              <Download size={14} /> PDF
+            </Button>
+            <Button variant="outline" size="sm" onClick={handleRefresh} disabled={refreshing} className="flex items-center gap-1.5">
+              <RefreshCw size={14} className={refreshing ? 'animate-spin' : ''} />
+              {refreshing ? '...' : 'Refresh'}
             </Button>
           </div>
         </div>
 
         {lastUpdated && (
-          <p className="text-xs text-muted-foreground mb-4 print:hidden">Auto-refreshes every 10s · {lastUpdated.toLocaleTimeString()}</p>
+          <p className="text-xs text-muted-foreground mb-4">Auto-refreshes every 10s · {lastUpdated.toLocaleTimeString()}</p>
         )}
 
         {/* Filters */}
-        <div className="space-y-2 mb-5 print:hidden">
+        <div className="space-y-2 mb-5">
           <div className="relative">
             <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by name, receipt number, or plot..." className="pl-9 bg-card" />
@@ -167,29 +249,24 @@ export default function RecordsPage() {
               <div key={p.id} className="bg-card rounded-2xl border border-border p-4 shadow-sm">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex-1 min-w-0">
-                    {/* Name & Receipt */}
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-bold text-foreground text-base">{p.fullName || 'N/A'}</span>
                       {p.receiptNumber && (
                         <span className="text-xs text-primary font-mono bg-primary/10 px-2 py-0.5 rounded-full">#{p.receiptNumber}</span>
                       )}
                     </div>
-
-                    {/* Plot · Type · Collected by */}
                     <div className="flex flex-wrap gap-x-3 mt-1 text-xs text-muted-foreground">
                       {p.housePlotNumber && <span>Plot: {p.housePlotNumber}</span>}
                       {p.paymentType && <span>· {p.paymentType}</span>}
                       {p.collectedBy && <span>· Collected by: <span className="font-medium text-foreground">{p.collectedBy}</span></span>}
                     </div>
-
-                    {/* Method & Amount row */}
                     <div className="flex items-center gap-3 mt-2">
                       {p.paymentMethod && (
                         <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${methodColor[p.paymentMethod] ?? 'bg-muted text-muted-foreground'}`}>
                           {p.paymentMethod}
                         </span>
                       )}
-                      <span className="text-green-600 font-bold text-base">GHC {(p.amountPaid ?? 0).toLocaleString('en-GH', { minimumFractionDigits: 2 })}</span>
+                      <span className="text-primary font-bold text-base">GHC {(p.amountPaid ?? 0).toLocaleString('en-GH', { minimumFractionDigits: 2 })}</span>
                       {(p.paymentTimestamp || p.paymentDate) && (
                         <span className="text-xs text-muted-foreground ml-auto">
                           {p.paymentTimestamp
@@ -198,14 +275,11 @@ export default function RecordsPage() {
                         </span>
                       )}
                     </div>
-
                     {p.notes && <p className="text-xs text-muted-foreground italic mt-2">Note: {p.notes}</p>}
                   </div>
-
-                  {/* Delete button */}
                   <button
                     onClick={() => setDeleteTarget(p)}
-                    className="p-2 rounded-lg hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors flex-shrink-0 mt-0.5 print:hidden"
+                    className="p-2 rounded-lg hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors flex-shrink-0 mt-0.5"
                     title="Delete payment"
                   >
                     <Trash2 size={16} />
@@ -217,7 +291,6 @@ export default function RecordsPage() {
         )}
       </div>
 
-      {/* Delete Confirmation Dialog */}
       <AlertDialog open={!!deleteTarget} onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -226,7 +299,7 @@ export default function RecordsPage() {
               This will permanently delete the payment of{' '}
               <strong>GHC {(deleteTarget?.amountPaid ?? 0).toLocaleString('en-GH', { minimumFractionDigits: 2 })}</strong>{' '}
               from <strong>{deleteTarget?.fullName}</strong> (Receipt: #{deleteTarget?.receiptNumber}).
-              This action cannot be undone and will reflect on the dashboard immediately.
+              This action cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

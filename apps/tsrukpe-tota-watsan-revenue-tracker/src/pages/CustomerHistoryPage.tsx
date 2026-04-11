@@ -8,21 +8,7 @@ import {
   Calendar, CheckCircle, Clock, X, Download,
 } from 'lucide-react';
 import { toast } from 'sonner';
-
-const LOGO_URL = 'https://images.fillout.com/orgid-650474/flowpublicid-6zxgdaf1kb/widgetid-default/4BU4NcVeHKG5hK2qTSGuf6/pasted-image-1776900516807.png';
-
-async function logoToBase64(url: string): Promise<string> {
-  try {
-    const res = await fetch(url);
-    const blob = await res.blob();
-    return await new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result as string);
-      reader.onerror = reject;
-      reader.readAsDataURL(blob);
-    });
-  } catch { return url; }
-}
+import { getLogoBase64, printBanner, printBaseStyle, openPrintWindow } from '@/utils/printUtils';
 
 type Customer = GetCustomersOutputType['customers'][0];
 type Payment = GetPaymentsOutputType['payments'][0];
@@ -120,7 +106,7 @@ export default function CustomerHistoryPage() {
 
   const handlePrint = async () => {
     if (!selectedCustomer || sortedPayments.length === 0) return;
-    const logoSrc = await logoToBase64(LOGO_URL);
+    const logoSrc = await getLogoBase64();
     const generatedAt = new Date().toLocaleString('en-GH', {
       day: '2-digit', month: 'short', year: 'numeric',
       hour: '2-digit', minute: '2-digit', hour12: true,
@@ -141,30 +127,12 @@ export default function CustomerHistoryPage() {
 <head>
   <meta charset="utf-8"/>
   <title>Payment History – ${selectedCustomer.fullName}</title>
-  <style>
-    * { box-sizing:border-box; margin:0; padding:0; }
-    body { font-family:Arial,Helvetica,sans-serif; background:#fff; color:#111; padding:30px 36px; }
-    .watermark { color:#1e3a8a; opacity:0.04; font-size:100px; font-weight:900; position:fixed; top:45%; left:50%; transform:translate(-50%,-50%) rotate(-30deg); pointer-events:none; white-space:nowrap; }
-    @media print {
-      .th-bg { -webkit-print-color-adjust:exact !important; print-color-adjust:exact !important; }
-      .total-td { -webkit-print-color-adjust:exact !important; print-color-adjust:exact !important; }
-    }
-  </style>
+  <style>${printBaseStyle()}</style>
 </head>
 <body>
   <div class="watermark">WATSAN</div>
 
-  <!-- LOGO BANNER -->
-  <table width="100%" cellpadding="0" cellspacing="0" style="border-bottom:3px solid #1e3a8a;margin-bottom:14px;">
-    <tr>
-      <td align="center" style="padding-bottom:12px;">
-        <img src="${logoSrc}" width="100" height="100" style="display:block;margin:0 auto;object-fit:contain;" alt="WATSAN Logo"/>
-        <div style="font-size:18px;font-weight:900;color:#1e3a8a;margin-top:7px;">Tsrukpe-Tota WATSAN</div>
-        <div style="font-size:11px;color:#555;margin-top:3px;">Water &amp; Sanitation — Revenue Collection</div>
-        <div style="font-size:10px;color:#888;margin-top:2px;">Community Water &amp; Sanitation Agency</div>
-      </td>
-    </tr>
-  </table>
+  ${printBanner(logoSrc)}
 
   <!-- REPORT TITLE -->
   <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:14px;">
@@ -253,11 +221,7 @@ export default function CustomerHistoryPage() {
 </body>
 </html>`;
 
-    const win = window.open('', '_blank', 'width=820,height=1000');
-    if (!win) return;
-    win.document.write(html);
-    win.document.close();
-    setTimeout(() => win.print(), 800);
+    openPrintWindow(html, 820, 1000);
   };
 
   return (
@@ -272,11 +236,11 @@ export default function CustomerHistoryPage() {
           </div>
           {selectedCustomer && sortedPayments.length > 0 && (
             <div className="flex gap-2">
-              <Button onClick={handlePrint} variant="outline" className="flex items-center gap-2">
-                <Printer size={15} /> Print
+              <Button onClick={handlePrint} variant="outline" size="sm" className="flex items-center gap-1.5">
+                <Printer size={14} /> Print
               </Button>
-              <Button onClick={handlePrint} className="bg-primary text-primary-foreground flex items-center gap-2">
-                <Download size={15} /> Download PDF
+              <Button onClick={handlePrint} size="sm" className="flex items-center gap-1.5 bg-primary text-primary-foreground">
+                <Download size={14} /> PDF
               </Button>
             </div>
           )}

@@ -8,6 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { CheckCircle, Printer, ClipboardList, Search, UserCheck, X, MapPin, Phone, Zap, MessageSquare, AlertCircle, UserPlus, Download } from 'lucide-react';
 import { toast } from 'sonner';
+import { getLogoBase64, printBanner, printBaseStyle, openPrintWindow } from '@/utils/printUtils';
 
 type Customer = GetCustomersOutputType['customers'][0];
 
@@ -18,30 +19,13 @@ type SuccessData = {
   billUpdated: boolean; billStatus?: string; billBalance?: number;
 };
 
-const LOGO_URL = 'https://images.fillout.com/orgid-650474/flowpublicid-6zxgdaf1kb/widgetid-default/4BU4NcVeHKG5hK2qTSGuf6/pasted-image-1776900516807.png';
-
-async function logoToBase64(url: string): Promise<string> {
-  try {
-    const res = await fetch(url);
-    const blob = await res.blob();
-    return await new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result as string);
-      reader.onerror = reject;
-      reader.readAsDataURL(blob);
-    });
-  } catch {
-    return url;
-  }
-}
-
 const defaultForm = {
   amountPaid: '', paymentType: 'Monthly Water Bill', paymentMethod: 'Cash',
   paymentDate: new Date().toISOString().split('T')[0], collectedBy: '', notes: '',
 };
 
 async function printReceipt(s: SuccessData, formattedDateTime: string) {
-  const logoSrc = await logoToBase64(LOGO_URL);
+  const logoSrc = await getLogoBase64();
   const balanceRow = s.billUpdated && s.billBalance !== undefined && s.billBalance > 0
     ? `<tr style="border-bottom:1px solid #e5e7eb;">
         <td style="padding:7px 0;color:#666;font-size:12px;width:140px;">Balance Due</td>
@@ -49,34 +33,30 @@ async function printReceipt(s: SuccessData, formattedDateTime: string) {
        </tr>`
     : '';
 
+  const rows = [
+    ['Customer', s.fullName],
+    ['Location', s.location || '—'],
+    ['Amount Paid', `GHC ${s.amount}`],
+    ['Payment Type', s.type],
+    ['Payment Method', s.method],
+    ['Collected By', s.collectedBy],
+    ['Date & Time', formattedDateTime],
+  ].map(([label, value]) => `
+    <tr style="border-bottom:1px solid #e5e7eb;">
+      <td style="padding:7px 0;color:#666;font-size:12px;width:140px;">${label}</td>
+      <td style="padding:7px 0;font-weight:600;font-size:12px;">${value}</td>
+    </tr>`).join('');
+
   const html = `<!DOCTYPE html>
 <html>
 <head>
   <meta charset="utf-8"/>
   <title>Receipt #${s.receiptNumber}</title>
-  <style>
-    * { box-sizing:border-box; margin:0; padding:0; }
-    body { font-family: Arial, Helvetica, sans-serif; background:#fff; color:#111; padding:32px 36px; max-width:480px; margin:0 auto; }
-    .watermark { color:#1e3a8a; opacity:0.04; font-size:80px; font-weight:900; position:fixed; top:45%; left:50%; transform:translate(-50%,-50%) rotate(-30deg); pointer-events:none; white-space:nowrap; }
-    @media print { .no-print { display:none !important; } }
-  </style>
+  <style>${printBaseStyle()}</style>
 </head>
 <body>
   <div class="watermark">WATSAN</div>
-
-  <!-- LOGO BANNER -->
-  <table width="100%" cellpadding="0" cellspacing="0" style="border-bottom:3px solid #1e3a8a;margin-bottom:14px;">
-    <tr>
-      <td align="center" style="padding-bottom:12px;">
-        <img src="${logoSrc}" width="100" height="100" style="display:block;margin:0 auto;object-fit:contain;" alt="WATSAN Logo"/>
-        <div style="font-size:18px;font-weight:900;color:#1e3a8a;margin-top:7px;letter-spacing:0.5px;">Tsrukpe-Tota WATSAN</div>
-        <div style="font-size:11px;color:#555;margin-top:3px;">Water &amp; Sanitation — Revenue Collection</div>
-        <div style="font-size:10px;color:#888;margin-top:2px;">Community Water &amp; Sanitation Agency</div>
-      </td>
-    </tr>
-  </table>
-
-  <!-- RECEIPT TITLE -->
+  ${printBanner(logoSrc)}
   <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:14px;">
     <tr>
       <td><div style="font-size:16px;font-weight:900;color:#1e3a8a;text-transform:uppercase;letter-spacing:1px;">Payment Receipt</div></td>
@@ -86,52 +66,26 @@ async function printReceipt(s: SuccessData, formattedDateTime: string) {
       </td>
     </tr>
   </table>
-
-  <!-- RECEIPT ROWS -->
   <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-bottom:18px;">
-    <tbody>
-      ${[
-        ['Customer', s.fullName],
-        ['Location', s.location || '—'],
-        ['Amount Paid', `GHC ${s.amount}`],
-        ['Payment Type', s.type],
-        ['Payment Method', s.method],
-        ['Collected By', s.collectedBy],
-        ['Date & Time', formattedDateTime],
-      ].map(([label, value]) => `
-        <tr style="border-bottom:1px solid #e5e7eb;">
-          <td style="padding:7px 0;color:#666;font-size:12px;width:140px;">${label}</td>
-          <td style="padding:7px 0;font-weight:600;font-size:12px;">${value}</td>
-        </tr>`).join('')}
-      ${balanceRow}
-    </tbody>
+    <tbody>${rows}${balanceRow}</tbody>
   </table>
-
-  <!-- AMOUNT BOX -->
   <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-bottom:18px;">
     <tr>
-      <td style="background:#1e3a8a;padding:12px 16px;vertical-align:middle;border-radius:6px 0 0 6px;">
+      <td class="total-td" style="background:#1e3a8a;padding:12px 16px;vertical-align:middle;border-radius:6px 0 0 6px;">
         <div style="color:#fff;font-size:12px;opacity:0.85;">Total Amount Paid</div>
       </td>
-      <td style="background:#1e3a8a;padding:12px 16px;text-align:right;vertical-align:middle;border-radius:0 6px 6px 0;white-space:nowrap;">
+      <td class="total-td" style="background:#1e3a8a;padding:12px 16px;text-align:right;vertical-align:middle;border-radius:0 6px 6px 0;white-space:nowrap;">
         <span style="color:#fff;font-size:24px;font-weight:900;">GHC ${s.amount}</span>
       </td>
     </tr>
   </table>
-
-  <!-- FOOTER -->
   <div style="border-top:1px solid #e5e7eb;padding-top:10px;text-align:center;font-size:9.5px;color:#aaa;line-height:1.7;">
     <p>Thank you for your payment.</p>
     <p>This is an official receipt from Tsrukpe-Tota Water &amp; Sanitation (WATSAN).</p>
   </div>
 </body>
 </html>`;
-
-  const win = window.open('', '_blank', 'width=600,height=800');
-  if (!win) return;
-  win.document.write(html);
-  win.document.close();
-  setTimeout(() => win.print(), 800);
+  openPrintWindow(html, 620, 820);
 }
 
 export default function PaymentPage() {
@@ -157,9 +111,7 @@ export default function PaymentPage() {
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
-      if (searchRef.current && !searchRef.current.contains(e.target as Node)) {
-        setShowDropdown(false);
-      }
+      if (searchRef.current && !searchRef.current.contains(e.target as Node)) setShowDropdown(false);
     };
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
@@ -181,11 +133,7 @@ export default function PaymentPage() {
     setShowDropdown(false);
   };
 
-  const clearCustomer = () => {
-    setSelectedCustomer(null);
-    setPhoneNumber('');
-  };
-
+  const clearCustomer = () => { setSelectedCustomer(null); setPhoneNumber(''); };
   const set = (field: string, value: string) => setForm((f) => ({ ...f, [field]: value }));
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -198,7 +146,7 @@ export default function PaymentPage() {
       const res = await submitPayment({
         fullName: selectedCustomer.fullName ?? '',
         housePlotNumber: selectedCustomer.location ?? '',
-        phoneNumber: phoneNumber,
+        phoneNumber,
         amountPaid: parseFloat(form.amountPaid),
         paymentType: form.paymentType,
         paymentMethod: form.paymentMethod,
@@ -238,37 +186,35 @@ export default function PaymentPage() {
 
     return (
       <div className="min-h-screen bg-muted flex items-center justify-center px-4 py-10">
-        {/* Screen view */}
-        <div className="bg-card rounded-2xl shadow-lg p-8 max-w-md w-full text-center border border-border print:hidden">
-          <div className="flex justify-center mb-4">
+        <div className="bg-card rounded-2xl shadow-lg p-6 max-w-md w-full text-center border border-border">
+          <div className="flex justify-center mb-3">
             <div className="bg-primary/10 rounded-full p-4">
-              <CheckCircle size={48} className="text-primary" />
+              <CheckCircle size={44} className="text-primary" />
             </div>
           </div>
-          <h2 className="text-2xl font-bold text-foreground mb-1">Payment Recorded!</h2>
+          <h2 className="text-xl font-bold text-foreground mb-1">Payment Recorded!</h2>
           <p className="text-muted-foreground mb-4 text-sm">Visible to everyone on this link in real time</p>
 
           {success.billUpdated && success.billStatus === 'Paid' && (
-            <div className="flex items-center gap-2 bg-primary/10 border border-primary/20 rounded-xl px-4 py-2.5 mb-3 text-sm text-primary">
-              <CheckCircle size={15} className="flex-shrink-0" />
+            <div className="flex items-center gap-2 bg-primary/10 border border-primary/20 rounded-xl px-4 py-2.5 mb-3 text-sm text-primary text-left">
+              <CheckCircle size={14} className="flex-shrink-0" />
               <span>Bill marked as <strong>Fully Paid</strong> in the billing system.</span>
             </div>
           )}
           {success.billUpdated && success.billStatus === 'Partial' && success.billBalance !== undefined && (
-            <div className="flex items-center gap-2 bg-amber-50 border border-amber-200 rounded-xl px-4 py-2.5 mb-3 text-sm text-amber-700">
-              <AlertCircle size={15} className="flex-shrink-0" />
-              <span>Partial payment recorded. Outstanding balance: <strong>GHC {success.billBalance.toFixed(2)}</strong></span>
+            <div className="flex items-center gap-2 bg-amber-50 border border-amber-200 rounded-xl px-4 py-2.5 mb-3 text-sm text-amber-700 text-left">
+              <AlertCircle size={14} className="flex-shrink-0" />
+              <span>Partial payment. Balance: <strong>GHC {success.billBalance.toFixed(2)}</strong></span>
             </div>
           )}
-
           {success.smsSent && (
-            <div className="flex items-center gap-2 bg-primary/10 border border-primary/20 rounded-xl px-4 py-2.5 mb-4 text-sm text-primary">
-              <MessageSquare size={15} className="flex-shrink-0" />
-              <span>SMS receipt sent to <strong>{phoneNumber}</strong></span>
+            <div className="flex items-center gap-2 bg-primary/10 border border-primary/20 rounded-xl px-4 py-2.5 mb-3 text-sm text-primary text-left">
+              <MessageSquare size={14} className="flex-shrink-0" />
+              <span>SMS sent to <strong>{phoneNumber}</strong></span>
             </div>
           )}
 
-          <div className="bg-muted rounded-xl p-5 text-left space-y-3 mb-6 border border-border">
+          <div className="bg-muted rounded-xl p-4 text-left space-y-2.5 mb-5 border border-border">
             <Row label="Receipt No." value={`#${success.receiptNumber}`} highlight />
             <Row label="Customer" value={success.fullName} />
             <Row label="Location" value={success.location || '—'} />
@@ -279,24 +225,23 @@ export default function PaymentPage() {
             <Row label="Date & Time" value={formattedDateTime} />
           </div>
 
-          <div className="flex gap-3">
-            <Button variant="outline" className="flex-1" onClick={() => printReceipt(success, formattedDateTime)}>
-              <Printer size={15} className="mr-2" /> Print
+          {/* Action buttons — stacked for clarity */}
+          <div className="flex gap-2 mb-3">
+            <Button variant="outline" size="sm" className="flex-1 flex items-center justify-center gap-1.5" onClick={() => printReceipt(success, formattedDateTime)}>
+              <Printer size={14} /> Print
             </Button>
-            <Button variant="outline" className="flex-1" onClick={() => printReceipt(success, formattedDateTime)}>
-              <Download size={15} className="mr-2" /> Download PDF
-            </Button>
-            <Button className="flex-1 bg-primary text-primary-foreground font-bold"
-              onClick={() => { setSuccess(null); setSelectedCustomer(null); setForm(defaultForm); setPhoneNumber(''); }}>
-              New Payment
+            <Button size="sm" className="flex-1 flex items-center justify-center gap-1.5 bg-primary text-primary-foreground" onClick={() => printReceipt(success, formattedDateTime)}>
+              <Download size={14} /> Download PDF
             </Button>
           </div>
-          <button onClick={() => navigate('/records')} className="mt-4 text-sm text-primary hover:underline flex items-center gap-1 mx-auto">
-            <ClipboardList size={14} /> View all payment records
+          <Button className="w-full bg-primary text-primary-foreground font-bold"
+            onClick={() => { setSuccess(null); setSelectedCustomer(null); setForm(defaultForm); setPhoneNumber(''); }}>
+            New Payment
+          </Button>
+          <button onClick={() => navigate('/records')} className="mt-3 text-sm text-primary hover:underline flex items-center gap-1 mx-auto">
+            <ClipboardList size={13} /> View all payment records
           </button>
         </div>
-
-        {/* print-only section removed — handled via printReceipt() */}
       </div>
     );
   }
@@ -310,7 +255,6 @@ export default function PaymentPage() {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Section 1: Customer Search */}
           <div className="bg-card rounded-2xl shadow-sm border border-border p-6 space-y-4">
             <h3 className="font-bold text-foreground text-base">1. Select Registered Customer</h3>
 
@@ -344,55 +288,45 @@ export default function PaymentPage() {
                     value={searchQuery}
                     onChange={(e) => { setSearchQuery(e.target.value); setShowDropdown(true); }}
                     onFocus={() => setShowDropdown(true)}
-                    placeholder={customersLoaded ? `Search ${customers.length} registered customer${customers.length !== 1 ? 's' : ''}...` : 'Loading customers...'}
+                    placeholder={customersLoaded ? `Search ${customers.length} registered customers...` : 'Loading customers...'}
                     className="pl-9"
                   />
                 </div>
-                {showDropdown && searchQuery.trim().length > 0 && (
+                {showDropdown && searchQuery.trim().length > 0 && filteredCustomers.length > 0 && (
                   <div className="absolute z-50 top-full mt-1 w-full bg-card border border-border rounded-xl shadow-lg overflow-hidden">
-                    {filteredCustomers.length > 0 ? (
-                      <ul className="max-h-56 overflow-y-auto">
-                        {filteredCustomers.map((c) => (
-                          <li key={c.id}>
-                            <button type="button" onClick={() => selectCustomer(c)} className="w-full text-left px-4 py-3 hover:bg-primary/5 transition-colors border-b border-border last:border-0">
-                              <div className="flex items-center justify-between gap-2">
-                                <div>
-                                  <p className="font-semibold text-foreground text-sm">{c.fullName}</p>
-                                  <div className="flex gap-x-3 mt-0.5 text-xs text-muted-foreground flex-wrap">
-                                    {c.location && <span>{c.location}</span>}
-                                    {c.meterNumber && <span>· {c.meterNumber}</span>}
-                                    {c.phoneNumber && <span>· {c.phoneNumber}</span>}
-                                  </div>
+                    <ul className="max-h-56 overflow-y-auto">
+                      {filteredCustomers.map((c) => (
+                        <li key={c.id}>
+                          <button type="button" onClick={() => selectCustomer(c)} className="w-full text-left px-4 py-3 hover:bg-primary/5 transition-colors border-b border-border last:border-0">
+                            <div className="flex items-center justify-between gap-2">
+                              <div>
+                                <p className="font-semibold text-foreground text-sm">{c.fullName}</p>
+                                <div className="flex gap-x-3 mt-0.5 text-xs text-muted-foreground flex-wrap">
+                                  {c.location && <span>{c.location}</span>}
+                                  {c.meterNumber && <span>· {c.meterNumber}</span>}
+                                  {c.phoneNumber && <span>· {c.phoneNumber}</span>}
                                 </div>
-                                <span className={`text-xs px-2 py-0.5 rounded-full flex-shrink-0 ${c.status === 'Active' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>
-                                  {c.status}
-                                </span>
                               </div>
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    ) : null}
+                              <span className={`text-xs px-2 py-0.5 rounded-full flex-shrink-0 ${c.status === 'Active' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>
+                                {c.status}
+                              </span>
+                            </div>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
                   </div>
                 )}
               </div>
             )}
 
-            {/* Not found — prompt to register */}
             {noResultsFound && !selectedCustomer && (
               <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-start gap-3">
                 <AlertCircle size={18} className="text-amber-600 flex-shrink-0 mt-0.5" />
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-semibold text-amber-800">Customer not found in the system</p>
-                  <p className="text-xs text-amber-700 mt-0.5">
-                    Only registered customers can make payments. Please register this customer first.
-                  </p>
-                  <Button
-                    type="button"
-                    size="sm"
-                    className="mt-3 bg-amber-600 hover:bg-amber-700 text-white flex items-center gap-1.5"
-                    onClick={() => navigate('/customers')}
-                  >
+                  <p className="text-xs text-amber-700 mt-0.5">Only registered customers can make payments. Please register this customer first.</p>
+                  <Button type="button" size="sm" className="mt-3 bg-amber-600 hover:bg-amber-700 text-white flex items-center gap-1.5" onClick={() => navigate('/customers')}>
                     <UserPlus size={13} /> Register Customer
                   </Button>
                 </div>
@@ -400,7 +334,6 @@ export default function PaymentPage() {
             )}
           </div>
 
-          {/* Section 2: Payment Details — only shown when customer is selected */}
           {selectedCustomer && (
             <div className="bg-card rounded-2xl shadow-sm border border-border p-6 space-y-4">
               <h3 className="font-bold text-foreground text-base">2. Payment Details</h3>

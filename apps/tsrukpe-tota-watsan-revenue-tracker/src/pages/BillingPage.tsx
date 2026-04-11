@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import {
-  getReadings, saveReading, deleteReading,
+  getReadings, saveReading,
   getCustomers,
   GetReadingsOutputType, GetCustomersOutputType,
 } from 'zite-endpoints-sdk';
@@ -11,8 +11,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { Gauge, Plus, Search, Trash2, CheckCircle, Clock, AlertCircle, Pencil, X, UserCheck, Zap, MapPin, Wallet } from 'lucide-react';
+import { Gauge, Plus, Search, CheckCircle, Clock, AlertCircle, X, UserCheck, Zap, MapPin, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
 
 type Reading = GetReadingsOutputType['readings'][0];
@@ -38,9 +37,6 @@ export default function BillingPage() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [formOpen, setFormOpen] = useState(false);
-  const [editTarget, setEditTarget] = useState<Reading | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<Reading | null>(null);
-  const [deleting, setDeleting] = useState(false);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState(blankForm);
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
@@ -80,26 +76,9 @@ export default function BillingPage() {
   const set = (k: string, v: string) => setForm(f => ({ ...f, [k]: v }));
 
   const openAdd = () => {
-    setEditTarget(null);
     setSelectedCustomer(null);
     setCustSearch('');
     setForm(blankForm);
-    setFormOpen(true);
-  };
-
-  const openEdit = (r: Reading) => {
-    setEditTarget(r);
-    setSelectedCustomer(null);
-    setCustSearch('');
-    setForm({
-      customerName: r.customerName ?? '',
-      meterNumber: r.meterNumber ?? '',
-      readingMonth: r.readingMonth ?? new Date().toISOString().slice(0, 7) + '-01',
-      previousReading: String(r.previousReading ?? ''),
-      currentReading: String(r.currentReading ?? ''),
-      recordedBy: r.recordedBy ?? '',
-      notes: r.notes ?? '',
-    });
     setFormOpen(true);
   };
 
@@ -118,7 +97,6 @@ export default function BillingPage() {
     setSaving(true);
     try {
       const res = await saveReading({
-        id: editTarget?.id,
         customerName: form.customerName,
         meterNumber: form.meterNumber,
         readingMonth: form.readingMonth,
@@ -127,28 +105,13 @@ export default function BillingPage() {
         recordedBy: form.recordedBy,
         notes: form.notes,
       });
-      toast.success(editTarget ? 'Reading updated!' : `Bill recorded — GHC ${res.amountDue.toFixed(2)} for ${res.unitsConsumed} units`);
+      toast.success(`Bill recorded — GHC ${res.amountDue.toFixed(2)} for ${res.unitsConsumed} units`);
       setFormOpen(false);
       load();
     } catch {
       toast.error('Failed to save reading.');
     } finally {
       setSaving(false);
-    }
-  };
-
-  const handleDelete = async () => {
-    if (!deleteTarget) return;
-    setDeleting(true);
-    try {
-      await deleteReading({ id: deleteTarget.id });
-      setReadings(prev => prev.filter(r => r.id !== deleteTarget.id));
-      toast.success('Reading deleted.');
-    } catch {
-      toast.error('Failed to delete.');
-    } finally {
-      setDeleting(false);
-      setDeleteTarget(null);
     }
   };
 
@@ -243,74 +206,59 @@ export default function BillingPage() {
               const balance = Math.max(0, due - paid);
               return (
                 <div key={r.id} className="bg-card rounded-2xl border border-border p-4 shadow-sm">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex-1 min-w-0">
-                      {/* Name + ref + status */}
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-bold text-foreground">{r.customerName || 'Unknown'}</span>
-                        {r.readingId && <span className="text-xs font-mono bg-muted text-muted-foreground px-2 py-0.5 rounded-full">{r.readingId}</span>}
-                        <span className={`flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full ${st.bg} ${st.text}`}>
-                          {st.icon} {r.billStatus ?? 'Unpaid'}
-                        </span>
-                      </div>
+                  <div className="flex-1 min-w-0">
+                    {/* Name + ref + status */}
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-bold text-foreground">{r.customerName || 'Unknown'}</span>
+                      {r.readingId && <span className="text-xs font-mono bg-muted text-muted-foreground px-2 py-0.5 rounded-full">{r.readingId}</span>}
+                      <span className={`flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full ${st.bg} ${st.text}`}>
+                        {st.icon} {r.billStatus ?? 'Unpaid'}
+                      </span>
+                    </div>
 
-                      {/* Meter + month */}
-                      <div className="flex gap-x-4 mt-1 text-xs text-muted-foreground flex-wrap">
-                        {r.meterNumber && <span className="flex items-center gap-1"><Zap size={10} /> {r.meterNumber}</span>}
-                        <span>{formatMonth(r.readingMonth)}</span>
-                        {r.recordedBy && <span>By: {r.recordedBy}</span>}
-                      </div>
+                    {/* Meter + month */}
+                    <div className="flex gap-x-4 mt-1 text-xs text-muted-foreground flex-wrap">
+                      {r.meterNumber && <span className="flex items-center gap-1"><Zap size={10} /> {r.meterNumber}</span>}
+                      <span>{formatMonth(r.readingMonth)}</span>
+                      {r.recordedBy && <span>By: {r.recordedBy}</span>}
+                    </div>
 
-                      {/* Reading details */}
-                      <div className="mt-3 grid grid-cols-4 gap-2 text-center">
-                        {[
-                          { label: 'Prev Reading', value: (r.previousReading ?? 0).toFixed(1) },
-                          { label: 'Curr Reading', value: (r.currentReading ?? 0).toFixed(1) },
-                          { label: 'Units Used', value: (r.unitsConsumed ?? 0).toFixed(1), highlight: true },
-                          { label: 'Bill (GHC)', value: due.toFixed(2), highlight: true },
-                        ].map(item => (
-                          <div key={item.label} className={`rounded-lg p-2 ${item.highlight ? 'bg-primary/10' : 'bg-muted'}`}>
-                            <p className={`text-sm font-bold ${item.highlight ? 'text-primary' : 'text-foreground'}`}>{item.value}</p>
-                            <p className="text-xs text-muted-foreground mt-0.5">{item.label}</p>
-                          </div>
-                        ))}
-                      </div>
-
-                      {/* Payment progress — shown when any amount has been paid */}
-                      {paid > 0 && (
-                        <div className="mt-3 bg-muted rounded-xl p-3 space-y-1.5">
-                          <div className="flex items-center justify-between text-xs">
-                            <span className="flex items-center gap-1 text-muted-foreground"><Wallet size={11} /> Amount Paid</span>
-                            <span className="font-semibold text-primary">GHC {paid.toFixed(2)}</span>
-                          </div>
-                          {balance > 0 && (
-                            <div className="flex items-center justify-between text-xs">
-                              <span className="text-muted-foreground">Balance Remaining</span>
-                              <span className="font-bold text-destructive">GHC {balance.toFixed(2)}</span>
-                            </div>
-                          )}
-                          {/* Progress bar */}
-                          <div className="w-full bg-border rounded-full h-1.5 mt-1">
-                            <div
-                              className="h-1.5 rounded-full bg-primary transition-all"
-                              style={{ width: `${Math.min(100, (paid / due) * 100)}%` }}
-                            />
-                          </div>
+                    {/* Reading details */}
+                    <div className="mt-3 grid grid-cols-4 gap-2 text-center">
+                      {[
+                        { label: 'Prev Reading', value: (r.previousReading ?? 0).toFixed(1) },
+                        { label: 'Curr Reading', value: (r.currentReading ?? 0).toFixed(1) },
+                        { label: 'Units Used', value: (r.unitsConsumed ?? 0).toFixed(1), highlight: true },
+                        { label: 'Bill (GHC)', value: due.toFixed(2), highlight: true },
+                      ].map(item => (
+                        <div key={item.label} className={`rounded-lg p-2 ${item.highlight ? 'bg-primary/10' : 'bg-muted'}`}>
+                          <p className={`text-sm font-bold ${item.highlight ? 'text-primary' : 'text-foreground'}`}>{item.value}</p>
+                          <p className="text-xs text-muted-foreground mt-0.5">{item.label}</p>
                         </div>
-                      )}
-
-
+                      ))}
                     </div>
 
-                    {/* Actions */}
-                    <div className="flex gap-1 flex-shrink-0">
-                      <button onClick={() => openEdit(r)} className="p-2 rounded-lg hover:bg-primary/10 text-muted-foreground hover:text-primary transition-colors" title="Edit">
-                        <Pencil size={14} />
-                      </button>
-                      <button onClick={() => setDeleteTarget(r)} className="p-2 rounded-lg hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors" title="Delete">
-                        <Trash2 size={14} />
-                      </button>
-                    </div>
+                    {/* Payment progress */}
+                    {paid > 0 && (
+                      <div className="mt-3 bg-muted rounded-xl p-3 space-y-1.5">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="flex items-center gap-1 text-muted-foreground"><Wallet size={11} /> Amount Paid</span>
+                          <span className="font-semibold text-primary">GHC {paid.toFixed(2)}</span>
+                        </div>
+                        {balance > 0 && (
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="text-muted-foreground">Balance Remaining</span>
+                            <span className="font-bold text-destructive">GHC {balance.toFixed(2)}</span>
+                          </div>
+                        )}
+                        <div className="w-full bg-border rounded-full h-1.5 mt-1">
+                          <div
+                            className="h-1.5 rounded-full bg-primary transition-all"
+                            style={{ width: `${Math.min(100, (paid / due) * 100)}%` }}
+                          />
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
               );
@@ -319,18 +267,18 @@ export default function BillingPage() {
         )}
       </div>
 
-      {/* Record / Edit Reading Dialog */}
+      {/* Record Reading Dialog */}
       <Dialog open={formOpen} onOpenChange={setFormOpen}>
         <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto" aria-describedby={undefined}>
           <DialogHeader>
-            <DialogTitle>{editTarget ? 'Edit Reading' : 'Record Meter Reading'}</DialogTitle>
+            <DialogTitle>Record Meter Reading</DialogTitle>
           </DialogHeader>
 
           <form onSubmit={handleSave} className="space-y-5 pt-1">
             {/* Customer search */}
             <div>
               <Label className="text-sm font-medium mb-1 block">Customer <span className="text-destructive">*</span></Label>
-              {selectedCustomer && !editTarget ? (
+              {selectedCustomer ? (
                 <div className="flex items-center justify-between gap-2 bg-primary/5 border border-primary/20 rounded-xl px-3 py-2.5">
                   <div className="flex items-center gap-2">
                     <UserCheck size={16} className="text-primary flex-shrink-0" />
@@ -346,8 +294,6 @@ export default function BillingPage() {
                     <X size={14} />
                   </button>
                 </div>
-              ) : editTarget ? (
-                <Input value={form.customerName} onChange={e => set('customerName', e.target.value)} placeholder="Customer name" />
               ) : (
                 <div ref={custRef} className="relative">
                   <div className="relative">
@@ -433,30 +379,12 @@ export default function BillingPage() {
             <div className="flex gap-3 pt-1">
               <Button type="button" variant="outline" className="flex-1" onClick={() => setFormOpen(false)} disabled={saving}>Cancel</Button>
               <Button type="submit" disabled={saving} className="flex-1 bg-primary text-primary-foreground font-bold">
-                {saving ? 'Saving...' : editTarget ? 'Update Reading' : 'Save & Generate Bill'}
+                {saving ? 'Saving...' : 'Save & Generate Bill'}
               </Button>
             </div>
           </form>
         </DialogContent>
       </Dialog>
-
-      {/* Delete confirm */}
-      <AlertDialog open={!!deleteTarget} onOpenChange={o => { if (!o) setDeleteTarget(null); }}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete Reading?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This will permanently delete the reading for <strong>{deleteTarget?.customerName}</strong> — <strong>GHC {(deleteTarget?.amountDue ?? 0).toFixed(2)}</strong> bill for {formatMonth(deleteTarget?.readingMonth)}. This cannot be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete} disabled={deleting} className="bg-destructive hover:bg-destructive/90 text-destructive-foreground">
-              {deleting ? 'Deleting...' : 'Delete'}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { AuthProvider, useAuth } from './contexts/AuthContext';
 import Header from './components/Header';
 import Footer from './components/Footer';
 import LoginPage from './pages/LoginPage';
+import SplashScreen from './components/SplashScreen';
 import { useVisitorTracking } from './hooks/useVisitorTracking';
 
 // Lazy-load all pages — only the current page's code is downloaded
@@ -58,6 +59,7 @@ export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
+        <SplashScreen />
         <ProtectedLayout />
         <Toaster position="top-right" />
       </BrowserRouter>

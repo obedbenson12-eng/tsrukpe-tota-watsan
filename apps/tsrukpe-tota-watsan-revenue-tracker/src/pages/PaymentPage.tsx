@@ -120,7 +120,7 @@ export default function PaymentPage() {
     if (!ref) return;
 
     // Restore session data
-    const raw = sessionStorage.getItem(SESSION_KEY);
+    const raw = localStorage.getItem(SESSION_KEY);
     if (!raw) {
       toast.error('Could not restore payment session. Please try again.');
       return;
@@ -130,7 +130,7 @@ export default function PaymentPage() {
     try { session = JSON.parse(raw); }
     catch { toast.error('Invalid session data.'); return; }
 
-    sessionStorage.removeItem(SESSION_KEY);
+    localStorage.removeItem(SESSION_KEY);
 
     setVerifying(true);
     verifyPaystackPayment({
@@ -232,7 +232,7 @@ export default function PaymentPage() {
     if (!form.collectedBy.trim()) { toast.error('Collected By is required.'); return; }
 
     // Save session before redirect
-    sessionStorage.setItem(SESSION_KEY, JSON.stringify({
+    localStorage.setItem(SESSION_KEY, JSON.stringify({
       customer: selectedCustomer,
       form,
       phone: phoneNumber,

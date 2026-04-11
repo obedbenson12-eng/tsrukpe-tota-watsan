@@ -59,10 +59,12 @@ function buildReportHtml(customer: Customer, payments: Payment[], periodLabel: s
   const total = payments.reduce((s, p) => s + (p.amountPaid ?? 0), 0);
   const generatedAt = new Date().toLocaleString('en-GH', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true });
   const rows = payments.map((p, i) => `
-    <tr style="border-bottom:1px solid #e8eaf0;">
-      <td style="padding:7px 10px;font-size:11px;color:#666;">${i + 1}</td>
-      <td style="padding:7px 10px;font-size:11px;font-family:monospace;">${p.receiptNumber || '—'}</td>
-      <td style="padding:7px 10px;font-size:11px;">${formatDate(p.paymentTimestamp, p.paymentDate)}</td>
+    <tr style="border-bottom:1px solid #e8eaf0;${i % 2 === 1 ? 'background:#f9fafc;' : ''}">
+      <td style="padding:7px 10px;font-size:11px;color:#666;text-align:center;">${i + 1}</td>
+      <td style="padding:7px 10px;font-size:11px;font-family:monospace;color:#1e3a8a;font-weight:600;">${p.receiptNumber || '—'}</td>
+      <td style="padding:7px 10px;font-size:11px;">${customer.fullName}</td>
+      <td style="padding:7px 10px;font-size:11px;">${customer.location || '—'}</td>
+      <td style="padding:7px 10px;font-size:11px;">${formatDate(p.paymentTimestamp, p.paymentDate)}${p.paymentTimestamp ? ', ' + formatTime(p.paymentTimestamp) : ''}</td>
       <td style="padding:7px 10px;font-size:11px;">${p.paymentType || '—'}</td>
       <td style="padding:7px 10px;font-size:11px;">${p.paymentMethod || '—'}</td>
       <td style="padding:7px 10px;font-size:11px;text-align:right;font-weight:700;color:#1e3a8a;">${formatAmt(p.amountPaid ?? 0)}</td>
@@ -70,71 +72,70 @@ function buildReportHtml(customer: Customer, payments: Payment[], periodLabel: s
 
   return `<!DOCTYPE html>
 <html><head><meta charset="utf-8"/>
-<title>Statement – ${customer.fullName} – ${periodLabel}</title>
-<style>${printBaseStyle()}</style></head>
+<title>Payment Records – ${customer.fullName} – ${periodLabel}</title>
+<style>
+  ${printBaseStyle()}
+  table { border-collapse: collapse; }
+</style></head>
 <body>
   <div class="watermark">WATSAN</div>
   ${printBanner(logoSrc)}
-  <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:14px;">
+
+  <!-- Title bar -->
+  <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:10px;">
     <tr>
-      <td><div style="font-size:16px;font-weight:900;color:#1e3a8a;text-transform:uppercase;letter-spacing:1px;">Account Statement</div></td>
-      <td align="right" style="font-size:10px;color:#888;line-height:1.7;">
-        <div>Period: ${periodLabel}</div><div>Generated: ${generatedAt}</div>
+      <td>
+        <div style="font-size:15px;font-weight:900;color:#1e3a8a;text-transform:uppercase;letter-spacing:1.5px;">Payment Records</div>
+        <div style="font-size:9px;color:#999;margin-top:3px;">Period: ${periodLabel}</div>
+      </td>
+      <td align="right" style="font-size:9px;color:#999;line-height:1.8;">
+        <div>${payments.length} record${payments.length !== 1 ? 's' : ''}</div>
+        <div>Generated: ${generatedAt}</div>
       </td>
     </tr>
   </table>
-  <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:16px;">
-    <tr><td style="background:#f4f6fb;border-radius:6px;padding:12px 14px;">
-      <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#1e3a8a;margin-bottom:8px;">Account Holder</div>
-      <table width="100%" cellpadding="0" cellspacing="0">
-        <tr><td style="font-size:14px;font-weight:700;padding-bottom:6px;" colspan="4">${customer.fullName}</td></tr>
-        <tr>
-          ${customer.phoneNumber ? `<td style="color:#666;font-size:11px;padding:2px 12px 2px 0;">Phone: <strong style="color:#111">${customer.phoneNumber}</strong></td>` : ''}
-          ${customer.location ? `<td style="color:#666;font-size:11px;padding:2px 12px 2px 0;">Location: <strong style="color:#111">${customer.location}</strong></td>` : ''}
-          ${customer.meterNumber ? `<td style="color:#666;font-size:11px;padding:2px 12px 2px 0;">Meter No.: <strong style="color:#111">${customer.meterNumber}</strong></td>` : ''}
-          ${customer.status ? `<td style="color:#666;font-size:11px;padding:2px 0;">Status: <strong style="color:#111">${customer.status}</strong></td>` : ''}
-        </tr>
-      </table>
-    </td></tr>
-  </table>
-  <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:16px;border-collapse:separate;border-spacing:12px 0;">
+
+  <!-- Summary boxes -->
+  <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:14px;border:1px solid #dde3f0;border-radius:6px;overflow:hidden;">
     <tr>
-      <td width="30%" style="background:#f4f6fb;border-radius:6px;padding:12px 14px;text-align:center;">
-        <div style="font-size:22px;font-weight:900;color:#111;">${payments.length}</div>
-        <div style="font-size:10px;color:#888;margin-top:2px;">Transactions</div>
+      <td width="35%" style="padding:14px 18px;border-right:1px solid #dde3f0;vertical-align:middle;">
+        <div style="font-size:28px;font-weight:900;color:#1e3a8a;line-height:1;">${payments.length}</div>
+        <div style="font-size:10px;color:#888;margin-top:4px;">Total Transactions</div>
       </td>
-      <td width="70%" style="background:#1e3a8a;-webkit-print-color-adjust:exact;print-color-adjust:exact;border-radius:6px;padding:12px 18px;text-align:right;">
-        <div style="font-size:10px;color:#cdd5f0;">Total Amount Paid</div>
-        <div style="font-size:22px;font-weight:900;color:#fff;margin-top:2px;">GHC ${formatAmt(total)}</div>
+      <td width="65%" style="background:#1e3a8a;-webkit-print-color-adjust:exact;print-color-adjust:exact;padding:14px 20px;vertical-align:middle;text-align:right;">
+        <div style="font-size:10px;color:#a8bce0;letter-spacing:0.5px;text-transform:uppercase;">Total Amount Collected</div>
+        <div style="font-size:26px;font-weight:900;color:#fff;margin-top:3px;letter-spacing:0.5px;">GHC ${formatAmt(total)}</div>
       </td>
     </tr>
   </table>
-  <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-bottom:18px;">
-    <thead><tr>
-      <th style="background:#1e3a8a;-webkit-print-color-adjust:exact;print-color-adjust:exact;color:#fff;padding:8px 10px;text-align:left;font-size:10px;font-weight:600;">#</th>
-      <th style="background:#1e3a8a;-webkit-print-color-adjust:exact;print-color-adjust:exact;color:#fff;padding:8px 10px;text-align:left;font-size:10px;font-weight:600;">Receipt No.</th>
-      <th style="background:#1e3a8a;-webkit-print-color-adjust:exact;print-color-adjust:exact;color:#fff;padding:8px 10px;text-align:left;font-size:10px;font-weight:600;">Date</th>
-      <th style="background:#1e3a8a;-webkit-print-color-adjust:exact;print-color-adjust:exact;color:#fff;padding:8px 10px;text-align:left;font-size:10px;font-weight:600;">Type</th>
-      <th style="background:#1e3a8a;-webkit-print-color-adjust:exact;print-color-adjust:exact;color:#fff;padding:8px 10px;text-align:left;font-size:10px;font-weight:600;">Method</th>
-      <th style="background:#1e3a8a;-webkit-print-color-adjust:exact;print-color-adjust:exact;color:#fff;padding:8px 10px;text-align:right;font-size:10px;font-weight:600;">Amount (GHC)</th>
-    </tr></thead>
+
+  <!-- Transactions table -->
+  <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:6px;">
+    <thead>
+      <tr>
+        <th style="background:#1e3a8a;-webkit-print-color-adjust:exact;print-color-adjust:exact;color:#fff;padding:8px 8px;text-align:center;font-size:10px;font-weight:700;width:28px;">#</th>
+        <th style="background:#1e3a8a;-webkit-print-color-adjust:exact;print-color-adjust:exact;color:#fff;padding:8px 8px;text-align:left;font-size:10px;font-weight:700;">Receipt No.</th>
+        <th style="background:#1e3a8a;-webkit-print-color-adjust:exact;print-color-adjust:exact;color:#fff;padding:8px 8px;text-align:left;font-size:10px;font-weight:700;">Customer</th>
+        <th style="background:#1e3a8a;-webkit-print-color-adjust:exact;print-color-adjust:exact;color:#fff;padding:8px 8px;text-align:left;font-size:10px;font-weight:700;">Location</th>
+        <th style="background:#1e3a8a;-webkit-print-color-adjust:exact;print-color-adjust:exact;color:#fff;padding:8px 8px;text-align:left;font-size:10px;font-weight:700;">Date &amp; Time</th>
+        <th style="background:#1e3a8a;-webkit-print-color-adjust:exact;print-color-adjust:exact;color:#fff;padding:8px 8px;text-align:left;font-size:10px;font-weight:700;">Type</th>
+        <th style="background:#1e3a8a;-webkit-print-color-adjust:exact;print-color-adjust:exact;color:#fff;padding:8px 8px;text-align:left;font-size:10px;font-weight:700;">Method</th>
+        <th style="background:#1e3a8a;-webkit-print-color-adjust:exact;print-color-adjust:exact;color:#fff;padding:8px 8px;text-align:right;font-size:10px;font-weight:700;">Amount (GHC)</th>
+      </tr>
+    </thead>
     <tbody>
       ${rows}
-      <tr>
-        <td colspan="5" style="background:#f4f6fb;-webkit-print-color-adjust:exact;print-color-adjust:exact;padding:8px 10px;font-size:12px;font-weight:700;text-align:right;">TOTAL</td>
-        <td style="background:#f4f6fb;-webkit-print-color-adjust:exact;print-color-adjust:exact;padding:8px 10px;font-size:12px;font-weight:900;text-align:right;color:#1e3a8a;">GHC ${formatAmt(total)}</td>
-      </tr>
     </tbody>
+    <tfoot>
+      <tr>
+        <td colspan="7" style="background:#f0f3fa;-webkit-print-color-adjust:exact;print-color-adjust:exact;padding:9px 10px;font-size:11px;font-weight:800;text-align:right;color:#1e3a8a;letter-spacing:0.5px;border-top:2px solid #1e3a8a;">TOTAL</td>
+        <td style="background:#f0f3fa;-webkit-print-color-adjust:exact;print-color-adjust:exact;padding:9px 10px;font-size:12px;font-weight:900;text-align:right;color:#1e3a8a;border-top:2px solid #1e3a8a;">GHC ${formatAmt(total)}</td>
+      </tr>
+    </tfoot>
   </table>
-  <table width="100%" cellpadding="0" cellspacing="0" style="margin-top:28px;margin-bottom:18px;">
-    <tr>
-      <td width="48%" style="border-top:1px solid #ccc;padding-top:8px;font-size:10px;color:#888;">Prepared by: ___________________________<br/><br/>Signature: ___________________________</td>
-      <td width="4%"></td>
-      <td width="48%" style="border-top:1px solid #ccc;padding-top:8px;font-size:10px;color:#888;">Date: ___________________________<br/><br/>Official Stamp:</td>
-    </tr>
-  </table>
-  <div style="border-top:1px solid #e5e7eb;padding-top:10px;text-align:center;font-size:9.5px;color:#aaa;line-height:1.7;">
-    <p>Official statement from Tsrukpe-Tota Water &amp; Sanitation (WATSAN).</p>
+
+  <div style="border-top:1px solid #e5e7eb;padding-top:10px;margin-top:24px;text-align:center;font-size:9.5px;color:#aaa;line-height:1.8;">
+    <p>This is an official document from Tsrukpe-Tota Water &amp; Sanitation (WATSAN).</p>
     <p>&copy; ${new Date().getFullYear()} All rights reserved.</p>
   </div>
 </body></html>`;

@@ -7,7 +7,7 @@ export default function AboutPage() {
       <section className="bg-gradient-to-br from-[#003580] to-blue-700 text-white py-14 px-4">
         <div className="container mx-auto max-w-3xl text-center">
           <img
-            src="https://images.fillout.com/orgid-650474/flowpublicid-6zxgdaf1kb/widgetid-default/vAXf79GgDuqpekfk7Ff429/pasted-image-1776900280712.png"
+            src="https://images.fillout.com/orgid-650474/flowpublicid-6zxgdaf1kb/widgetid-default/4BU4NcVeHKG5hK2qTSGuf6/pasted-image-1776900516807.png"
             alt="Tsrukpe-Tota WATSAN Logo"
             className="h-28 w-28 rounded-full object-contain border-4 border-white mx-auto mb-5 shadow-lg bg-white"
           />

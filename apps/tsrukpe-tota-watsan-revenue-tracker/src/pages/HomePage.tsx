@@ -30,7 +30,7 @@ export default function HomePage() {
         <div className="container mx-auto text-center max-w-3xl">
           <div className="flex justify-center mb-4">
             <img
-              src="https://images.fillout.com/orgid-650474/flowpublicid-default/widgetid-default/sry3VJJKS3raqKbpxBLMpA/pasted-image-1775870206065.jpeg"
+              src="https://images.fillout.com/orgid-650474/flowpublicid-6zxgdaf1kb/widgetid-default/4BU4NcVeHKG5hK2qTSGuf6/pasted-image-1776900516807.png"
               alt="WATSAN Logo"
               className="h-20 w-20 rounded-full object-cover border-4 border-primary-foreground/30 shadow-lg"
             />

@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { CheckCircle, Printer, ClipboardList, Search, UserCheck, X, MapPin, Phone, Zap, MessageSquare, AlertCircle } from 'lucide-react';
+// AlertCircle kept for partial payment banner
 import { toast } from 'sonner';
 
 type Customer = GetCustomersOutputType['customers'][0];
@@ -145,21 +146,13 @@ export default function PaymentPage() {
             </div>
           )}
 
-          {/* SMS status banner */}
-          {success.smsSent ? (
+          {/* SMS status banner — only show on success */}
+          {success.smsSent && (
             <div className="flex items-center gap-2 bg-primary/10 border border-primary/20 rounded-xl px-4 py-2.5 mb-4 text-sm text-primary">
               <MessageSquare size={15} className="flex-shrink-0" />
               <span>SMS receipt sent to <strong>{form.phoneNumber}</strong></span>
             </div>
-          ) : form.phoneNumber ? (
-            <div className="flex flex-col gap-1 bg-destructive/10 border border-destructive/20 rounded-xl px-4 py-2.5 mb-4 text-sm text-destructive">
-              <div className="flex items-center gap-2">
-                <AlertCircle size={15} className="flex-shrink-0" />
-                <span className="font-medium">SMS could not be delivered.</span>
-              </div>
-              {success.smsError && <p className="text-xs opacity-80 pl-5">{success.smsError}</p>}
-            </div>
-          ) : null}
+          )}
 
           <div className="bg-muted rounded-xl p-5 text-left space-y-3 mb-6 border border-border">
             <Row label="Receipt No." value={`#${success.receiptNumber}`} highlight />

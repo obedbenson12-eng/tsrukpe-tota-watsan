@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Gauge, Plus, Search, Trash2, CheckCircle, Clock, AlertCircle, X, UserCheck, Zap, MapPin, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
+import BillSheet, { BillSheetData } from '@/components/BillSheet';
 
 type Reading = GetReadingsOutputType['readings'][0];
 type Customer = GetCustomersOutputType['customers'][0];
@@ -43,6 +44,8 @@ export default function BillingPage() {
   const [deleting, setDeleting] = useState(false);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState(blankForm);
+  const [billSheet, setBillSheet] = useState<BillSheetData | null>(null);
+  const [billSheetOpen, setBillSheetOpen] = useState(false);
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
   const [custSearch, setCustSearch] = useState('');
   const [showCustDrop, setShowCustDrop] = useState(false);
@@ -110,6 +113,21 @@ export default function BillingPage() {
         notes: form.notes,
       });
       toast.success(`Bill recorded — GHC ${res.amountDue.toFixed(2)} for ${res.unitsConsumed} units`);
+      setBillSheet({
+        readingId: res.id,
+        customerName: form.customerName,
+        meterNumber: form.meterNumber,
+        location: selectedCustomer?.location ?? undefined,
+        readingMonth: form.readingMonth,
+        previousReading: prev,
+        currentReading: curr,
+        unitsConsumed: res.unitsConsumed,
+        amountDue: res.amountDue,
+        recordedBy: form.recordedBy,
+        notes: form.notes,
+        generatedAt: new Date().toLocaleString('en-GH'),
+      });
+      setBillSheetOpen(true);
       setFormOpen(false);
       load();
     } catch {
@@ -411,6 +429,9 @@ export default function BillingPage() {
           </form>
         </DialogContent>
       </Dialog>
+
+      {/* Bill Sheet */}
+      <BillSheet open={billSheetOpen} onClose={() => setBillSheetOpen(false)} data={billSheet} />
 
       {/* Delete confirm */}
       <AlertDialog open={!!deleteTarget} onOpenChange={o => { if (!o) setDeleteTarget(null); }}>

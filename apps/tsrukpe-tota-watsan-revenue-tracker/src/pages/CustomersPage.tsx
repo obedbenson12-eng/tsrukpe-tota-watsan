@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { UserPlus, Search, Pencil, Trash2, MapPin, Phone, Zap, FileText, Hash } from 'lucide-react';
+import { UserPlus, Search, Pencil, Trash2, MapPin, Phone, Zap, FileText, Hash, Download } from 'lucide-react';
 import { printRegistrationForm } from '@/utils/registrationFormPrint';
 import { toast } from 'sonner';
 import CustomerForm from '@/components/CustomerForm';
@@ -76,6 +76,24 @@ export default function CustomersPage() {
     disconnected: customers.filter((c) => c.status === 'Disconnected').length,
   };
 
+  const downloadCsv = () => {
+    if (filtered.length === 0) { toast.error('No customers to export'); return; }
+    const headers = ['Full Name','Phone','Location','GPS Address','Meter Number','Area Code','Postal Address','Connection Type','Status','Date Registered','Notes'];
+    const rows = filtered.map((c) => [
+      c.fullName ?? '', c.phoneNumber ?? '', c.location ?? '', c.houseNumber ?? '',
+      c.meterNumber ?? '', (c as any).areaCode ?? '', c.postalAddress ?? '',
+      c.connectionType ?? '', c.status ?? '', c.dateRegistered ?? '', c.notes ?? '',
+    ]);
+    const escape = (v: string) => `"${v.replace(/"/g, '""')}"`;
+    const csv = [headers.map(escape).join(','), ...rows.map((r) => r.map(escape).join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = `customers_${new Date().toISOString().slice(0,10)}.csv`;
+    a.click(); URL.revokeObjectURL(url);
+    toast.success(`Exported ${filtered.length} customers`);
+  };
+
   return (
     <div className="min-h-screen bg-muted py-8 px-4">
       <div className="max-w-2xl mx-auto">
@@ -85,9 +103,14 @@ export default function CustomersPage() {
             <h2 className="text-2xl font-bold text-foreground">Customers</h2>
             <p className="text-muted-foreground text-sm mt-0.5">{stats.total} registered · {stats.active} active · {stats.inactive} inactive</p>
           </div>
-          <Button onClick={openAdd} className="bg-primary text-primary-foreground font-bold flex items-center gap-2">
-            <UserPlus size={16} /> Add Customer
-          </Button>
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={downloadCsv} className="flex items-center gap-2">
+              <Download size={16} /> Export
+            </Button>
+            <Button onClick={openAdd} className="bg-primary text-primary-foreground font-bold flex items-center gap-2">
+              <UserPlus size={16} /> Add Customer
+            </Button>
+          </div>
         </div>
 
         {/* Stats bar */}

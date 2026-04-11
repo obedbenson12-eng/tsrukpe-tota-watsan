@@ -1,20 +1,15 @@
 import { useEffect, useState, useCallback } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { getCustomers, deleteCustomer, initializeCharge, verifyPaystackPayment, GetCustomersOutputType } from 'zite-endpoints-sdk';
+import { getCustomers, deleteCustomer, GetCustomersOutputType } from 'zite-endpoints-sdk';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Skeleton } from '@/components/ui/skeleton';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { UserPlus, Search, Pencil, Trash2, MapPin, Phone, Zap, FileText, ExternalLink, Loader2, CheckCircle, CreditCard, AlertCircle } from 'lucide-react';
+import { UserPlus, Search, Pencil, Trash2, MapPin, Phone, Zap, FileText } from 'lucide-react';
 import { printRegistrationForm } from '@/utils/registrationFormPrint';
 import { toast } from 'sonner';
 import CustomerForm from '@/components/CustomerForm';
 
 type Customer = GetCustomersOutputType['customers'][0];
-
-const REG_SESSION_KEY = 'watsan_reg_payment_session';
 
 const statusStyle: Record<string, string> = {
   Active: 'bg-primary/10 text-primary',
@@ -29,7 +24,6 @@ const connStyle: Record<string, string> = {
 };
 
 export default function CustomersPage() {
-  const [searchParams, setSearchParams] = useSearchParams();
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -37,15 +31,6 @@ export default function CustomersPage() {
   const [editTarget, setEditTarget] = useState<Customer | undefined>();
   const [deleteTarget, setDeleteTarget] = useState<Customer | null>(null);
   const [deleting, setDeleting] = useState(false);
-
-  // Registration payment gate state
-  const [regPaymentOpen, setRegPaymentOpen] = useState(false);
-  const [regName, setRegName] = useState('');
-  const [regPhone, setRegPhone] = useState('');
-  const [regAmount] = useState('100');
-  const [regRedirecting, setRegRedirecting] = useState(false);
-  const [regVerifying, setRegVerifying] = useState(false);
-  const [regPrefill, setRegPrefill] = useState<{ fullName?: string; phoneNumber?: string } | undefined>();
 
   const load = useCallback(async () => {
     try {
@@ -58,89 +43,8 @@ export default function CustomersPage() {
 
   useEffect(() => { load(); }, [load]);
 
-  // Handle return from Paystack registration payment
-  useEffect(() => {
-    const regRef = searchParams.get('reg_ref');
-    if (!regRef) return;
-
-    const raw = sessionStorage.getItem(REG_SESSION_KEY);
-    if (!raw) {
-      toast.error('Could not restore registration session. Please try again.');
-      setSearchParams({});
-      return;
-    }
-
-    let session: { name: string; phone: string; amount: number };
-    try { session = JSON.parse(raw); }
-    catch { toast.error('Invalid session data.'); setSearchParams({}); return; }
-
-    sessionStorage.removeItem(REG_SESSION_KEY);
-    setSearchParams({});
-    setRegVerifying(true);
-
-    verifyPaystackPayment({
-      reference: regRef,
-      customerName: session.name,
-      phoneNumber: session.phone,
-      paymentType: 'New Connection Fee',
-      collectedBy: 'Customer (Online)',
-    }).then(res => {
-      if (res.verified) {
-        toast.success(`Registration fee of GHC ${(res.amount ?? 0).toFixed(2)} verified! Please complete the registration form.`, { duration: 6000 });
-        setRegPrefill({ fullName: session.name, phoneNumber: session.phone });
-        setEditTarget(undefined);
-        setFormOpen(true);
-      } else {
-        toast.error(`Payment not confirmed (status: ${res.status}). Please try again.`, { duration: 8000 });
-      }
-    }).catch(() => {
-      toast.error('Could not verify payment. Please contact support with reference: ' + regRef, { duration: 10000 });
-    }).finally(() => setRegVerifying(false));
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const openAdd = () => {
-    setRegName('');
-    setRegPhone('');
-    setRegPaymentOpen(true);
-  };
-
-  const openEdit = (c: Customer) => { setRegPrefill(undefined); setEditTarget(c); setFormOpen(true); };
-
-  const handleRegPayWithPaystack = async () => {
-    if (!regName.trim()) { toast.error('Customer name is required.'); return; }
-    if (!regPhone.trim() || regPhone.trim().length < 9) { toast.error('A valid phone number is required.'); return; }
-    if (!regAmount || parseFloat(regAmount) <= 0) { toast.error('Enter a valid registration fee amount.'); return; }
-
-    sessionStorage.setItem(REG_SESSION_KEY, JSON.stringify({
-      name: regName.trim(),
-      phone: regPhone.trim(),
-      amount: parseFloat(regAmount),
-    }));
-
-    setRegRedirecting(true);
-    try {
-      const res = await initializeCharge({
-        amount: parseFloat(regAmount),
-        customerName: regName.trim(),
-        paymentType: 'New Connection Fee',
-        phone: regPhone.trim(),
-        collectedBy: 'Customer (Online)',
-        callbackBase: `${window.location.origin}/customers?reg_ref=`,
-      });
-
-      if (!res.success || !res.authorizationUrl) {
-        toast.error(res.error ?? 'Failed to initialize payment. Please try again.', { duration: 8000 });
-        setRegRedirecting(false);
-        return;
-      }
-
-      window.location.href = res.authorizationUrl;
-    } catch {
-      toast.error('Network error. Could not reach payment server.', { duration: 8000 });
-      setRegRedirecting(false);
-    }
-  };
+  const openAdd = () => { setEditTarget(undefined); setFormOpen(true); };
+  const openEdit = (c: Customer) => { setEditTarget(c); setFormOpen(true); };
 
   const handleSaved = (saved: Customer) => {
     const isNew = !customers.find((c) => c.id === saved.id);
@@ -149,7 +53,6 @@ export default function CustomersPage() {
       return exists ? prev.map((c) => c.id === saved.id ? saved : c) : [saved, ...prev];
     });
     setFormOpen(false);
-    setRegPrefill(undefined);
     if (isNew) {
       setTimeout(() => printRegistrationForm(saved), 400);
     }
@@ -180,23 +83,6 @@ export default function CustomersPage() {
     active: customers.filter((c) => c.status === 'Active').length,
     disconnected: customers.filter((c) => c.status === 'Disconnected').length,
   };
-
-  // ── Verifying registration payment ────────────────────────────────────────
-  if (regVerifying) {
-    return (
-      <div className="min-h-screen bg-muted flex items-center justify-center px-4">
-        <div className="bg-card rounded-2xl shadow-lg p-8 max-w-sm w-full text-center border border-border space-y-4">
-          <div className="flex justify-center">
-            <div className="bg-primary/10 rounded-full p-4">
-              <Loader2 size={36} className="text-primary animate-spin" />
-            </div>
-          </div>
-          <h2 className="text-lg font-bold text-foreground">Verifying Registration Payment…</h2>
-          <p className="text-sm text-muted-foreground">Please wait while we confirm the payment.</p>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="min-h-screen bg-muted py-8 px-4">
@@ -235,7 +121,7 @@ export default function CustomersPage() {
         {/* List */}
         {loading ? (
           <div className="space-y-3">
-            {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-28 w-full rounded-2xl" />)}
+            {[...Array(4)].map((_, i) => <div key={i} className="h-28 w-full rounded-2xl bg-card animate-pulse" />)}
           </div>
         ) : filtered.length === 0 ? (
           <div className="bg-card rounded-2xl border border-border p-12 text-center">
@@ -291,100 +177,16 @@ export default function CustomersPage() {
         )}
       </div>
 
-      {/* ── Registration Payment Gate Dialog ─────────────────────────────── */}
-      <Dialog open={regPaymentOpen} onOpenChange={(o) => { if (!regRedirecting) setRegPaymentOpen(o); }}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <CreditCard size={18} className="text-primary" />
-              Registration Fee Payment
-            </DialogTitle>
-          </DialogHeader>
-
-          <div className="space-y-4 pt-1">
-            {/* Info banner */}
-            <div className="flex items-start gap-3 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3">
-              <AlertCircle size={16} className="text-amber-600 flex-shrink-0 mt-0.5" />
-              <p className="text-sm text-amber-800">
-                A <strong>New Connection / Registration Fee</strong> must be paid before a customer can be registered in the system.
-              </p>
-            </div>
-
-            <div>
-              <Label className="text-sm font-medium">Customer Full Name <span className="text-destructive">*</span></Label>
-              <Input
-                value={regName}
-                onChange={e => setRegName(e.target.value)}
-                placeholder="e.g. Kwame Asante"
-                className="mt-1"
-                disabled={regRedirecting}
-              />
-            </div>
-
-            <div>
-              <Label className="text-sm font-medium">Phone Number <span className="text-destructive">*</span></Label>
-              <Input
-                value={regPhone}
-                onChange={e => setRegPhone(e.target.value)}
-                placeholder="0XX XXX XXXX"
-                className="mt-1"
-                disabled={regRedirecting}
-              />
-              <p className="text-xs text-muted-foreground mt-1">Used for payment confirmation via Mobile Money.</p>
-            </div>
-
-            <div>
-              <Label className="text-sm font-medium">Registration Fee (GHC)</Label>
-              <div className="mt-1 flex items-center gap-3 bg-primary/5 border border-primary/20 rounded-lg px-4 py-2.5">
-                <span className="text-xl font-black text-primary">GHC 100.00</span>
-                <span className="text-xs text-muted-foreground">Fixed per WATSAN T&amp;C Section 3.1</span>
-              </div>
-            </div>
-
-            {/* Info: what happens next */}
-            <div className="flex items-start gap-2 bg-primary/5 border border-primary/15 rounded-xl px-4 py-3 text-sm text-primary">
-              <CheckCircle size={15} className="flex-shrink-0 mt-0.5" />
-              <span>After payment is confirmed, the registration form will open automatically with the customer's details pre-filled.</span>
-            </div>
-
-            <Button
-              type="button"
-              onClick={handleRegPayWithPaystack}
-              disabled={regRedirecting}
-              className="w-full bg-primary text-primary-foreground font-bold py-5 text-base flex items-center justify-center gap-2"
-            >
-              {regRedirecting
-                ? <><Loader2 size={18} className="animate-spin" /> Opening Paystack…</>
-                : <><ExternalLink size={18} /> Pay Registration Fee via Paystack</>}
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
-
       {/* ── Add / Edit Customer Form Dialog ──────────────────────────────── */}
-      <Dialog open={formOpen} onOpenChange={(o) => { setFormOpen(o); if (!o) setRegPrefill(undefined); }}>
+      <Dialog open={formOpen} onOpenChange={setFormOpen}>
         <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>
-              {editTarget ? 'Edit Customer' : (
-                <span className="flex items-center gap-2">
-                  <CheckCircle size={16} className="text-primary" />
-                  Complete Registration
-                </span>
-              )}
-            </DialogTitle>
+            <DialogTitle>{editTarget ? 'Edit Customer' : 'Add Customer'}</DialogTitle>
           </DialogHeader>
-          {!editTarget && regPrefill && (
-            <div className="flex items-center gap-2 bg-primary/10 border border-primary/20 rounded-xl px-4 py-2.5 text-sm text-primary -mt-1">
-              <CheckCircle size={14} className="flex-shrink-0" />
-              <span>Registration fee paid. Fill in the remaining details below.</span>
-            </div>
-          )}
           <CustomerForm
             customer={editTarget}
-            prefill={regPrefill}
             onSaved={handleSaved}
-            onCancel={() => { setFormOpen(false); setRegPrefill(undefined); }}
+            onCancel={() => setFormOpen(false)}
           />
         </DialogContent>
       </Dialog>

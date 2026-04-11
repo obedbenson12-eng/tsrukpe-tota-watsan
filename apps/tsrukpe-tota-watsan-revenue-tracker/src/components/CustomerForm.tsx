@@ -12,7 +12,6 @@ type Customer = GetCustomersOutputType['customers'][0];
 
 interface Props {
   customer?: Customer;
-  prefill?: { fullName?: string; phoneNumber?: string };
   onSaved: (customer: Customer) => void;
   onCancel: () => void;
 }
@@ -64,7 +63,7 @@ function formatGhanaIdInput(raw: string): string {
   return `GHA-${digits.slice(0, 9)}-${digits.slice(9, 10)}`;
 }
 
-export default function CustomerForm({ customer, prefill, onSaved, onCancel }: Props) {
+export default function CustomerForm({ customer, onSaved, onCancel }: Props) {
   const isNew = !customer;
 
   const [form, setForm] = useState(customer ? {
@@ -77,7 +76,7 @@ export default function CustomerForm({ customer, prefill, onSaved, onCancel }: P
     meterNumber: customer.meterNumber ?? '',
     dateRegistered: customer.dateRegistered ?? new Date().toISOString().split('T')[0],
     notes: customer.notes ?? '',
-  } : { ...blank, ...(prefill ?? {}) });
+  } : { ...blank });
   const [loading, setLoading] = useState(false);
   const [assignedMeter, setAssignedMeter] = useState<string | null>(null);
   const [ghanaIdTouched, setGhanaIdTouched] = useState(false);

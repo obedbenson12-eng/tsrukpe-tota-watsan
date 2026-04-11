@@ -246,7 +246,6 @@ export default function PaymentPage() {
       if (!res.success || !res.reference) {
         const errMsg = res.error ?? 'Failed to send MoMo prompt. Please try again.';
         toast.error(errMsg, { duration: 8000 });
-        console.error('[MoMo] Paystack error:', errMsg, res.rawResponse);
         setMomoState('idle');
         return;
       }

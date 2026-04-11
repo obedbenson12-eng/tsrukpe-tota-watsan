@@ -21,7 +21,7 @@ const blank = {
   fullName: '', location: '', phoneNumber: '', email: '',
   connectionType: 'Domestic', status: 'Active',
   meterNumber: '', dateRegistered: new Date().toISOString().split('T')[0], notes: '',
-  postalAddress: '', houseNumber: '',
+  postalAddress: '', houseNumber: '', areaCode: '',
 };
 
 // Ghana Card format: GHA-XXXXXXXXX-X
@@ -100,6 +100,7 @@ export default function CustomerForm({ customer, onSaved, onCancel }: Props) {
     notes: customer.notes ?? '',
     postalAddress: customer.postalAddress ?? '',
     houseNumber: customer.houseNumber ?? '',
+    areaCode: (customer as any).areaCode ?? '',
   } : { ...blank });
 
   const [loading, setLoading] = useState(false);
@@ -174,7 +175,7 @@ export default function CustomerForm({ customer, onSaved, onCancel }: Props) {
 
     setLoading(true);
     try {
-      const res = await saveCustomer({ ...form, id: customer?.id });
+      const res = await saveCustomer({ ...form, id: customer?.id, areaCode: form.areaCode });
       const finalMeter = res.meterNumber ?? form.meterNumber;
       if (isNew && res.meterNumber) setAssignedMeter(res.meterNumber);
       onSaved({ ...form, meterNumber: finalMeter, id: res.id });
@@ -307,9 +308,9 @@ export default function CustomerForm({ customer, onSaved, onCancel }: Props) {
         <div>
           <Label className="text-sm font-medium">Area Code</Label>
           <Input
-            value={form.postalAddress}
-            onChange={(e) => set('postalAddress', e.target.value)}
-            placeholder="e.g. ND-001 or Zone A"
+            value={form.areaCode}
+            onChange={(e) => set('areaCode', e.target.value)}
+            placeholder="e.g. ND-001, Zone A"
             className="mt-1"
           />
           <p className="text-xs text-muted-foreground mt-1">Local area or zone code</p>
@@ -333,6 +334,17 @@ export default function CustomerForm({ customer, onSaved, onCancel }: Props) {
             </div>
           </div>
           <GpsBadge />
+        </div>
+
+        {/* P.O. Box */}
+        <div>
+          <Label className="text-sm font-medium">P.O. Box</Label>
+          <Input
+            value={form.postalAddress}
+            onChange={(e) => set('postalAddress', e.target.value)}
+            placeholder="e.g. P.O. Box 123"
+            className="mt-1"
+          />
         </div>
 
         {/* Meter Number */}

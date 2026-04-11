@@ -18,6 +18,7 @@ export default createEndpoint({
       notes: z.string().optional(),
       postalAddress: z.string().optional(),
       houseNumber: z.string().optional(),
+      areaCode: z.string().optional(),
     })),
   }),
   execute: async () => {
@@ -36,6 +37,7 @@ export default createEndpoint({
         notes: r.notes,
         postalAddress: r.postalAddress,
         houseNumber: r.houseNumber,
+        areaCode: r.areaCode,
       })),
     };
   },

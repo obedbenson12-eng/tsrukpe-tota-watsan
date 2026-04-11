@@ -1,14 +1,14 @@
 {
   "version": "1.0",
-  "generatedAt": "2026-05-15T21:06:52.224Z",
+  "generatedAt": "2026-05-15T21:12:16.415Z",
   "integrations": {
     "tsrukpe-tota-watsan": {
       "idMappings": {
         "base": "548c90a4682f4c08",
         "tables": {
           "Payments": "tbywv2Sp1Gk",
-          "Customers": "thZZWHkgM6C",
-          "WaterReadings": "tcnjc3ukuLz"
+          "WaterReadings": "tcnjc3ukuLz",
+          "Customers": "thZZWHkgM6C"
         },
         "fields": {
           "Payments": {
@@ -25,19 +25,6 @@
             "collectedBy": "fuyL9y3FspK",
             "paymentTimestamp": "fx8mRt1YHV6"
           },
-          "Customers": {
-            "fullName": "fbrw5RXDxkU",
-            "location": "fv34NL9e8qz",
-            "phoneNumber": "fnosAmT4NVU",
-            "email": "fpmjN9AwtsN",
-            "connectionType": "foTVag7ZdwR",
-            "status": "fscShDp6Mz3",
-            "meterNumber": "fdiEbz2MXWC",
-            "dateRegistered": "femt7iSmXpw",
-            "notes": "foucbTEP67U",
-            "postalAddress": "fb1L9n8sKoi",
-            "houseNumber": "fo96vgninwb"
-          },
           "WaterReadings": {
             "readingId": "fgzHYKdzPfT",
             "customerName": "fpQywhmAsfr",
@@ -52,6 +39,20 @@
             "recordedBy": "fgu4LPxJfMD",
             "notes": "fct2jw8V2Vb",
             "amountPaid": "fkS7aHMFN17"
+          },
+          "Customers": {
+            "fullName": "fbrw5RXDxkU",
+            "location": "fv34NL9e8qz",
+            "phoneNumber": "fnosAmT4NVU",
+            "email": "fpmjN9AwtsN",
+            "connectionType": "foTVag7ZdwR",
+            "status": "fscShDp6Mz3",
+            "meterNumber": "fdiEbz2MXWC",
+            "dateRegistered": "femt7iSmXpw",
+            "notes": "foucbTEP67U",
+            "postalAddress": "fb1L9n8sKoi",
+            "houseNumber": "fo96vgninwb",
+            "areaCode": "fpGchLq8v7F"
           }
         }
       }

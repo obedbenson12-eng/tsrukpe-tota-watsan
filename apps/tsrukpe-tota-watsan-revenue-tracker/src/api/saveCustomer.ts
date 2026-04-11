@@ -22,6 +22,7 @@ export default createEndpoint({
     notes: z.string().optional(),
     postalAddress: z.string().optional(),
     houseNumber: z.string().optional(),
+    areaCode: z.string().optional(),
   }),
   outputSchema: z.object({ success: z.boolean(), id: z.string(), meterNumber: z.string().optional() }),
   execute: async ({ input }) => {
@@ -40,6 +41,7 @@ export default createEndpoint({
           notes: input.notes,
           postalAddress: input.postalAddress,
           houseNumber: input.houseNumber,
+          areaCode: input.areaCode,
         },
       });
       return { success: true, id: updated.id };
@@ -60,6 +62,7 @@ export default createEndpoint({
         notes: input.notes,
         postalAddress: input.postalAddress,
         houseNumber: input.houseNumber,
+        areaCode: input.areaCode,
       },
     });
     return { success: true, id: created.id, meterNumber };

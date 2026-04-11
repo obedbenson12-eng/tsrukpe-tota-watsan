@@ -154,7 +154,8 @@ export default function CustomersPage() {
                       {c.phoneNumber && <span className="flex items-center gap-1"><Phone size={11} /> {c.phoneNumber}</span>}
                       {c.meterNumber && <span className="flex items-center gap-1"><Zap size={11} /> Meter: {c.meterNumber}</span>}
                       {c.houseNumber && <span className="flex items-center gap-1 font-mono"><MapPin size={11} className="text-primary" /> GPS: {c.houseNumber}</span>}
-                      {c.postalAddress && <span className="flex items-center gap-1"><Hash size={11} /> Area: {c.postalAddress}</span>}
+                      {(c as any).areaCode && <span className="flex items-center gap-1"><Hash size={11} /> Area: {(c as any).areaCode}</span>}
+                      {c.postalAddress && <span className="flex items-center gap-1"><Hash size={11} /> P.O.Box: {c.postalAddress}</span>}
                       {c.dateRegistered && (
                         <span>Registered: {(() => { const d = new Date(c.dateRegistered!.includes('T') ? c.dateRegistered! : c.dateRegistered + 'T00:00:00'); return isNaN(d.getTime()) ? c.dateRegistered : d.toLocaleDateString(); })()}</span>
                       )}

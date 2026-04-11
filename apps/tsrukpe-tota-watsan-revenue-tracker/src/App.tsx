@@ -34,16 +34,21 @@ function ProtectedLayout() {
   return (
     <div className="flex flex-col min-h-screen">
       <Header />
-      <main className="flex-1 relative overflow-hidden">
+      <main className="flex-1 relative">
         {/* Water splash background watermark — content area only */}
         <div
-          className="absolute inset-0 pointer-events-none z-0"
+          className="fixed pointer-events-none"
           style={{
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
             backgroundImage: 'url(https://images.fillout.com/orgid-650474/flowpublicid-6zxgdaf1kb/widgetid-default/civhog61Jw8cWsi1VeqCSZ/pasted-image-1782345124094-7iyddtww.jpg)',
             backgroundSize: 'cover',
             backgroundPosition: 'center',
             backgroundRepeat: 'no-repeat',
-            opacity: 0.06,
+            opacity: 0.08,
+            zIndex: 0,
           }}
         />
         <div className="animate-in fade-in duration-200 relative z-[1]">

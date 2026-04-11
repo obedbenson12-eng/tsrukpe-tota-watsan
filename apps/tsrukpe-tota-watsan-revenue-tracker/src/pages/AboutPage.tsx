@@ -117,7 +117,7 @@ export default function AboutPage() {
   const [contactOpen, setContactOpen] = useState(false);
 
   return (
-    <div className="min-h-screen bg-muted">
+    <div className="min-h-screen bg-muted/70">
 
       {/* Hero */}
       <section className="bg-primary text-primary-foreground py-16 px-4 relative overflow-hidden">

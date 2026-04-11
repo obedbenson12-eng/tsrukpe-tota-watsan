@@ -208,7 +208,7 @@ export default function CustomerHistoryPage() {
   }).filter(m => !m.isFuture);
 
   return (
-    <div className="min-h-screen bg-muted/40 py-6 px-4">
+    <div className="min-h-screen bg-muted/50 py-6 px-4">
       <div className="max-w-lg mx-auto">
 
         {/* Page title */}

@@ -353,7 +353,7 @@ export default function BillSheet({ open, onClose, data }: Props) {
 
           {/* Footer */}
           <div style={{ borderTop: '1px solid #e5e7eb', paddingTop: 10, textAlign: 'center', fontSize: 9.5, color: '#aaa', lineHeight: 1.7 }}>
-            <p>Tsrukpe-Tota Water &amp; Sanitation (WATSAN) · Community Water &amp; Sanitation Agency</p>
+            <p>Tsrukpe-Tota Water &amp; Sanitation (WATSAN)</p>
             <p>North Dayi District, Volta Region, Ghana</p>
           </div>
         </div>

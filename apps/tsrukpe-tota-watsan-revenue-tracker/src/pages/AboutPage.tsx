@@ -1,47 +1,28 @@
 import { Droplets, Users, Target, Phone, MapPin, CheckCircle, Mail } from 'lucide-react';
 
 const committeeGroups = [
-  {
-    role: 'Chairman',
-    roleDesc: 'Committee Chairman',
-    names: ['AMEWOTSE EDWIN'],
-  },
-  {
-    role: 'Secretary',
-    roleDesc: 'Committee Secretary',
-    names: ['SETORDZI GODSWAY'],
-  },
-  {
-    role: 'Treasurer',
-    roleDesc: 'Treasurer',
-    names: ['AGBELE FAUSTINE'],
-  },
-  {
-    role: 'Operations Officers',
-    roleDesc: 'Operations Officer',
-    names: ['AGBELE ERIC', 'BETE LAWRENCE'],
-  },
-  {
-    role: 'Meter Readers',
-    roleDesc: 'Meter Reader',
-    names: ['ANKU LAUD ERNEST', 'ATUBRA BARNABAS'],
-  },
-  {
-    role: 'Revenue Collectors',
-    roleDesc: 'Revenue Collector',
-    names: ['AMETONU RHEA', 'KPOH MARY'],
-  },
+  { role: 'Chairman', roleDesc: 'Committee Chairman', names: ['AMEWOTSE EDWIN'] },
+  { role: 'Secretary', roleDesc: 'Committee Secretary', names: ['SETORDZI GODSWAY'] },
+  { role: 'Treasurer', roleDesc: 'Treasurer', names: ['AGBELE FAUSTINE'] },
+  { role: 'Operations Officers', roleDesc: 'Operations Officer', names: ['AGBELE ERIC', 'BETE LAWRENCE'] },
+  { role: 'Meter Readers', roleDesc: 'Meter Reader', names: ['ANKU LAUD ERNEST', 'ATUBRA BARNABAS'] },
+  { role: 'Revenue Collectors', roleDesc: 'Revenue Collector', names: ['AMETONU RHEA', 'KPOH MARY'] },
 ];
 
-function Avatar({ name }: { name: string }) {
-  const initials = name
-    .split(' ')
-    .slice(0, 2)
-    .map((n) => n[0])
-    .join('');
+function getInitials(name: string) {
+  return name.split(' ').slice(0, 2).map((n) => n[0]).join('');
+}
+
+function MemberCard({ name, roleDesc }: { name: string; roleDesc: string }) {
   return (
-    <div className="w-12 h-12 rounded-full bg-primary flex items-center justify-center mx-auto mb-2 shadow">
-      <span className="text-primary-foreground font-bold text-sm">{initials}</span>
+    <div className="flex flex-col items-center gap-2 bg-card border border-border rounded-2xl p-4 shadow-sm hover:shadow-md transition-all hover:-translate-y-0.5 text-center">
+      <div className="w-14 h-14 rounded-full bg-primary flex items-center justify-center shadow-md">
+        <span className="text-primary-foreground font-bold text-base">{getInitials(name)}</span>
+      </div>
+      <div>
+        <p className="font-semibold text-foreground text-sm leading-snug">{name}</p>
+        <p className="text-muted-foreground text-xs mt-0.5">{roleDesc}</p>
+      </div>
     </div>
   );
 }
@@ -88,29 +69,19 @@ export default function AboutPage() {
             <h3 className="text-xl font-bold text-primary">Committee Members</h3>
           </div>
 
-          <div className="space-y-8">
+          <div className="space-y-6">
             {committeeGroups.map((group) => (
-              <div key={group.role}>
-                {/* Role header */}
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="h-px flex-1 bg-border" />
-                  <span className="text-xs font-bold uppercase tracking-widest text-muted-foreground px-2">
-                    {group.role}
-                  </span>
-                  <div className="h-px flex-1 bg-border" />
-                </div>
-
-                {/* Member cards in a row */}
-                <div className="flex flex-wrap gap-4 justify-center">
+              <div key={group.role} className="bg-muted/50 rounded-xl p-5 border border-border">
+                {/* Role label */}
+                <p className="text-xs font-bold uppercase tracking-widest text-primary mb-4 flex items-center gap-2">
+                  <span className="w-6 h-0.5 bg-primary inline-block rounded" />
+                  {group.role}
+                  <span className="flex-1 h-0.5 bg-border inline-block rounded" />
+                </p>
+                {/* Cards */}
+                <div className="flex flex-wrap gap-3">
                   {group.names.map((name) => (
-                    <div
-                      key={name}
-                      className="bg-muted rounded-xl border border-border px-3 py-4 flex flex-col items-center text-center w-28 shadow-sm hover:shadow-md transition-shadow"
-                    >
-                      <Avatar name={name} />
-                      <p className="font-bold text-foreground text-xs leading-tight">{name}</p>
-                      <p className="text-muted-foreground text-[10px] mt-0.5">{group.roleDesc}</p>
-                    </div>
+                    <MemberCard key={name} name={name} roleDesc={group.roleDesc} />
                   ))}
                 </div>
               </div>
@@ -145,17 +116,13 @@ export default function AboutPage() {
           <h3 className="text-xl font-bold text-primary mb-5">Our Services</h3>
           <div className="grid sm:grid-cols-2 gap-3">
             {[
-              'Monthly Water Bill Collection',
-              'New Water Connection',
-              'Reconnection Services',
-              'Sanitation Levy Collection',
-              'Water Quality Monitoring',
-              'Community Sanitation Programs',
-              'Pipe Repair & Maintenance',
-              'Revenue Transparency & Accountability',
+              'Monthly Water Bill Collection', 'New Water Connection',
+              'Reconnection Services', 'Sanitation Levy Collection',
+              'Water Quality Monitoring', 'Community Sanitation Programs',
+              'Pipe Repair & Maintenance', 'Revenue Transparency & Accountability',
             ].map((service) => (
               <div key={service} className="flex items-center gap-3 p-3 bg-primary/5 rounded-lg">
-                <CheckCircle size={18} className="text-primary flex-shrink-0" />
+                <CheckCircle size={16} className="text-primary flex-shrink-0" />
                 <span className="text-foreground text-sm">{service}</span>
               </div>
             ))}

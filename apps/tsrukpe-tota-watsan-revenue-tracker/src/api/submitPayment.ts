@@ -1,30 +1,48 @@
 import { z } from 'zod';
 import { createEndpoint, Payments } from 'zite-integrations-backend-sdk';
 
-async function sendHubtelSms(to: string, message: string): Promise<void> {
+async function sendHubtelSms(to: string, message: string): Promise<{ sent: boolean; error?: string }> {
   const clientId = process.env.ZITE_HUBTEL_CLIENT_ID ?? '';
   const clientSecret = process.env.ZITE_HUBTEL_CLIENT_SECRET ?? '';
   const senderId = process.env.ZITE_HUBTEL_SENDER_ID ?? 'WATSAN';
 
-  const credentials = Buffer.from(`${clientId}:${clientSecret}`).toString('base64');
+  if (!clientId || !clientSecret) {
+    console.error('[SMS] Missing Hubtel credentials.');
+    return { sent: false, error: 'Missing credentials' };
+  }
 
-  // Normalize Ghana phone number to international format
-  let phone = to.replace(/\s+/g, '');
-  if (phone.startsWith('0')) phone = '233' + phone.slice(1);
-  if (!phone.startsWith('+')) phone = '+' + phone;
+  // Normalize Ghana phone number — Hubtel requires 233XXXXXXXXX (no + prefix)
+  let phone = to.replace(/[\s\-()]/g, '');
+  if (phone.startsWith('+233')) phone = phone.slice(1);       // +233... -> 233...
+  else if (phone.startsWith('0')) phone = '233' + phone.slice(1); // 0XX -> 233XX
+  else if (!phone.startsWith('233')) phone = '233' + phone;   // bare number
 
-  await fetch('https://smsc.hubtel.com/v1/messages/send', {
-    method: 'POST',
-    headers: {
-      'Authorization': `Basic ${credentials}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      From: senderId,
-      To: phone,
-      Content: message,
-    }),
-  });
+  console.log(`[SMS] Sending to ${phone} via Hubtel sender "${senderId}"`);
+
+  // Use GET with query params — most reliable Hubtel SMS method
+  const url = new URL('https://smsc.hubtel.com/v1/messages/send');
+  url.searchParams.set('clientid', clientId);
+  url.searchParams.set('clientsecret', clientSecret);
+  url.searchParams.set('from', senderId);
+  url.searchParams.set('to', phone);
+  url.searchParams.set('content', message);
+
+  let response: Response;
+  try {
+    response = await fetch(url.toString(), { method: 'GET' });
+  } catch (err) {
+    console.error('[SMS] Network error:', err);
+    return { sent: false, error: 'Network error' };
+  }
+
+  const responseText = await response.text();
+  console.log(`[SMS] Hubtel response status: ${response.status}, body: ${responseText}`);
+
+  if (!response.ok) {
+    return { sent: false, error: `Hubtel error ${response.status}: ${responseText}` };
+  }
+
+  return { sent: true };
 }
 
 export default createEndpoint({
@@ -46,6 +64,7 @@ export default createEndpoint({
     receiptNumber: z.string(),
     timestamp: z.string(),
     smsSent: z.boolean(),
+    smsError: z.string().optional(),
   }),
   execute: async ({ input }) => {
     const year = new Date().getFullYear();
@@ -72,28 +91,28 @@ export default createEndpoint({
 
     // Send SMS if phone number is provided
     let smsSent = false;
-    if (input.phoneNumber && input.phoneNumber.trim().length >= 10) {
-      const formattedAmount = input.amountPaid.toLocaleString('en-GH', { minimumFractionDigits: 2 });
+    let smsError: string | undefined;
+
+    if (input.phoneNumber && input.phoneNumber.trim().length >= 9) {
+      const formattedAmount = input.amountPaid.toFixed(2);
       const formattedDate = new Date(timestamp).toLocaleString('en-GH', {
         day: '2-digit', month: 'short', year: 'numeric',
         hour: '2-digit', minute: '2-digit', hour12: true,
       });
-      const smsMessage =
-        `Dear ${input.fullName}, your payment of GH${String.fromCharCode(8373)}${formattedAmount} for ${input.paymentType} has been received.\n` +
-        `Receipt: #${receiptNum}\n` +
-        `Date: ${formattedDate}\n` +
-        `Method: ${input.paymentMethod}\n` +
-        `Thank you - Tsrukpe-Tota WATSAN`;
 
-      try {
-        await sendHubtelSms(input.phoneNumber.trim(), smsMessage);
-        smsSent = true;
-      } catch {
-        // SMS failure should not block payment recording
-        smsSent = false;
-      }
+      // Use plain ASCII only — avoid Unicode symbols that break SMS encoding
+      const smsMessage =
+        `Dear ${input.fullName}, your payment of GHC ${formattedAmount} for ${input.paymentType} has been received. ` +
+        `Receipt: #${receiptNum}. ` +
+        `Date: ${formattedDate}. ` +
+        `Method: ${input.paymentMethod}. ` +
+        `Thank you - Tsrukpe-Tota WATSAN.`;
+
+      const result = await sendHubtelSms(input.phoneNumber.trim(), smsMessage);
+      smsSent = result.sent;
+      smsError = result.error;
     }
 
-    return { success: true, id: record.id, receiptNumber: receiptNum, timestamp, smsSent };
+    return { success: true, id: record.id, receiptNumber: receiptNum, timestamp, smsSent, smsError };
   },
 });

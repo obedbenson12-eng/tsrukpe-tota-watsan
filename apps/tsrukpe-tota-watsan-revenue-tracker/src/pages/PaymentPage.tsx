@@ -14,7 +14,7 @@ type Customer = GetCustomersOutputType['customers'][0];
 type SuccessData = {
   id: string; receiptNumber: string; fullName: string;
   amount: string; type: string; date: string; collectedBy: string; method: string;
-  location: string; timestamp: string; smsSent: boolean;
+  location: string; timestamp: string; smsSent: boolean; smsError?: string;
 };
 
 const defaultForm = {
@@ -108,6 +108,7 @@ export default function PaymentPage() {
         location: form.housePlotNumber,
         timestamp: res.timestamp,
         smsSent: res.smsSent,
+        smsError: res.smsError,
       });
     } catch {
       toast.error('Failed to submit payment. Please try again.');
@@ -135,9 +136,14 @@ export default function PaymentPage() {
               <span>SMS receipt sent to <strong>{form.phoneNumber}</strong></span>
             </div>
           ) : form.phoneNumber ? (
-            <div className="flex items-center gap-2 bg-destructive/10 border border-destructive/20 rounded-xl px-4 py-2.5 mb-4 text-sm text-destructive">
-              <AlertCircle size={15} className="flex-shrink-0" />
-              <span>SMS could not be delivered. Check the phone number.</span>
+            <div className="flex flex-col gap-1 bg-destructive/10 border border-destructive/20 rounded-xl px-4 py-2.5 mb-4 text-sm text-destructive">
+              <div className="flex items-center gap-2">
+                <AlertCircle size={15} className="flex-shrink-0" />
+                <span className="font-medium">SMS could not be delivered.</span>
+              </div>
+              {success.smsError && (
+                <p className="text-xs opacity-80 pl-5">{success.smsError}</p>
+              )}
             </div>
           ) : null}
 

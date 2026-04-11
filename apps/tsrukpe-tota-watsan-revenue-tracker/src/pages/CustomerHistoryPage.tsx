@@ -3,7 +3,8 @@ import { getPayments, getCustomers, GetCustomersOutputType, GetPaymentsOutputTyp
 import { Input } from '@/components/ui/input';
 import {
   Search, User, Phone, MapPin, Zap, Calendar,
-  CheckCircle, Clock, X, Printer, Loader2, ChevronLeft, ChevronRight, FileText,
+  X, Printer, Loader2, ChevronLeft, ChevronRight,
+  Download, CreditCard, TrendingUp, Hash,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { getLogoBase64, printBanner, printBaseStyle, openPrintWindow } from '@/utils/printUtils';
@@ -16,19 +17,21 @@ const MONTH_NAMES = [
   'July','August','September','October','November','December',
 ];
 
-const methodColor: Record<string, string> = {
-  'Cash': 'bg-green-100 text-green-700',
-  'Mobile Money': 'bg-purple-100 text-purple-700',
-  'Bank Transfer': 'bg-blue-100 text-blue-700',
-};
+function formatDate(ts?: string | null, date?: string | null) {
+  const src = ts || (date ? (date.includes('T') ? date : date + 'T00:00:00') : null);
+  if (!src) return '—';
+  const d = new Date(src);
+  return isNaN(d.getTime()) ? '—' : d.toLocaleDateString('en-GH', { day: '2-digit', month: 'short', year: 'numeric' });
+}
 
-function formatDateTime(ts?: string, date?: string) {
-  if (ts) return new Date(ts).toLocaleString('en-GH', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true });
-  if (date) {
-    const d = new Date(date.includes('T') ? date : date + 'T00:00:00');
-    return isNaN(d.getTime()) ? date : d.toLocaleDateString('en-GH', { day: '2-digit', month: 'short', year: 'numeric' });
-  }
-  return '—';
+function formatTime(ts?: string | null) {
+  if (!ts) return '';
+  const d = new Date(ts);
+  return isNaN(d.getTime()) ? '' : d.toLocaleTimeString('en-GH', { hour: '2-digit', minute: '2-digit', hour12: true });
+}
+
+function formatAmt(n: number) {
+  return n.toLocaleString('en-GH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 function getPaymentsForMonth(all: Payment[], customer: Customer, year: number, month: number) {
@@ -39,7 +42,7 @@ function getPaymentsForMonth(all: Payment[], customer: Customer, year: number, m
     if (!ts) return false;
     const d = new Date(ts);
     return d.getFullYear() === year && d.getMonth() === month;
-  });
+  }).sort((a, b) => (b.paymentTimestamp || b.paymentDate || '').localeCompare(a.paymentTimestamp || a.paymentDate || ''));
 }
 
 function getPaymentsForYear(all: Payment[], customer: Customer, year: number) {
@@ -49,34 +52,32 @@ function getPaymentsForYear(all: Payment[], customer: Customer, year: number) {
     const ts = p.paymentTimestamp || (p.paymentDate ? p.paymentDate + 'T00:00:00' : null);
     if (!ts) return false;
     return new Date(ts).getFullYear() === year;
-  });
-}
-
-function buildPaymentRows(payments: Payment[]) {
-  return payments.map((p, i) => `
-    <tr style="border-bottom:1px solid #e8eaf0;">
-      <td style="padding:7px 10px;font-size:11px;color:#666;">${i + 1}</td>
-      <td style="padding:7px 10px;font-size:11px;font-family:monospace;">${p.receiptNumber || '—'}</td>
-      <td style="padding:7px 10px;font-size:11px;">${formatDateTime(p.paymentTimestamp ?? undefined, p.paymentDate ?? undefined)}</td>
-      <td style="padding:7px 10px;font-size:11px;">${p.paymentType || '—'}</td>
-      <td style="padding:7px 10px;font-size:11px;">${p.paymentMethod || '—'}</td>
-      <td style="padding:7px 10px;font-size:11px;text-align:right;font-weight:700;color:#1e3a8a;">${(p.amountPaid ?? 0).toLocaleString('en-GH', { minimumFractionDigits: 2 })}</td>
-    </tr>`).join('');
+  }).sort((a, b) => (b.paymentTimestamp || b.paymentDate || '').localeCompare(a.paymentTimestamp || a.paymentDate || ''));
 }
 
 function buildReportHtml(customer: Customer, payments: Payment[], periodLabel: string, logoSrc: string) {
   const total = payments.reduce((s, p) => s + (p.amountPaid ?? 0), 0);
   const generatedAt = new Date().toLocaleString('en-GH', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true });
+  const rows = payments.map((p, i) => `
+    <tr style="border-bottom:1px solid #e8eaf0;">
+      <td style="padding:7px 10px;font-size:11px;color:#666;">${i + 1}</td>
+      <td style="padding:7px 10px;font-size:11px;font-family:monospace;">${p.receiptNumber || '—'}</td>
+      <td style="padding:7px 10px;font-size:11px;">${formatDate(p.paymentTimestamp, p.paymentDate)}</td>
+      <td style="padding:7px 10px;font-size:11px;">${p.paymentType || '—'}</td>
+      <td style="padding:7px 10px;font-size:11px;">${p.paymentMethod || '—'}</td>
+      <td style="padding:7px 10px;font-size:11px;text-align:right;font-weight:700;color:#1e3a8a;">${formatAmt(p.amountPaid ?? 0)}</td>
+    </tr>`).join('');
+
   return `<!DOCTYPE html>
-<html>
-<head><meta charset="utf-8"/><title>Payment History – ${customer.fullName} – ${periodLabel}</title>
+<html><head><meta charset="utf-8"/>
+<title>Statement – ${customer.fullName} – ${periodLabel}</title>
 <style>${printBaseStyle()}</style></head>
 <body>
   <div class="watermark">WATSAN</div>
   ${printBanner(logoSrc)}
   <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:14px;">
     <tr>
-      <td><div style="font-size:16px;font-weight:900;color:#1e3a8a;text-transform:uppercase;letter-spacing:1px;">Payment History Report</div></td>
+      <td><div style="font-size:16px;font-weight:900;color:#1e3a8a;text-transform:uppercase;letter-spacing:1px;">Account Statement</div></td>
       <td align="right" style="font-size:10px;color:#888;line-height:1.7;">
         <div>Period: ${periodLabel}</div><div>Generated: ${generatedAt}</div>
       </td>
@@ -84,7 +85,7 @@ function buildReportHtml(customer: Customer, payments: Payment[], periodLabel: s
   </table>
   <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:16px;">
     <tr><td style="background:#f4f6fb;border-radius:6px;padding:12px 14px;">
-      <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#1e3a8a;margin-bottom:8px;">Customer Details</div>
+      <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#1e3a8a;margin-bottom:8px;">Account Holder</div>
       <table width="100%" cellpadding="0" cellspacing="0">
         <tr><td style="font-size:14px;font-weight:700;padding-bottom:6px;" colspan="4">${customer.fullName}</td></tr>
         <tr>
@@ -100,11 +101,11 @@ function buildReportHtml(customer: Customer, payments: Payment[], periodLabel: s
     <tr>
       <td width="30%" style="background:#f4f6fb;border-radius:6px;padding:12px 14px;text-align:center;">
         <div style="font-size:22px;font-weight:900;color:#111;">${payments.length}</div>
-        <div style="font-size:10px;color:#888;margin-top:2px;">Total Transactions</div>
+        <div style="font-size:10px;color:#888;margin-top:2px;">Transactions</div>
       </td>
       <td width="70%" style="background:#1e3a8a;-webkit-print-color-adjust:exact;print-color-adjust:exact;border-radius:6px;padding:12px 18px;text-align:right;">
-        <div style="font-size:10px;color:#cdd5f0;">Total Amount Paid · ${periodLabel}</div>
-        <div style="font-size:22px;font-weight:900;color:#fff;margin-top:2px;">GHC ${total.toLocaleString('en-GH', { minimumFractionDigits: 2 })}</div>
+        <div style="font-size:10px;color:#cdd5f0;">Total Amount Paid</div>
+        <div style="font-size:22px;font-weight:900;color:#fff;margin-top:2px;">GHC ${formatAmt(total)}</div>
       </td>
     </tr>
   </table>
@@ -112,16 +113,16 @@ function buildReportHtml(customer: Customer, payments: Payment[], periodLabel: s
     <thead><tr>
       <th style="background:#1e3a8a;-webkit-print-color-adjust:exact;print-color-adjust:exact;color:#fff;padding:8px 10px;text-align:left;font-size:10px;font-weight:600;">#</th>
       <th style="background:#1e3a8a;-webkit-print-color-adjust:exact;print-color-adjust:exact;color:#fff;padding:8px 10px;text-align:left;font-size:10px;font-weight:600;">Receipt No.</th>
-      <th style="background:#1e3a8a;-webkit-print-color-adjust:exact;print-color-adjust:exact;color:#fff;padding:8px 10px;text-align:left;font-size:10px;font-weight:600;">Date &amp; Time</th>
+      <th style="background:#1e3a8a;-webkit-print-color-adjust:exact;print-color-adjust:exact;color:#fff;padding:8px 10px;text-align:left;font-size:10px;font-weight:600;">Date</th>
       <th style="background:#1e3a8a;-webkit-print-color-adjust:exact;print-color-adjust:exact;color:#fff;padding:8px 10px;text-align:left;font-size:10px;font-weight:600;">Type</th>
       <th style="background:#1e3a8a;-webkit-print-color-adjust:exact;print-color-adjust:exact;color:#fff;padding:8px 10px;text-align:left;font-size:10px;font-weight:600;">Method</th>
       <th style="background:#1e3a8a;-webkit-print-color-adjust:exact;print-color-adjust:exact;color:#fff;padding:8px 10px;text-align:right;font-size:10px;font-weight:600;">Amount (GHC)</th>
     </tr></thead>
     <tbody>
-      ${buildPaymentRows(payments)}
+      ${rows}
       <tr>
         <td colspan="5" style="background:#f4f6fb;-webkit-print-color-adjust:exact;print-color-adjust:exact;padding:8px 10px;font-size:12px;font-weight:700;text-align:right;">TOTAL</td>
-        <td style="background:#f4f6fb;-webkit-print-color-adjust:exact;print-color-adjust:exact;padding:8px 10px;font-size:12px;font-weight:900;text-align:right;color:#1e3a8a;">GHC ${total.toLocaleString('en-GH', { minimumFractionDigits: 2 })}</td>
+        <td style="background:#f4f6fb;-webkit-print-color-adjust:exact;print-color-adjust:exact;padding:8px 10px;font-size:12px;font-weight:900;text-align:right;color:#1e3a8a;">GHC ${formatAmt(total)}</td>
       </tr>
     </tbody>
   </table>
@@ -133,7 +134,7 @@ function buildReportHtml(customer: Customer, payments: Payment[], periodLabel: s
     </tr>
   </table>
   <div style="border-top:1px solid #e5e7eb;padding-top:10px;text-align:center;font-size:9.5px;color:#aaa;line-height:1.7;">
-    <p>This is an official document from Tsrukpe-Tota Water &amp; Sanitation (WATSAN).</p>
+    <p>Official statement from Tsrukpe-Tota Water &amp; Sanitation (WATSAN).</p>
     <p>&copy; ${new Date().getFullYear()} All rights reserved.</p>
   </div>
 </body></html>`;
@@ -147,7 +148,6 @@ export default function CustomerHistoryPage() {
   const [showDropdown, setShowDropdown] = useState(false);
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
   const [calendarYear, setCalendarYear] = useState(new Date().getFullYear());
-  const [selectedMonth, setSelectedMonth] = useState<number>(new Date().getMonth());
   const [printing, setPrinting] = useState<'year' | number | null>(null);
 
   const searchRef = useRef<HTMLDivElement>(null);
@@ -177,17 +177,13 @@ export default function CustomerHistoryPage() {
       })
     : [];
 
-  const previewPayments = selectedCustomer
-    ? [...getPaymentsForMonth(allPayments, selectedCustomer, calendarYear, selectedMonth)]
-        .sort((a, b) => (b.paymentTimestamp || b.paymentDate || '').localeCompare(a.paymentTimestamp || a.paymentDate || ''))
-    : [];
-  const previewTotal = previewPayments.reduce((s, p) => s + (p.amountPaid ?? 0), 0);
+  const yearPayments = selectedCustomer ? getPaymentsForYear(allPayments, selectedCustomer, calendarYear) : [];
+  const yearTotal = yearPayments.reduce((s, p) => s + (p.amountPaid ?? 0), 0);
 
   const printMonth = async (monthIndex: number) => {
     if (!selectedCustomer) return;
-    const payments = [...getPaymentsForMonth(allPayments, selectedCustomer, calendarYear, monthIndex)]
-      .sort((a, b) => (b.paymentTimestamp || b.paymentDate || '').localeCompare(a.paymentTimestamp || a.paymentDate || ''));
-    if (payments.length === 0) { toast.error(`No payments in ${MONTH_NAMES[monthIndex]} ${calendarYear}.`); return; }
+    const payments = getPaymentsForMonth(allPayments, selectedCustomer, calendarYear, monthIndex);
+    if (payments.length === 0) { toast.error(`No transactions in ${MONTH_NAMES[monthIndex]} ${calendarYear}.`); return; }
     setPrinting(monthIndex);
     const logoSrc = await getLogoBase64();
     openPrintWindow(buildReportHtml(selectedCustomer, payments, `${MONTH_NAMES[monthIndex]} ${calendarYear}`, logoSrc), 820, 1000);
@@ -195,260 +191,275 @@ export default function CustomerHistoryPage() {
   };
 
   const printYear = async () => {
-    if (!selectedCustomer) return;
-    const payments = [...getPaymentsForYear(allPayments, selectedCustomer, calendarYear)]
-      .sort((a, b) => (b.paymentTimestamp || b.paymentDate || '').localeCompare(a.paymentTimestamp || a.paymentDate || ''));
-    if (payments.length === 0) { toast.error(`No payments found for ${calendarYear}.`); return; }
+    if (!selectedCustomer || yearPayments.length === 0) { toast.error('No transactions found.'); return; }
     setPrinting('year');
     const logoSrc = await getLogoBase64();
-    openPrintWindow(buildReportHtml(selectedCustomer, payments, `Full Year ${calendarYear}`, logoSrc), 820, 1000);
+    openPrintWindow(buildReportHtml(selectedCustomer, yearPayments, `Full Year ${calendarYear}`, logoSrc), 820, 1000);
     setPrinting(null);
   };
 
-  const handleMonthClick = (monthIndex: number) => {
-    setSelectedMonth(monthIndex);
-    printMonth(monthIndex);
-  };
-
-  const yearTotal = selectedCustomer
-    ? getPaymentsForYear(allPayments, selectedCustomer, calendarYear).reduce((s, p) => s + (p.amountPaid ?? 0), 0)
-    : 0;
-  const yearCount = selectedCustomer ? getPaymentsForYear(allPayments, selectedCustomer, calendarYear).length : 0;
+  // Active months in this year (months that have payments OR are not future)
+  const visibleMonths = MONTH_NAMES.map((name, idx) => {
+    const isFuture = calendarYear === currentYear && idx > currentMonth;
+    const payments = selectedCustomer ? getPaymentsForMonth(allPayments, selectedCustomer, calendarYear, idx) : [];
+    const total = payments.reduce((s, p) => s + (p.amountPaid ?? 0), 0);
+    return { name, idx, payments, total, isFuture };
+  }).filter(m => !m.isFuture);
 
   return (
-    <div className="min-h-screen bg-muted py-8 px-4">
-      <div className="max-w-2xl mx-auto">
+    <div className="min-h-screen bg-muted/40 py-6 px-4">
+      <div className="max-w-lg mx-auto">
 
-        <div className="mb-6">
-          <h2 className="text-2xl font-bold text-foreground">Customer Payment History</h2>
-          <p className="text-muted-foreground text-sm mt-1">Search a customer, select a month or print the full year report</p>
+        {/* Page title */}
+        <div className="mb-5">
+          <h2 className="text-xl font-bold text-foreground">Account Statement</h2>
+          <p className="text-muted-foreground text-xs mt-0.5">Water payment history per customer</p>
         </div>
 
-        {/* Customer search */}
-        <div className="bg-card rounded-2xl border border-border p-5 shadow-sm mb-5">
-          <div ref={searchRef} className="relative">
-            {selectedCustomer ? (
-              <div className="flex items-center justify-between gap-2 bg-primary/5 border border-primary/20 rounded-xl px-3 py-2.5">
-                <div className="flex items-center gap-2">
-                  <User size={15} className="text-primary flex-shrink-0" />
-                  <div>
-                    <p className="text-sm font-bold text-foreground">{selectedCustomer.fullName}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {selectedCustomer.meterNumber && `Meter: ${selectedCustomer.meterNumber}`}
-                      {selectedCustomer.location && ` · ${selectedCustomer.location}`}
-                    </p>
-                  </div>
+        {/* Search */}
+        <div ref={searchRef} className="relative mb-5">
+          {selectedCustomer ? (
+            <div className="flex items-center justify-between gap-3 bg-card border border-border rounded-2xl px-4 py-3 shadow-sm">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-full bg-primary flex items-center justify-center flex-shrink-0">
+                  <User size={16} className="text-primary-foreground" />
                 </div>
-                <button onClick={() => { setSelectedCustomer(null); setSearchQuery(''); }} className="p-1 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive">
-                  <X size={14} />
-                </button>
+                <div>
+                  <p className="font-bold text-foreground text-sm leading-tight">{selectedCustomer.fullName}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {[selectedCustomer.meterNumber && `Meter: ${selectedCustomer.meterNumber}`, selectedCustomer.location].filter(Boolean).join(' · ')}
+                  </p>
+                </div>
               </div>
-            ) : (
-              <>
-                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  value={searchQuery}
-                  onChange={e => { setSearchQuery(e.target.value); setShowDropdown(true); }}
-                  onFocus={() => setShowDropdown(true)}
-                  placeholder={dataLoading ? 'Loading customers...' : `Search ${customers.length} customers by name, meter, phone...`}
-                  className="pl-9"
-                  disabled={dataLoading}
-                />
-                {showDropdown && searchQuery.trim().length > 0 && (
-                  <div className="absolute z-50 top-full mt-1 w-full bg-card border border-border rounded-xl shadow-lg overflow-hidden">
-                    {filteredCustomers.length === 0 ? (
-                      <div className="px-4 py-3 text-sm text-muted-foreground text-center">No customer found</div>
-                    ) : (
-                      <ul className="max-h-56 overflow-y-auto">
-                        {filteredCustomers.map(c => (
-                          <li key={c.id}>
-                            <button type="button" onClick={() => { setSelectedCustomer(c); setSearchQuery(''); setShowDropdown(false); }} className="w-full text-left px-4 py-3 hover:bg-primary/5 transition-colors border-b border-border last:border-0">
+              <button onClick={() => { setSelectedCustomer(null); setSearchQuery(''); }} className="p-1.5 rounded-full hover:bg-muted text-muted-foreground hover:text-foreground transition-colors">
+                <X size={14} />
+              </button>
+            </div>
+          ) : (
+            <>
+              <Search size={14} className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground z-10" />
+              <Input
+                value={searchQuery}
+                onChange={e => { setSearchQuery(e.target.value); setShowDropdown(true); }}
+                onFocus={() => setShowDropdown(true)}
+                placeholder={dataLoading ? 'Loading...' : 'Search customer by name, meter or phone…'}
+                className="pl-10 h-11 rounded-2xl bg-card border-border shadow-sm"
+                disabled={dataLoading}
+              />
+              {showDropdown && searchQuery.trim().length > 0 && (
+                <div className="absolute z-50 top-full mt-1.5 w-full bg-card border border-border rounded-2xl shadow-lg overflow-hidden">
+                  {filteredCustomers.length === 0 ? (
+                    <div className="px-4 py-4 text-sm text-muted-foreground text-center">No customer found</div>
+                  ) : (
+                    <ul className="max-h-60 overflow-y-auto divide-y divide-border">
+                      {filteredCustomers.map(c => (
+                        <li key={c.id}>
+                          <button type="button" onClick={() => { setSelectedCustomer(c); setSearchQuery(''); setShowDropdown(false); }} className="w-full text-left px-4 py-3 hover:bg-muted/50 transition-colors flex items-center gap-3">
+                            <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                              <User size={13} className="text-primary" />
+                            </div>
+                            <div>
                               <p className="font-semibold text-sm text-foreground">{c.fullName}</p>
-                              <p className="text-xs text-muted-foreground">{[c.meterNumber && `Meter: ${c.meterNumber}`, c.location, c.phoneNumber].filter(Boolean).join(' · ')}</p>
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                )}
-              </>
-            )}
-          </div>
+                              <p className="text-xs text-muted-foreground">{[c.meterNumber && `Meter: ${c.meterNumber}`, c.location].filter(Boolean).join(' · ')}</p>
+                            </div>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+            </>
+          )}
         </div>
 
         {!selectedCustomer ? (
-          <div className="bg-card rounded-2xl border border-border p-14 text-center">
-            <Calendar size={40} className="text-muted-foreground mx-auto mb-3" />
-            <p className="font-semibold text-foreground">Select a Customer</p>
-            <p className="text-sm text-muted-foreground mt-1">Search by name, meter number, or phone to load their payment history</p>
+          <div className="bg-card rounded-2xl border border-border p-12 text-center shadow-sm">
+            <div className="w-14 h-14 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-3">
+              <CreditCard size={24} className="text-primary" />
+            </div>
+            <p className="font-semibold text-foreground">No account selected</p>
+            <p className="text-sm text-muted-foreground mt-1">Search for a customer to view their payment statement</p>
           </div>
         ) : (
           <>
-            {/* Customer info */}
-            <div className="bg-card rounded-2xl border border-border p-4 mb-5 shadow-sm">
-              <div className="flex flex-wrap gap-x-5 gap-y-1.5 text-sm items-center">
-                <span className="flex items-center gap-1.5 font-bold text-foreground"><User size={14} className="text-primary" /> {selectedCustomer.fullName}</span>
-                {selectedCustomer.phoneNumber && <span className="flex items-center gap-1 text-muted-foreground text-xs"><Phone size={11} /> {selectedCustomer.phoneNumber}</span>}
-                {selectedCustomer.location && <span className="flex items-center gap-1 text-muted-foreground text-xs"><MapPin size={11} /> {selectedCustomer.location}</span>}
-                {selectedCustomer.meterNumber && <span className="flex items-center gap-1 text-muted-foreground text-xs"><Zap size={11} /> {selectedCustomer.meterNumber}</span>}
-                <span className={`text-xs px-2 py-0.5 rounded-full font-medium ml-auto ${selectedCustomer.status === 'Active' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>
+            {/* Account card — MoMo style */}
+            <div className="bg-primary rounded-2xl p-5 mb-5 shadow-md relative overflow-hidden">
+              {/* decorative circles */}
+              <div className="absolute -top-6 -right-6 w-28 h-28 rounded-full bg-primary-foreground/5" />
+              <div className="absolute -bottom-8 -right-2 w-36 h-36 rounded-full bg-primary-foreground/5" />
+
+              <p className="text-primary-foreground/70 text-xs font-medium uppercase tracking-widest mb-1">Account Holder</p>
+              <p className="text-primary-foreground text-lg font-bold leading-tight mb-3">{selectedCustomer.fullName}</p>
+
+              <div className="flex flex-wrap gap-x-4 gap-y-1 text-primary-foreground/80 text-xs mb-4">
+                {selectedCustomer.phoneNumber && <span className="flex items-center gap-1"><Phone size={10} />{selectedCustomer.phoneNumber}</span>}
+                {selectedCustomer.location && <span className="flex items-center gap-1"><MapPin size={10} />{selectedCustomer.location}</span>}
+                {selectedCustomer.meterNumber && <span className="flex items-center gap-1"><Zap size={10} />{selectedCustomer.meterNumber}</span>}
+              </div>
+
+              <div className="flex items-end justify-between">
+                <div>
+                  <p className="text-primary-foreground/60 text-[10px] uppercase tracking-widest">Total Paid {calendarYear}</p>
+                  <p className="text-primary-foreground text-2xl font-black tracking-tight">GHC {formatAmt(yearTotal)}</p>
+                </div>
+                <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${selectedCustomer.status === 'Active' ? 'bg-green-400/20 text-green-200' : 'bg-destructive/30 text-red-200'}`}>
                   {selectedCustomer.status}
                 </span>
               </div>
             </div>
 
-            {/* Year navigator + year report */}
-            <div className="bg-card rounded-2xl border border-border shadow-sm mb-5 overflow-hidden">
-              {/* Year header bar */}
-              <div className="flex items-center justify-between px-5 py-4 border-b border-border">
-                <button
-                  onClick={() => setCalendarYear(y => y - 1)}
-                  className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
-                >
-                  <ChevronLeft size={18} />
-                </button>
-
-                <div className="text-center">
-                  <p className="text-xl font-bold text-foreground tracking-tight">{calendarYear}</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    {yearCount} payment{yearCount !== 1 ? 's' : ''} · GHC {yearTotal.toLocaleString('en-GH', { minimumFractionDigits: 2 })}
-                  </p>
-                </div>
-
-                <button
-                  onClick={() => setCalendarYear(y => y + 1)}
-                  disabled={calendarYear >= currentYear}
-                  className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-muted transition-colors text-muted-foreground hover:text-foreground disabled:opacity-30 disabled:cursor-not-allowed"
-                >
-                  <ChevronRight size={18} />
-                </button>
+            {/* Year navigator */}
+            <div className="flex items-center justify-between mb-4">
+              <button
+                onClick={() => setCalendarYear(y => y - 1)}
+                className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+              >
+                <ChevronLeft size={16} /> Prev
+              </button>
+              <div className="flex items-center gap-2">
+                <Calendar size={14} className="text-primary" />
+                <span className="font-bold text-foreground text-sm">{calendarYear}</span>
+                <span className="text-xs text-muted-foreground">· {yearPayments.length} transactions</span>
               </div>
-
-              {/* Print full year button */}
-              <div className="px-5 py-3 bg-primary/5 border-b border-border">
-                <button
-                  onClick={printYear}
-                  disabled={!!printing || yearCount === 0}
-                  className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-primary text-primary-foreground font-semibold text-sm hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {printing === 'year' ? <Loader2 size={15} className="animate-spin" /> : <FileText size={15} />}
-                  Print Full Year Report — {calendarYear}
-                </button>
-              </div>
-
-              {/* Month rows */}
-              <div className="divide-y divide-border">
-                {MONTH_NAMES.map((name, idx) => {
-                  const count = getPaymentsForMonth(allPayments, selectedCustomer, calendarYear, idx).length;
-                  const total = getPaymentsForMonth(allPayments, selectedCustomer, calendarYear, idx).reduce((s, p) => s + (p.amountPaid ?? 0), 0);
-                  const isFuture = calendarYear === currentYear && idx > currentMonth;
-                  const isActive = selectedMonth === idx;
-                  const isCurrentMonth = calendarYear === currentYear && idx === currentMonth;
-                  const isPrinting = printing === idx;
-
-                  return (
-                    <button
-                      key={idx}
-                      onClick={() => !isFuture && handleMonthClick(idx)}
-                      disabled={isFuture || !!printing}
-                      className={`w-full flex items-center gap-4 px-5 py-3.5 transition-colors text-left
-                        ${isFuture ? 'opacity-30 cursor-not-allowed' : isActive ? 'bg-primary/5' : 'hover:bg-muted/50 cursor-pointer'}
-                        ${printing !== null && !isPrinting ? 'opacity-40' : ''}
-                      `}
-                    >
-                      {/* Month label */}
-                      <div className="w-24 flex items-center gap-2 flex-shrink-0">
-                        {isCurrentMonth && <span className="w-1.5 h-1.5 rounded-full bg-primary flex-shrink-0" />}
-                        <span className={`text-sm font-semibold ${isActive ? 'text-primary' : isFuture ? 'text-muted-foreground' : 'text-foreground'}`}>
-                          {name}
-                        </span>
-                      </div>
-
-                      {/* Payment count badge */}
-                      <div className="flex-1">
-                        {count > 0 ? (
-                          <span className="text-xs bg-primary/10 text-primary font-medium px-2 py-0.5 rounded-full">
-                            {count} payment{count !== 1 ? 's' : ''}
-                          </span>
-                        ) : (
-                          <span className="text-xs text-muted-foreground">No payments</span>
-                        )}
-                      </div>
-
-                      {/* Amount */}
-                      <div className="text-right flex-shrink-0">
-                        {count > 0 ? (
-                          <span className="text-sm font-bold text-primary">
-                            GHC {total.toLocaleString('en-GH', { minimumFractionDigits: 2 })}
-                          </span>
-                        ) : (
-                          <span className="text-xs text-muted-foreground">—</span>
-                        )}
-                      </div>
-
-                      {/* Print icon */}
-                      <div className="flex-shrink-0 w-7 flex items-center justify-center">
-                        {isPrinting ? (
-                          <Loader2 size={14} className="animate-spin text-primary" />
-                        ) : !isFuture ? (
-                          <Printer size={14} className={count > 0 ? 'text-primary' : 'text-muted-foreground/40'} />
-                        ) : null}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
+              <button
+                onClick={() => setCalendarYear(y => y + 1)}
+                disabled={calendarYear >= currentYear}
+                className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+              >
+                Next <ChevronRight size={16} />
+              </button>
             </div>
 
-            {/* On-screen preview for selected month */}
-            <div>
-              <div className="flex items-center justify-between mb-3">
-                <p className="font-semibold text-foreground text-sm">{MONTH_NAMES[selectedMonth]} {calendarYear}</p>
-                <div className="flex items-center gap-3">
-                  <span className="text-xs text-muted-foreground">{previewPayments.length} payment{previewPayments.length !== 1 ? 's' : ''}</span>
-                  <span className="text-sm font-bold text-primary">GHC {previewTotal.toLocaleString('en-GH', { minimumFractionDigits: 2 })}</span>
+            {/* Print year button */}
+            <button
+              onClick={printYear}
+              disabled={!!printing || yearPayments.length === 0}
+              className="w-full flex items-center justify-center gap-2 py-3 px-4 mb-5 rounded-2xl border-2 border-primary text-primary font-semibold text-sm hover:bg-primary hover:text-primary-foreground transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              {printing === 'year' ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />}
+              Download Full Year Statement — {calendarYear}
+            </button>
+
+            {/* Statement card */}
+            <div className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden mb-6">
+              {/* Statement header */}
+              <div className="px-4 py-3 bg-muted/50 border-b border-border flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <TrendingUp size={14} className="text-primary" />
+                  <span className="text-xs font-semibold text-foreground uppercase tracking-wide">Monthly Transactions</span>
                 </div>
+                <span className="text-xs text-muted-foreground">Tap month to print</span>
               </div>
 
-              {previewPayments.length === 0 ? (
-                <div className="bg-card rounded-2xl border border-border p-10 text-center">
-                  <Clock size={32} className="text-muted-foreground mx-auto mb-2" />
-                  <p className="font-semibold text-foreground">No payments</p>
-                  <p className="text-sm text-muted-foreground mt-1">No payments recorded in {MONTH_NAMES[selectedMonth]} {calendarYear}</p>
-                </div>
+              {visibleMonths.length === 0 ? (
+                <div className="py-10 text-center text-muted-foreground text-sm">No transactions this year</div>
               ) : (
-                <div className="space-y-3">
-                  {previewPayments.map((p, i) => (
-                    <div key={p.id} className="bg-card rounded-2xl border border-border p-4 shadow-sm">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-xs font-mono bg-muted text-muted-foreground px-2 py-0.5 rounded-full">
-                              #{p.receiptNumber || `PMT-${String(i + 1).padStart(3, '0')}`}
+                <div>
+                  {visibleMonths.map(({ name, idx, payments, total }, rowIdx) => {
+                    const isCurrentMonth = calendarYear === currentYear && idx === currentMonth;
+                    const isPrinting = printing === idx;
+                    const hasPayments = payments.length > 0;
+
+                    return (
+                      <div key={idx}>
+                        {rowIdx > 0 && <div className="border-t border-border/60" />}
+                        <button
+                          onClick={() => hasPayments && printMonth(idx)}
+                          disabled={!!printing || !hasPayments}
+                          className={`w-full flex items-center px-4 py-3.5 transition-colors text-left gap-3
+                            ${hasPayments ? 'hover:bg-muted/40 cursor-pointer' : 'cursor-default opacity-50'}
+                            ${printing !== null && !isPrinting ? 'opacity-30' : ''}
+                          `}
+                        >
+                          {/* Month + current indicator */}
+                          <div className="flex flex-col items-center justify-center w-10 flex-shrink-0">
+                            <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
+                              {name.slice(0, 3)}
                             </span>
-                            {p.paymentType && <span className="text-xs text-muted-foreground">{p.paymentType}</span>}
+                            {isCurrentMonth && <span className="mt-0.5 w-1 h-1 rounded-full bg-primary" />}
                           </div>
-                          <div className="flex items-center gap-3 mt-2">
-                            {p.paymentMethod && (
-                              <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${methodColor[p.paymentMethod] ?? 'bg-muted text-muted-foreground'}`}>
-                                {p.paymentMethod}
-                              </span>
+
+                          {/* Divider */}
+                          <div className="w-px h-8 bg-border flex-shrink-0" />
+
+                          {/* Transaction info */}
+                          <div className="flex-1 min-w-0">
+                            {hasPayments ? (
+                              <>
+                                <p className="text-sm font-semibold text-foreground">{name} {calendarYear}</p>
+                                <div className="flex items-center gap-2 mt-0.5">
+                                  <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                                    <Hash size={9} /> {payments.length} transaction{payments.length !== 1 ? 's' : ''}
+                                  </span>
+                                </div>
+                              </>
+                            ) : (
+                              <p className="text-sm text-muted-foreground">{name} {calendarYear}</p>
                             )}
-                            <span className="font-bold text-primary text-lg">
-                              GHC {(p.amountPaid ?? 0).toLocaleString('en-GH', { minimumFractionDigits: 2 })}
-                            </span>
                           </div>
-                          <div className="flex flex-wrap gap-x-4 mt-1.5 text-xs text-muted-foreground">
-                            <span className="flex items-center gap-1"><Calendar size={10} /> {formatDateTime(p.paymentTimestamp ?? undefined, p.paymentDate ?? undefined)}</span>
-                            {p.collectedBy && <span>Collected by: <span className="font-medium text-foreground">{p.collectedBy}</span></span>}
+
+                          {/* Amount + print icon */}
+                          <div className="flex items-center gap-3 flex-shrink-0">
+                            {hasPayments && (
+                              <div className="text-right">
+                                <p className="text-sm font-bold text-primary">GHC {formatAmt(total)}</p>
+                                <p className="text-[10px] text-muted-foreground">credited</p>
+                              </div>
+                            )}
+                            <div className="w-7 h-7 flex items-center justify-center rounded-full bg-muted flex-shrink-0">
+                              {isPrinting
+                                ? <Loader2 size={12} className="animate-spin text-primary" />
+                                : <Printer size={12} className={hasPayments ? 'text-primary' : 'text-muted-foreground'} />
+                              }
+                            </div>
                           </div>
-                          {p.notes && <p className="text-xs italic text-muted-foreground mt-1">Note: {p.notes}</p>}
-                        </div>
-                        <CheckCircle size={18} className="text-primary flex-shrink-0 mt-1" />
+                        </button>
+
+                        {/* Inline transactions for months with payments */}
+                        {hasPayments && (
+                          <div className="bg-muted/20 border-t border-border/40">
+                            {payments.map((p, pi) => (
+                              <div key={p.id} className={`flex items-center gap-3 px-4 py-2.5 ${pi < payments.length - 1 ? 'border-b border-border/30' : ''}`}>
+                                <div className="w-10 flex-shrink-0 text-center">
+                                  <p className="text-[10px] font-bold text-muted-foreground">{formatDate(p.paymentTimestamp, p.paymentDate).slice(0, 6)}</p>
+                                  <p className="text-[9px] text-muted-foreground/60">{formatTime(p.paymentTimestamp)}</p>
+                                </div>
+                                <div className="w-px h-7 bg-border/50 flex-shrink-0" />
+                                <div className="flex-1 min-w-0">
+                                  <p className="text-xs font-medium text-foreground truncate">
+                                    {p.paymentType || 'Water Bill Payment'}
+                                  </p>
+                                  <p className="text-[10px] text-muted-foreground">
+                                    {[p.receiptNumber && `Ref: ${p.receiptNumber}`, p.paymentMethod].filter(Boolean).join(' · ')}
+                                  </p>
+                                </div>
+                                <div className="flex-shrink-0 text-right">
+                                  <p className="text-sm font-bold text-primary">+{formatAmt(p.amountPaid ?? 0)}</p>
+                                </div>
+                              </div>
+                            ))}
+                            {/* Month subtotal */}
+                            <div className="flex items-center justify-between px-4 py-2 bg-muted/40 border-t border-border/40">
+                              <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide">{name} Total</span>
+                              <span className="text-xs font-bold text-foreground">GHC {formatAmt(total)}</span>
+                            </div>
+                          </div>
+                        )}
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Year footer summary */}
+              {yearPayments.length > 0 && (
+                <div className="border-t-2 border-border px-4 py-4 bg-muted/30 flex items-center justify-between">
+                  <div>
+                    <p className="text-xs font-bold text-foreground uppercase tracking-wide">{calendarYear} Grand Total</p>
+                    <p className="text-[10px] text-muted-foreground mt-0.5">{yearPayments.length} total transactions</p>
+                  </div>
+                  <p className="text-lg font-black text-primary">GHC {formatAmt(yearTotal)}</p>
                 </div>
               )}
             </div>

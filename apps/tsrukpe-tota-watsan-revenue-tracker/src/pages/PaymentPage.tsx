@@ -42,11 +42,11 @@ async function printReceipt(s: SuccessData, formattedDateTime: string) {
     ? `<tr style="border-bottom:1px solid #e5e7eb;"><td style="padding:8px 0;color:#666;font-size:13px;width:150px;">Balance Due</td><td style="padding:8px 0;font-weight:700;font-size:13px;color:#c0392b;">GHC ${s.billBalance.toFixed(2)}</td></tr>`
     : '';
   const rows = [
-    ['Customer', s.fullName], ['Location', s.location || '—'],
-    ['Amount Paid', `GHC ${s.amount}`], ['Payment Type', s.type],
-    ['Payment Method', s.method], ['Collected By', s.collectedBy],
-    ['Date & Time', formattedDateTime],
-  ].map(([l, v]) => `<tr style="border-bottom:1px solid #e5e7eb;"><td style="padding:8px 0;color:#666;font-size:13px;width:150px;">${l}</td><td style="padding:8px 0;font-weight:600;font-size:13px;">${v}</td></tr>`).join('');
+    ['Customer', s.fullName, false], ['Location', s.location || '—', false],
+    ['Amount Paid', `GHC ${s.amount}`, true], ['Payment Type', s.type, false],
+    ['Payment Method', s.method, false], ['Collected By', s.collectedBy, false],
+    ['Date & Time', formattedDateTime, false],
+  ].map(([l, v, blue]) => `<tr style="border-bottom:1px solid #e5e7eb;"><td style="padding:8px 0;color:#666;font-size:13px;width:150px;">${l}</td><td style="padding:8px 0;font-weight:${blue ? '700' : '600'};font-size:13px;${blue ? 'color:#1e3a8a;' : ''}">${v}</td></tr>`).join('');
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8"/><title>Receipt #${s.receiptNumber}</title>
 <style>${printBaseStyle()} body{max-width:520px;margin:0 auto;padding:28px 32px;}</style></head><body>
 <div class="watermark">WATSAN</div>${printBanner(logoSrc)}
@@ -55,9 +55,9 @@ async function printReceipt(s: SuccessData, formattedDateTime: string) {
   <td align="right" style="font-size:10px;color:#888;line-height:1.8;vertical-align:top;"><div style="font-weight:600;">Receipt #${s.receiptNumber}</div><div>${formattedDateTime}</div></td>
 </tr></table>
 <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-bottom:20px;"><tbody>${rows}${balanceRow}</tbody></table>
-<table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-bottom:20px;border-radius:6px;overflow:hidden;"><tr>
-  <td style="background:#1e3a8a;padding:14px 16px;vertical-align:middle;border-radius:6px 0 0 6px;"><div style="color:#fff;font-size:12px;opacity:0.85;font-weight:500;">Total Amount Paid</div></td>
-  <td style="background:#1e3a8a;padding:14px 18px;text-align:right;vertical-align:middle;border-radius:0 6px 6px 0;white-space:nowrap;"><span style="color:#fff;font-size:22px;font-weight:900;">GHC ${s.amount}</span></td>
+<table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-bottom:20px;border-radius:6px;overflow:hidden;border:2px solid #1e3a8a;"><tr>
+  <td style="background:#eef2fb;padding:14px 16px;vertical-align:middle;border-radius:6px 0 0 6px;"><div style="color:#1e3a8a;font-size:12px;font-weight:600;">Total Amount Paid</div></td>
+  <td style="background:#eef2fb;padding:14px 18px;text-align:right;vertical-align:middle;border-radius:0 6px 6px 0;white-space:nowrap;"><span style="color:#1e3a8a;font-size:22px;font-weight:900;">GHC ${s.amount}</span></td>
 </tr></table>
 <div style="border-top:1px solid #e5e7eb;padding-top:12px;text-align:center;font-size:10px;color:#aaa;line-height:1.8;">
   <p>Thank you for your payment.</p><p>This is an official receipt from Tsrukpe-Tota Water &amp; Sanitation (WATSAN).</p>

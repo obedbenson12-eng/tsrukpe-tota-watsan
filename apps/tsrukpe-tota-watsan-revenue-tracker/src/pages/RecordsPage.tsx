@@ -117,7 +117,7 @@ export default function RecordsPage() {
         <td style="padding:7px 10px;font-size:11px;">${dt}</td>
         <td style="padding:7px 10px;font-size:11px;">${p.paymentType || '—'}</td>
         <td style="padding:7px 10px;font-size:11px;">${p.paymentMethod || '—'}</td>
-        <td style="padding:7px 10px;font-size:11px;text-align:right;font-weight:700;">${(p.amountPaid ?? 0).toLocaleString('en-GH', { minimumFractionDigits: 2 })}</td>
+        <td style="padding:7px 10px;font-size:11px;text-align:right;font-weight:700;color:#1e3a8a;">${(p.amountPaid ?? 0).toLocaleString('en-GH', { minimumFractionDigits: 2 })}</td>
       </tr>`;
     }).join('');
 
@@ -151,9 +151,9 @@ export default function RecordsPage() {
         <div style="font-size:10px;color:#888;margin-top:2px;">Total Transactions</div>
       </td>
       <td width="2%"></td>
-      <td width="63%" style="background:#1e3a8a;border-radius:6px;padding:12px 18px;text-align:right;">
-        <div style="font-size:10px;color:#cdd5f0;">Total Amount Collected</div>
-        <div style="font-size:22px;font-weight:900;color:#fff;margin-top:2px;">GHC ${totalAmount.toLocaleString('en-GH', { minimumFractionDigits: 2 })}</div>
+      <td width="63%" style="background:#eef2fb;border-radius:6px;padding:12px 18px;text-align:right;border:2px solid #1e3a8a;">
+        <div style="font-size:10px;color:#1e3a8a;font-weight:600;">Total Amount Collected</div>
+        <div style="font-size:22px;font-weight:900;color:#1e3a8a;margin-top:2px;">GHC ${totalAmount.toLocaleString('en-GH', { minimumFractionDigits: 2 })}</div>
       </td>
     </tr>
   </table>

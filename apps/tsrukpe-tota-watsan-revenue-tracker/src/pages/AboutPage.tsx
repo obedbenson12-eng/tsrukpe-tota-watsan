@@ -1,4 +1,4 @@
-import { Droplets, Users, Target, Phone, MapPin, CheckCircle } from 'lucide-react';
+import { Droplets, Users, Target, Phone, MapPin, CheckCircle, Mail } from 'lucide-react';
 
 export default function AboutPage() {
   return (
@@ -106,15 +106,17 @@ export default function AboutPage() {
           <div className="space-y-4">
             <div className="flex items-center gap-3">
               <MapPin size={20} className="text-blue-300 flex-shrink-0" />
-              <span>Tsrukpe-Tota Community, Ghana</span>
+              <span>Tsrukpe Tota, North-Dayi District, Volta Region, Ghana</span>
             </div>
             <div className="flex items-center gap-3">
               <Phone size={20} className="text-blue-300 flex-shrink-0" />
               <span>Contact the WATSAN Committee at the community center</span>
             </div>
             <div className="flex items-center gap-3">
-              <Droplets size={20} className="text-blue-300 flex-shrink-0" />
-              <span>Operating under the Community Water and Sanitation Agency (CWSA)</span>
+              <Mail size={20} className="text-blue-300 flex-shrink-0" />
+              <a href="mailto:watsancommitteetsrukpetota@gmail.com" className="text-blue-200 hover:text-white underline break-all transition-colors">
+                watsancommitteetsrukpetota@gmail.com
+              </a>
             </div>
           </div>
         </section>

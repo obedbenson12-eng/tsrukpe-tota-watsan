@@ -7,5 +7,16 @@
       "base": "TsrukpeTotaWatsan"
     }
   },
+  "envVars": {
+    "ZITE_HUBTEL_CLIENT_ID": {
+      "description": "Hubtel SMS API Client ID for sending SMS receipts to customers"
+    },
+    "ZITE_HUBTEL_CLIENT_SECRET": {
+      "description": "Hubtel SMS API Client Secret for sending SMS receipts to customers"
+    },
+    "ZITE_HUBTEL_SENDER_ID": {
+      "description": "Hubtel SMS Sender ID - the name shown to customers when they receive the SMS (e.g. WATSAN)"
+    }
+  },
   "id": "6zxgdaf1kb"
 }

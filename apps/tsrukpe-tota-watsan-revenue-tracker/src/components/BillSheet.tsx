@@ -19,7 +19,9 @@ export interface BillSheetData {
   amountDue: number;
   recordedBy?: string;
   notes?: string;
-  generatedAt: string;
+  generatedAt?: string;
+  oldDebtTotal?: number;
+  isOldDebt?: boolean;
 }
 
 interface Props {
@@ -32,7 +34,8 @@ function formatMonth(d?: string) {
   if (!d) return '—';
   const date = new Date(d.includes('T') ? d : d + 'T00:00:00');
   if (isNaN(date.getTime())) return d;
-  const day = 25;
+  // Bills recorded in month X are for the previous month's consumption
+  date.setMonth(date.getMonth() - 1);
   const month = date.toLocaleDateString('en-GH', { month: 'long' });
   const year = date.getFullYear();
   return `25th ${month}, ${year}`;
@@ -67,11 +70,13 @@ function buildPrintHtml(data: BillSheetData, logoSrc: string): string {
     ? `<div style="background:#fafafa;border:1px solid #e5e7eb;border-radius:6px;padding:9px 13px;font-size:11px;color:#555;margin-bottom:18px;"><strong>Notes:</strong> ${data.notes}</div>`
     : '';
 
+  const isOldDebt = data.isOldDebt ?? false;
+
   return `<!DOCTYPE html>
 <html>
 <head>
   <meta charset="utf-8"/>
-  <title>Water Bill - ${data.customerName}</title>
+  <title>${isOldDebt ? 'Old Debt' : 'Water Bill'} - ${data.customerName}</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: Arial, Helvetica, sans-serif; background: #fff; color: #111; padding: 30px 36px; }
@@ -101,11 +106,10 @@ function buildPrintHtml(data: BillSheetData, logoSrc: string): string {
   <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:16px;">
     <tr>
       <td>
-        <div style="font-size:18px;font-weight:900;color:#1e3a8a;text-transform:uppercase;letter-spacing:1px;">Water Bill</div>
+        <div style="font-size:18px;font-weight:900;color:#1e3a8a;text-transform:uppercase;letter-spacing:1px;">${isOldDebt ? 'Old Debt Record' : 'Water Bill'}</div>
       </td>
       <td align="right" style="font-size:10px;color:#888;line-height:1.7;">
         <div>Ref: ${data.readingId ?? 'N/A'}</div>
-        <div>Generated: ${data.generatedAt}</div>
       </td>
     </tr>
   </table>
@@ -113,24 +117,38 @@ function buildPrintHtml(data: BillSheetData, logoSrc: string): string {
   <!-- INFO BOXES -->
   <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:18px;">
     <tr>
-      <td width="49%" valign="top" style="background:#f4f6fb;border-radius:6px;padding:12px 14px;">
+      <td width="${isOldDebt ? '100' : '49'}%" valign="top" style="background:#f4f6fb;border-radius:6px;padding:12px 14px;">
         <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#1e3a8a;margin-bottom:8px;">Customer Details</div>
         <table width="100%" cellpadding="0" cellspacing="0">
           <tr><td style="color:#666;padding:2px 0;font-size:11.5px;">Name</td><td style="font-weight:600;text-align:right;padding:2px 0;font-size:11.5px;">${data.customerName}</td></tr>
           ${meterRow}${locationRow}
         </table>
       </td>
-      <td width="2%"></td>
+      ${isOldDebt ? '' : `<td width="2%"></td>
       <td width="49%" valign="top" style="background:#f4f6fb;border-radius:6px;padding:12px 14px;">
         <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#1e3a8a;margin-bottom:8px;">Bill Details</div>
         <table width="100%" cellpadding="0" cellspacing="0">
           <tr><td style="color:#666;padding:2px 0;font-size:11.5px;">Billing Date</td><td style="font-weight:600;text-align:right;padding:2px 0;font-size:11.5px;">${formatMonth(data.readingMonth)}</td></tr>
           ${recordedRow}
         </table>
-      </td>
+      </td>`}
     </tr>
   </table>
 
+  ${isOldDebt ? `
+  <!-- OLD DEBT TOTAL BOX -->
+  <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-bottom:18px;">
+    <tr>
+      <td class="total-td" style="background:#b91c1c;padding:14px 18px;vertical-align:middle;border-radius:6px 0 0 6px;">
+        <div style="color:#fff;font-size:13px;">Old Debt Amount</div>
+        <div style="color:#fecaca;font-size:9px;margin-top:3px;">From previous manual records</div>
+      </td>
+      <td class="total-td" style="background:#b91c1c;padding:14px 18px;text-align:right;vertical-align:middle;white-space:nowrap;border-radius:0 6px 6px 0;">
+        <span style="color:#fff;font-size:26px;font-weight:900;">GHC ${data.amountDue.toFixed(2)}</span>
+      </td>
+    </tr>
+  </table>
+  ` : `
   <!-- READINGS TABLE -->
   <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-bottom:14px;">
     <thead>
@@ -165,6 +183,42 @@ function buildPrintHtml(data: BillSheetData, logoSrc: string): string {
       </td>
     </tr>
   </table>
+  `}
+
+  ${data.oldDebtTotal && data.oldDebtTotal > 0 ? `
+  <!-- OLD DEBT -->
+  <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-bottom:18px;border:1.5px solid #b91c1c;border-radius:6px;overflow:hidden;">
+    <tr>
+      <td style="-webkit-print-color-adjust:exact;print-color-adjust:exact;background:#fef2f2;padding:12px 16px;">
+        <div style="font-size:10px;font-weight:900;color:#b91c1c;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">Outstanding Old Debt</div>
+        <table width="100%" cellpadding="0" cellspacing="0">
+          <tr>
+            <td style="font-size:11.5px;color:#333;padding:3px 0;">Previous unpaid balance from manual records</td>
+            <td style="font-size:16px;font-weight:900;color:#b91c1c;text-align:right;padding:3px 0;">GHC ${data.oldDebtTotal.toFixed(2)}</td>
+          </tr>
+          <tr>
+            <td colspan="2" style="border-top:1px solid #fecaca;padding-top:6px;margin-top:6px;">
+              <table width="100%" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td style="font-size:11px;color:#666;padding:2px 0;">Current Bill</td>
+                  <td style="font-size:11px;font-weight:600;color:#333;text-align:right;padding:2px 0;">GHC ${data.amountDue.toFixed(2)}</td>
+                </tr>
+                <tr>
+                  <td style="font-size:11px;color:#666;padding:2px 0;">Old Debt</td>
+                  <td style="font-size:11px;font-weight:600;color:#b91c1c;text-align:right;padding:2px 0;">GHC ${data.oldDebtTotal.toFixed(2)}</td>
+                </tr>
+                <tr>
+                  <td style="font-size:12px;font-weight:700;color:#111;padding:4px 0;border-top:1px solid #fecaca;">Grand Total</td>
+                  <td style="font-size:14px;font-weight:900;color:#b91c1c;text-align:right;padding:4px 0;border-top:1px solid #fecaca;">GHC ${(data.amountDue + data.oldDebtTotal).toFixed(2)}</td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+  ` : ''}
 
   ${notesHtml}
 
@@ -260,11 +314,10 @@ export default function BillSheet({ open, onClose, data }: Props) {
           <table width="100%" cellPadding={0} cellSpacing={0} style={{ marginBottom: 16 }}>
             <tbody><tr>
               <td>
-                <div style={{ fontSize: 18, fontWeight: 900, color: '#1e3a8a', textTransform: 'uppercase', letterSpacing: 1 }}>Water Bill</div>
+                <div style={{ fontSize: 18, fontWeight: 900, color: '#1e3a8a', textTransform: 'uppercase', letterSpacing: 1 }}>{data.isOldDebt ? 'Old Debt Record' : 'Water Bill'}</div>
               </td>
               <td style={{ textAlign: 'right', fontSize: 10, color: '#888', lineHeight: 1.7 }}>
                 <div>Ref: {data.readingId ?? 'N/A'}</div>
-                <div>Generated: {data.generatedAt}</div>
               </td>
             </tr></tbody>
           </table>
@@ -272,7 +325,7 @@ export default function BillSheet({ open, onClose, data }: Props) {
           {/* Info boxes */}
           <table width="100%" cellPadding={0} cellSpacing={0} style={{ marginBottom: 18 }}>
             <tbody><tr>
-              <td style={{ width: '49%', verticalAlign: 'top', background: '#f4f6fb', borderRadius: 6, padding: '12px 14px' }}>
+              <td style={{ width: data.isOldDebt ? '100%' : '49%', verticalAlign: 'top', background: '#f4f6fb', borderRadius: 6, padding: '12px 14px' }}>
                 <div style={{ fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#1e3a8a', marginBottom: 8 }}>Customer Details</div>
                 <table width="100%" cellPadding={0} cellSpacing={0}><tbody>
                   <tr><td style={{ color: '#666', padding: '2px 0', fontSize: 11.5 }}>Name</td><td style={{ fontWeight: 600, textAlign: 'right', padding: '2px 0', fontSize: 11.5 }}>{data.customerName}</td></tr>
@@ -280,53 +333,109 @@ export default function BillSheet({ open, onClose, data }: Props) {
                   {data.location && <tr><td style={{ color: '#666', padding: '2px 0', fontSize: 11.5 }}>Location</td><td style={{ fontWeight: 600, textAlign: 'right', padding: '2px 0', fontSize: 11.5 }}>{data.location}</td></tr>}
                 </tbody></table>
               </td>
-              <td style={{ width: '2%' }} />
-              <td style={{ width: '49%', verticalAlign: 'top', background: '#f4f6fb', borderRadius: 6, padding: '12px 14px' }}>
-                <div style={{ fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#1e3a8a', marginBottom: 8 }}>Bill Details</div>
-                <table width="100%" cellPadding={0} cellSpacing={0}><tbody>
-                  <tr><td style={{ color: '#666', padding: '2px 0', fontSize: 11.5 }}>Billing Date</td><td style={{ fontWeight: 600, textAlign: 'right', padding: '2px 0', fontSize: 11.5 }}>{formatMonth(data.readingMonth)}</td></tr>
-                  {data.recordedBy && <tr><td style={{ color: '#666', padding: '2px 0', fontSize: 11.5 }}>Recorded By</td><td style={{ fontWeight: 600, textAlign: 'right', padding: '2px 0', fontSize: 11.5 }}>{data.recordedBy}</td></tr>}
-                </tbody></table>
-              </td>
+              {!data.isOldDebt && (
+                <>
+                  <td style={{ width: '2%' }} />
+                  <td style={{ width: '49%', verticalAlign: 'top', background: '#f4f6fb', borderRadius: 6, padding: '12px 14px' }}>
+                    <div style={{ fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#1e3a8a', marginBottom: 8 }}>Bill Details</div>
+                    <table width="100%" cellPadding={0} cellSpacing={0}><tbody>
+                      <tr><td style={{ color: '#666', padding: '2px 0', fontSize: 11.5 }}>Billing Date</td><td style={{ fontWeight: 600, textAlign: 'right', padding: '2px 0', fontSize: 11.5 }}>{formatMonth(data.readingMonth)}</td></tr>
+                      {data.recordedBy && <tr><td style={{ color: '#666', padding: '2px 0', fontSize: 11.5 }}>Recorded By</td><td style={{ fontWeight: 600, textAlign: 'right', padding: '2px 0', fontSize: 11.5 }}>{data.recordedBy}</td></tr>}
+                    </tbody></table>
+                  </td>
+                </>
+              )}
             </tr></tbody>
           </table>
 
-          {/* Readings table */}
-          <table width="100%" cellPadding={0} cellSpacing={0} style={{ borderCollapse: 'collapse', marginBottom: 14 }}>
-            <thead>
-              <tr>
-                {['Previous Reading', 'Current Reading', 'Units Consumed', 'Rate / Unit', 'Meter Fee'].map(h => (
-                  <th key={h} style={{ background: '#1e3a8a', color: '#fff', padding: '8px 10px', textAlign: 'center', fontSize: 10, fontWeight: 600, letterSpacing: '0.03em' }}>{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td style={{ padding: 10, textAlign: 'center', fontSize: 12, borderBottom: '1px solid #e8eaf0' }}>{String(Math.round(data.previousReading)).padStart(4, '0')}</td>
-                <td style={{ padding: 10, textAlign: 'center', fontSize: 12, borderBottom: '1px solid #e8eaf0' }}>{String(Math.round(data.currentReading)).padStart(4, '0')}</td>
-                <td style={{ padding: 10, textAlign: 'center', fontSize: 12, fontWeight: 700, color: '#1e3a8a', borderBottom: '1px solid #e8eaf0' }}>{Math.round(data.unitsConsumed)}</td>
-                <td style={{ padding: 10, textAlign: 'center', fontSize: 12, borderBottom: '1px solid #e8eaf0' }}>GHC {RATE}.00</td>
-                <td style={{ padding: 10, textAlign: 'center', fontSize: 12, borderBottom: '1px solid #e8eaf0' }}>GHC {METER_FEE}.00</td>
-              </tr>
-            </tbody>
-          </table>
+          {data.isOldDebt ? (
+            /* Old Debt total box */
+            <table width="100%" cellPadding={0} cellSpacing={0} style={{ borderCollapse: 'collapse', marginBottom: 18 }}>
+              <tbody><tr>
+                <td style={{ background: '#b91c1c', padding: '14px 18px', verticalAlign: 'middle', borderRadius: '6px 0 0 6px' }}>
+                  <div style={{ color: '#fff', fontSize: 13 }}>Old Debt Amount</div>
+                  <div style={{ color: '#fecaca', fontSize: 9, marginTop: 3 }}>From previous manual records</div>
+                </td>
+                <td style={{ background: '#b91c1c', padding: '14px 18px', textAlign: 'right', verticalAlign: 'middle', whiteSpace: 'nowrap', borderRadius: '0 6px 6px 0' }}>
+                  <span style={{ color: '#fff', fontSize: 26, fontWeight: 900 }}>GHC {data.amountDue.toFixed(2)}</span>
+                </td>
+              </tr></tbody>
+            </table>
+          ) : (
+            <>
+              {/* Readings table */}
+              <table width="100%" cellPadding={0} cellSpacing={0} style={{ borderCollapse: 'collapse', marginBottom: 14 }}>
+                <thead>
+                  <tr>
+                    {['Previous Reading', 'Current Reading', 'Units Consumed', 'Rate / Unit', 'Meter Fee'].map(h => (
+                      <th key={h} style={{ background: '#1e3a8a', color: '#fff', padding: '8px 10px', textAlign: 'center', fontSize: 10, fontWeight: 600, letterSpacing: '0.03em' }}>{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td style={{ padding: 10, textAlign: 'center', fontSize: 12, borderBottom: '1px solid #e8eaf0' }}>{String(Math.round(data.previousReading)).padStart(4, '0')}</td>
+                    <td style={{ padding: 10, textAlign: 'center', fontSize: 12, borderBottom: '1px solid #e8eaf0' }}>{String(Math.round(data.currentReading)).padStart(4, '0')}</td>
+                    <td style={{ padding: 10, textAlign: 'center', fontSize: 12, fontWeight: 700, color: '#1e3a8a', borderBottom: '1px solid #e8eaf0' }}>{Math.round(data.unitsConsumed)}</td>
+                    <td style={{ padding: 10, textAlign: 'center', fontSize: 12, borderBottom: '1px solid #e8eaf0' }}>GHC {RATE}.00</td>
+                    <td style={{ padding: 10, textAlign: 'center', fontSize: 12, borderBottom: '1px solid #e8eaf0' }}>GHC {METER_FEE}.00</td>
+                  </tr>
+                </tbody>
+              </table>
 
-          {/* Total box */}
-          <table width="100%" cellPadding={0} cellSpacing={0} style={{ borderCollapse: 'collapse', marginBottom: 18 }}>
-            <tbody><tr>
-              <td style={{ background: '#1e3a8a', padding: '14px 18px', verticalAlign: 'middle', borderRadius: '6px 0 0 6px' }}>
-                <div style={{ color: '#fff', fontSize: 13 }}>Total Amount Due</div>
-                <div style={{ color: '#cdd5f0', fontSize: 9, marginTop: 3 }}>({Math.round(data.unitsConsumed)} units × GHC {RATE}) + GHC {METER_FEE} meter fee</div>
-              </td>
-              <td style={{ background: '#1e3a8a', padding: '14px 18px', textAlign: 'right', verticalAlign: 'middle', whiteSpace: 'nowrap', borderRadius: '0 6px 6px 0' }}>
-                <span style={{ color: '#fff', fontSize: 26, fontWeight: 900 }}>GHC {data.amountDue.toFixed(2)}</span>
-              </td>
-            </tr></tbody>
-          </table>
+              {/* Total box */}
+              <table width="100%" cellPadding={0} cellSpacing={0} style={{ borderCollapse: 'collapse', marginBottom: 18 }}>
+                <tbody><tr>
+                  <td style={{ background: '#1e3a8a', padding: '14px 18px', verticalAlign: 'middle', borderRadius: '6px 0 0 6px' }}>
+                    <div style={{ color: '#fff', fontSize: 13 }}>Total Amount Due</div>
+                    <div style={{ color: '#cdd5f0', fontSize: 9, marginTop: 3 }}>({Math.round(data.unitsConsumed)} units × GHC {RATE}) + GHC {METER_FEE} meter fee</div>
+                  </td>
+                  <td style={{ background: '#1e3a8a', padding: '14px 18px', textAlign: 'right', verticalAlign: 'middle', whiteSpace: 'nowrap', borderRadius: '0 6px 6px 0' }}>
+                    <span style={{ color: '#fff', fontSize: 26, fontWeight: 900 }}>GHC {data.amountDue.toFixed(2)}</span>
+                  </td>
+                </tr></tbody>
+              </table>
+            </>
+          )}
 
           {data.notes && (
             <div style={{ background: '#fafafa', border: '1px solid #e5e7eb', borderRadius: 6, padding: '9px 13px', fontSize: 11, color: '#555', marginBottom: 18 }}>
               <strong>Notes:</strong> {data.notes}
+            </div>
+          )}
+
+          {/* Old Debt Section */}
+          {(data.oldDebtTotal ?? 0) > 0 && (
+            <div style={{ border: '1.5px solid #b91c1c', borderRadius: 6, overflow: 'hidden', marginBottom: 18 }}>
+              <div style={{ background: '#fef2f2', padding: '12px 16px' }}>
+                <div style={{ fontSize: 10, fontWeight: 900, color: '#b91c1c', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 6 }}>
+                  Outstanding Old Debt
+                </div>
+                <table width="100%" cellPadding={0} cellSpacing={0}><tbody>
+                  <tr>
+                    <td style={{ fontSize: 11.5, color: '#333', padding: '3px 0' }}>Previous unpaid balance from manual records</td>
+                    <td style={{ fontSize: 16, fontWeight: 900, color: '#b91c1c', textAlign: 'right', padding: '3px 0' }}>GHC {data.oldDebtTotal!.toFixed(2)}</td>
+                  </tr>
+                  <tr>
+                    <td colSpan={2} style={{ borderTop: '1px solid #fecaca', paddingTop: 6, marginTop: 6 }}>
+                      <table width="100%" cellPadding={0} cellSpacing={0}><tbody>
+                        <tr>
+                          <td style={{ fontSize: 11, color: '#666', padding: '2px 0' }}>Current Bill</td>
+                          <td style={{ fontSize: 11, fontWeight: 600, color: '#333', textAlign: 'right', padding: '2px 0' }}>GHC {data.amountDue.toFixed(2)}</td>
+                        </tr>
+                        <tr>
+                          <td style={{ fontSize: 11, color: '#666', padding: '2px 0' }}>Old Debt</td>
+                          <td style={{ fontSize: 11, fontWeight: 600, color: '#b91c1c', textAlign: 'right', padding: '2px 0' }}>GHC {data.oldDebtTotal!.toFixed(2)}</td>
+                        </tr>
+                        <tr>
+                          <td style={{ fontSize: 12, fontWeight: 700, color: '#111', padding: '4px 0', borderTop: '1px solid #fecaca' }}>Grand Total</td>
+                          <td style={{ fontSize: 14, fontWeight: 900, color: '#b91c1c', textAlign: 'right', padding: '4px 0', borderTop: '1px solid #fecaca' }}>GHC {(data.amountDue + data.oldDebtTotal!).toFixed(2)}</td>
+                        </tr>
+                      </tbody></table>
+                    </td>
+                  </tr>
+                </tbody></table>
+              </div>
             </div>
           )}
 

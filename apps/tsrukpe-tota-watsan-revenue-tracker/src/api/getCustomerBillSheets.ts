@@ -25,7 +25,9 @@ export default createEndpoint({
       billStatus: z.string().optional(),
       recordedBy: z.string().optional(),
       notes: z.string().optional(),
+      isOldDebt: z.boolean().optional(),
     })),
+    oldDebtTotal: z.number(),
   }),
   execute: async ({ input }) => {
     const [custResult, readingsResult] = await Promise.all([
@@ -37,7 +39,7 @@ export default createEndpoint({
     ]);
 
     if (!custResult && readingsResult.records.length === 0) {
-      return { found: false, bills: [] };
+      return { found: false, bills: [], oldDebtTotal: 0 };
     }
 
     // Sort newest first
@@ -47,22 +49,32 @@ export default createEndpoint({
         if (!b.readingMonth) return -1;
         return b.readingMonth.localeCompare(a.readingMonth);
       })
-      .map((r) => ({
-        id: r.id,
-        readingId: typeof r.readingId === 'string' ? r.readingId : String(r.readingId ?? ''),
-        readingMonth: r.readingMonth,
-        previousReading: r.previousReading,
-        currentReading: r.currentReading,
-        unitsConsumed: r.unitsConsumed,
-        amountDue: r.amountDue,
-        amountPaid: r.amountPaid,
-        billStatus: r.billStatus,
-        recordedBy: r.recordedBy,
-        notes: r.notes,
-      }));
+      .map((r) => {
+        const isOldDebt = (r.notes ?? '').includes('Old debt from manual records');
+        return {
+          id: r.id,
+          readingId: typeof r.readingId === 'string' ? r.readingId : String(r.readingId ?? ''),
+          readingMonth: r.readingMonth,
+          previousReading: r.previousReading,
+          currentReading: r.currentReading,
+          unitsConsumed: r.unitsConsumed,
+          amountDue: r.amountDue,
+          amountPaid: r.amountPaid,
+          billStatus: r.billStatus,
+          recordedBy: r.recordedBy,
+          notes: r.notes,
+          isOldDebt,
+        };
+      });
+
+    // Calculate outstanding old debt
+    const oldDebtTotal = bills
+      .filter(b => b.isOldDebt && b.billStatus !== 'Paid')
+      .reduce((s, b) => s + Math.max(0, (b.amountDue ?? 0) - (b.amountPaid ?? 0)), 0);
 
     return {
       found: true,
+      oldDebtTotal,
       customer: custResult
         ? {
             fullName: custResult.fullName,

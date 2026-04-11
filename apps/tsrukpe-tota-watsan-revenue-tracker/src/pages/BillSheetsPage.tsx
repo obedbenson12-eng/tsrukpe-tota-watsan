@@ -15,7 +15,9 @@ function formatMonth(d?: string) {
   if (!d) return '—';
   const date = new Date(d.includes('T') ? d : d + 'T00:00:00');
   if (isNaN(date.getTime())) return d;
-  return date.toLocaleDateString('en-GH', { month: 'long', year: 'numeric' });
+  // Bills recorded in month X are for the previous month's consumption
+  date.setMonth(date.getMonth() - 1);
+  return `25th ${date.toLocaleDateString('en-GH', { month: 'long' })}, ${date.getFullYear()}`;
 }
 
 function statusColor(s?: string) {
@@ -36,6 +38,7 @@ export default function BillSheetsPage() {
 
   const [billSheet, setBillSheet] = useState<BillSheetData | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [oldDebtTotal, setOldDebtTotal] = useState(0);
 
   useEffect(() => {
     getCustomers({}).then(r => {
@@ -51,11 +54,13 @@ export default function BillSheetsPage() {
     getCustomerBillSheets({ customerName: name }).then(r => {
       setBills(r.bills);
       setCustomerInfo(r.customer);
+      setOldDebtTotal(r.oldDebtTotal);
       setLoadingBills(false);
     });
   }, []);
 
   const openBillSheet = (bill: Bill) => {
+    const isOldDebt = (bill.notes ?? '').includes('Old debt from manual records');
     setBillSheet({
       readingId: bill.readingId,
       customerName: selectedCustomer ?? '',
@@ -68,16 +73,23 @@ export default function BillSheetsPage() {
       amountDue: bill.amountDue ?? 0,
       recordedBy: bill.recordedBy,
       notes: bill.notes,
-      generatedAt: new Date().toLocaleDateString('en-GH', { day: 'numeric', month: 'long', year: 'numeric' }),
+      isOldDebt,
+      oldDebtTotal: isOldDebt ? 0 : oldDebtTotal,
     });
     setSheetOpen(true);
   };
 
-  const filtered = customers.filter(c =>
-    (c.fullName ?? '').toLowerCase().includes(search.toLowerCase()) ||
-    (c.meterNumber ?? '').toLowerCase().includes(search.toLowerCase()) ||
-    (c.location ?? '').toLowerCase().includes(search.toLowerCase())
-  );
+  const searchLower = search.toLowerCase().trim();
+  const filtered = customers.filter(c => {
+    if (!searchLower) return true;
+    const name = (c.fullName ?? '').toLowerCase();
+    const meter = (c.meterNumber ?? '').toLowerCase();
+    const loc = (c.location ?? '').toLowerCase();
+    // Match if name contains the search, or search words all appear in name
+    const searchWords = searchLower.split(/\s+/);
+    const nameMatch = name.includes(searchLower) || searchWords.every(w => name.includes(w));
+    return nameMatch || meter.includes(searchLower) || loc.includes(searchLower);
+  });
 
   return (
     <div className="container mx-auto px-4 py-6 max-w-5xl">
@@ -189,31 +201,39 @@ export default function BillSheetsPage() {
                     {bills.map(bill => {
                       const isMeterFee = (bill.notes ?? '').toLowerCase().includes('meter fee') ||
                         ((bill.previousReading ?? 0) === 0 && (bill.currentReading ?? 0) === 0 && (bill.unitsConsumed ?? 0) === 0 && (bill.amountDue ?? 0) <= 2);
+                      const isOldDebt = (bill as any).isOldDebt || (bill.notes ?? '').includes('Old debt from manual records');
 
                       return (
                         <div
                           key={bill.id}
                           className="p-4 flex items-center gap-4 hover:bg-muted/40 transition-colors"
                         >
-                          <div className="h-10 w-10 rounded-lg bg-primary/8 flex items-center justify-center shrink-0">
-                            <FileText size={17} className="text-primary" />
+                          <div className={`h-10 w-10 rounded-lg flex items-center justify-center shrink-0 ${isOldDebt ? 'bg-amber-100' : 'bg-primary/8'}`}>
+                            <FileText size={17} className={isOldDebt ? 'text-amber-700' : 'text-primary'} />
                           </div>
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2">
                               <p className="text-sm font-medium text-foreground">
-                                {formatMonth(bill.readingMonth)}
+                                {isOldDebt ? 'Old Debt' : formatMonth(bill.readingMonth)}
                               </p>
                               <Badge variant="outline" className={`text-[10px] px-1.5 py-0 ${statusColor(bill.billStatus)}`}>
                                 {bill.billStatus ?? 'Unpaid'}
                               </Badge>
-                              {isMeterFee && (
+                              {isMeterFee && !isOldDebt && (
                                 <Badge variant="outline" className="text-[10px] px-1.5 py-0 bg-blue-50 text-blue-600 border-blue-200">
                                   Meter Fee
                                 </Badge>
                               )}
+                              {isOldDebt && (
+                                <Badge variant="outline" className="text-[10px] px-1.5 py-0 bg-amber-50 text-amber-700 border-amber-200">
+                                  Manual Record
+                                </Badge>
+                              )}
                             </div>
                             <p className="text-xs text-muted-foreground mt-0.5">
-                              {isMeterFee
+                              {isOldDebt
+                                ? `GHC ${(bill.amountDue ?? 0).toFixed(2)} from previous records`
+                                : isMeterFee
                                 ? 'GHC 2.00 meter fee'
                                 : `${bill.unitsConsumed ?? 0} units · GHC ${(bill.amountDue ?? 0).toFixed(2)}`}
                             </p>
@@ -223,7 +243,7 @@ export default function BillSheetsPage() {
                             variant="outline"
                             onClick={() => openBillSheet(bill)}
                             className="shrink-0 flex items-center gap-1.5 text-xs"
-                            disabled={isMeterFee}
+                            disabled={isMeterFee && !isOldDebt}
                           >
                             <Printer size={13} />
                             View Bill

@@ -5,7 +5,8 @@ import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { UserPlus, Search, Pencil, Trash2, MapPin, Phone, Zap } from 'lucide-react';
+import { UserPlus, Search, Pencil, Trash2, MapPin, Phone, Zap, FileText } from 'lucide-react';
+import { printRegistrationForm } from '@/utils/registrationFormPrint';
 import { toast } from 'sonner';
 import CustomerForm from '@/components/CustomerForm';
 
@@ -47,11 +48,15 @@ export default function CustomersPage() {
   const openEdit = (c: Customer) => { setEditTarget(c); setFormOpen(true); };
 
   const handleSaved = (saved: Customer) => {
+    const isNew = !customers.find((c) => c.id === saved.id);
     setCustomers((prev) => {
       const exists = prev.find((c) => c.id === saved.id);
       return exists ? prev.map((c) => c.id === saved.id ? saved : c) : [saved, ...prev];
     });
     setFormOpen(false);
+    if (isNew) {
+      setTimeout(() => printRegistrationForm(saved), 400);
+    }
   };
 
   const handleDelete = async () => {
@@ -173,6 +178,9 @@ export default function CustomersPage() {
 
                   {/* Actions */}
                   <div className="flex gap-1 flex-shrink-0">
+                    <button onClick={() => printRegistrationForm(c)} className="p-2 rounded-lg hover:bg-primary/10 text-muted-foreground hover:text-primary transition-colors" title="Registration Form">
+                      <FileText size={15} />
+                    </button>
                     <button onClick={() => openEdit(c)} className="p-2 rounded-lg hover:bg-primary/10 text-muted-foreground hover:text-primary transition-colors" title="Edit">
                       <Pencil size={15} />
                     </button>

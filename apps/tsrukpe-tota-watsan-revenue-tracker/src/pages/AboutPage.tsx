@@ -1,62 +1,143 @@
 import { Droplets, Users, Target, Phone, MapPin, CheckCircle, Mail } from 'lucide-react';
 
+const committeeMembers = [
+  {
+    role: 'Chairman',
+    roleDesc: 'Committee Chairman',
+    names: ['AMEWOTSE EDWIN'],
+  },
+  {
+    role: 'Secretary',
+    roleDesc: 'Committee Secretary',
+    names: ['SETORDZI GODSWAY'],
+  },
+  {
+    role: 'Treasurer',
+    roleDesc: 'Treasurer',
+    names: ['AGBELE FAUSTINE'],
+  },
+  {
+    role: 'Operations Officers',
+    roleDesc: 'Operations Officer',
+    names: ['AGBELE ERIC', 'BETE LAWRENCE'],
+  },
+  {
+    role: 'Meter Readers',
+    roleDesc: 'Meter Reader',
+    names: ['ANKU LAUD ERNEST', 'ATUBRA BARNABAS'],
+  },
+  {
+    role: 'Revenue Collectors',
+    roleDesc: 'Revenue Collector',
+    names: ['AMETONU RHEA', 'KPOH MARY'],
+  },
+];
+
+function Avatar({ name }: { name: string }) {
+  const initials = name
+    .split(' ')
+    .slice(0, 2)
+    .map((n) => n[0])
+    .join('');
+  return (
+    <div className="w-20 h-20 rounded-full bg-primary flex items-center justify-center mx-auto mb-3 shadow">
+      <span className="text-primary-foreground font-bold text-xl">{initials}</span>
+    </div>
+  );
+}
+
+function MemberCard({ name, roleDesc }: { name: string; roleDesc: string }) {
+  return (
+    <div className="bg-card rounded-2xl shadow border border-border p-5 flex flex-col items-center text-center min-w-[140px]">
+      <Avatar name={name} />
+      <p className="font-bold text-foreground text-sm leading-tight">{name}</p>
+      <p className="text-muted-foreground text-xs mt-1">{roleDesc}</p>
+    </div>
+  );
+}
+
 export default function AboutPage() {
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-muted">
       {/* Hero */}
-      <section className="bg-gradient-to-br from-[#003580] to-blue-700 text-white py-14 px-4">
+      <section className="bg-primary text-primary-foreground py-14 px-4">
         <div className="container mx-auto max-w-3xl text-center">
           <img
             src="https://images.fillout.com/orgid-650474/flowpublicid-6zxgdaf1kb/widgetid-default/4BU4NcVeHKG5hK2qTSGuf6/pasted-image-1776900516807.png"
             alt="Tsrukpe-Tota WATSAN Logo"
-            className="h-28 w-28 rounded-full object-contain border-4 border-white mx-auto mb-5 shadow-lg bg-white"
+            className="h-28 w-28 rounded-full object-contain border-4 border-primary-foreground mx-auto mb-5 shadow-lg bg-white"
           />
           <h2 className="text-3xl font-bold mb-3">About Tsrukpe-Tota WATSAN</h2>
-          <p className="text-blue-100 text-lg leading-relaxed">
+          <p className="text-primary-foreground/80 text-lg leading-relaxed">
             Serving the Tsrukpe-Tota community with safe, reliable water and sanitation services
           </p>
         </div>
       </section>
 
-      <div className="container mx-auto max-w-4xl px-4 py-12 space-y-10">
+      <div className="container mx-auto max-w-5xl px-4 py-12 space-y-10">
         {/* Who We Are */}
-        <section className="bg-white rounded-2xl shadow p-8">
+        <section className="bg-card rounded-2xl shadow border border-border p-8">
           <div className="flex items-center gap-3 mb-4">
-            <div className="bg-[#003580] p-2 rounded-lg">
-              <Users size={22} className="text-white" />
+            <div className="bg-primary p-2 rounded-lg">
+              <Users size={22} className="text-primary-foreground" />
             </div>
-            <h3 className="text-xl font-bold text-[#003580]">Who We Are</h3>
+            <h3 className="text-xl font-bold text-primary">Who We Are</h3>
           </div>
-          <p className="text-gray-700 leading-relaxed">
+          <p className="text-foreground leading-relaxed">
             The <strong>Tsrukpe-Tota Water and Sanitation (WATSAN)</strong> is a community-based organization established to manage and deliver clean water supply and proper sanitation services to the residents of the Tsrukpe-Tota community.
           </p>
         </section>
 
+        {/* Committee Members */}
+        <section className="bg-card rounded-2xl shadow border border-border p-8">
+          <div className="flex items-center gap-3 mb-8">
+            <div className="bg-primary p-2 rounded-lg">
+              <Users size={22} className="text-primary-foreground" />
+            </div>
+            <h3 className="text-xl font-bold text-primary">Committee Members</h3>
+          </div>
+
+          <div className="space-y-10">
+            {committeeMembers.map((group) => (
+              <div key={group.role}>
+                <h4 className="text-base font-bold text-foreground mb-4 border-b border-border pb-2">
+                  {group.role}
+                </h4>
+                <div className="flex flex-wrap gap-4 justify-start">
+                  {group.names.map((name) => (
+                    <MemberCard key={name} name={name} roleDesc={group.roleDesc} />
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
         {/* Mission & Vision */}
         <div className="grid md:grid-cols-2 gap-6">
-          <div className="bg-white rounded-2xl shadow p-7 border-t-4 border-[#003580]">
+          <div className="bg-card rounded-2xl shadow border border-border p-7 border-t-4 border-t-primary">
             <div className="flex items-center gap-3 mb-3">
-              <Target size={22} className="text-[#003580]" />
-              <h3 className="text-lg font-bold text-[#003580]">Our Mission</h3>
+              <Target size={22} className="text-primary" />
+              <h3 className="text-lg font-bold text-primary">Our Mission</h3>
             </div>
-            <p className="text-gray-700 leading-relaxed text-sm">
+            <p className="text-muted-foreground leading-relaxed text-sm">
               To provide affordable, reliable, and sustainable water and sanitation services to every member of the Tsrukpe-Tota community, ensuring improved health and quality of life for all residents.
             </p>
           </div>
-          <div className="bg-white rounded-2xl shadow p-7 border-t-4 border-blue-400">
+          <div className="bg-card rounded-2xl shadow border border-border p-7 border-t-4 border-t-primary/50">
             <div className="flex items-center gap-3 mb-3">
-              <Droplets size={22} className="text-blue-500" />
-              <h3 className="text-lg font-bold text-[#003580]">Our Vision</h3>
+              <Droplets size={22} className="text-primary" />
+              <h3 className="text-lg font-bold text-primary">Our Vision</h3>
             </div>
-            <p className="text-gray-700 leading-relaxed text-sm">
+            <p className="text-muted-foreground leading-relaxed text-sm">
               A Tsrukpe-Tota community where every resident has consistent access to clean, safe water and proper sanitation — free from waterborne diseases and with a clean, healthy environment.
             </p>
           </div>
         </div>
 
         {/* Services */}
-        <section className="bg-white rounded-2xl shadow p-8">
-          <h3 className="text-xl font-bold text-[#003580] mb-5">Our Services</h3>
+        <section className="bg-card rounded-2xl shadow border border-border p-8">
+          <h3 className="text-xl font-bold text-primary mb-5">Our Services</h3>
           <div className="grid sm:grid-cols-2 gap-3">
             {[
               'Monthly Water Bill Collection',
@@ -68,50 +149,29 @@ export default function AboutPage() {
               'Pipe Repair & Maintenance',
               'Revenue Transparency & Accountability',
             ].map((service) => (
-              <div key={service} className="flex items-center gap-3 p-3 bg-blue-50 rounded-lg">
-                <CheckCircle size={18} className="text-[#003580] flex-shrink-0" />
-                <span className="text-gray-700 text-sm">{service}</span>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* Payment Info */}
-        <section className="bg-white rounded-2xl shadow p-8">
-          <h3 className="text-xl font-bold text-[#003580] mb-5">Payment Information</h3>
-          <div className="space-y-3">
-            {[
-              { label: 'Monthly Water Bill', note: 'Due on the 1st of every month' },
-              { label: 'New Connection Fee', note: 'One-time fee for new households' },
-              { label: 'Reconnection Fee', note: 'For disconnected connections' },
-              { label: 'Sanitation Levy', note: 'Monthly contribution for sanitation services' },
-            ].map((item) => (
-              <div key={item.label} className="flex items-start gap-3 border-b border-gray-100 pb-3">
-                <div className="w-2 h-2 rounded-full bg-[#003580] mt-2 flex-shrink-0" />
-                <div>
-                  <p className="font-semibold text-gray-800">{item.label}</p>
-                  <p className="text-sm text-gray-500">{item.note}</p>
-                </div>
+              <div key={service} className="flex items-center gap-3 p-3 bg-primary/5 rounded-lg">
+                <CheckCircle size={18} className="text-primary flex-shrink-0" />
+                <span className="text-foreground text-sm">{service}</span>
               </div>
             ))}
           </div>
         </section>
 
         {/* Contact */}
-        <section className="bg-[#003580] rounded-2xl p-8 text-white">
+        <section className="bg-primary rounded-2xl p-8 text-primary-foreground">
           <h3 className="text-xl font-bold mb-5">Contact Us</h3>
           <div className="space-y-4">
             <div className="flex items-center gap-3">
-              <MapPin size={20} className="text-blue-300 flex-shrink-0" />
+              <MapPin size={20} className="text-primary-foreground/70 flex-shrink-0" />
               <span>Tsrukpe Tota, North-Dayi District, Volta Region, Ghana</span>
             </div>
             <div className="flex items-center gap-3">
-              <Phone size={20} className="text-blue-300 flex-shrink-0" />
+              <Phone size={20} className="text-primary-foreground/70 flex-shrink-0" />
               <span>Contact the WATSAN Committee at the community center</span>
             </div>
             <div className="flex items-center gap-3">
-              <Mail size={20} className="text-blue-300 flex-shrink-0" />
-              <a href="mailto:watsancommitteetsrukpetota@gmail.com" className="text-blue-200 hover:text-white underline break-all transition-colors">
+              <Mail size={20} className="text-primary-foreground/70 flex-shrink-0" />
+              <a href="mailto:watsancommitteetsrukpetota@gmail.com" className="text-primary-foreground/80 hover:text-primary-foreground underline break-all transition-colors">
                 watsancommitteetsrukpetota@gmail.com
               </a>
             </div>

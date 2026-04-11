@@ -3,210 +3,230 @@ import { trackVisitor } from 'zite-endpoints-sdk';
 
 const SESSION_VISIT_KEY = 'watsan_visit_tracked';
 
-/**
- * Extract the raw device model string from an Android User-Agent.
- * Android UA pattern: (Linux; Android X.X; DEVICE_MODEL Build/...) or (Linux; Android X.X; DEVICE_MODEL)
- * Example: "TECNO KG7h", "SM-A325F", "Infinix X6817", "Redmi Note 11"
- */
+// ─── UA Client Hints (modern Chrome/Edge on Android) ──────────────────────────
+// Chrome 107+ reduces the UA string to hide device model (shows "; K)" placeholder).
+// navigator.userAgentData.getHighEntropyValues() returns the real model.
+interface UADataHints {
+  model?: string;
+  platform?: string;
+  platformVersion?: string;
+  mobile?: boolean;
+  brands?: { brand: string; version: string }[];
+}
+
+async function getClientHints(): Promise<UADataHints | null> {
+  try {
+    const uad = (navigator as any).userAgentData;
+    if (!uad?.getHighEntropyValues) return null;
+    const hints = await uad.getHighEntropyValues([
+      'model', 'platform', 'platformVersion', 'mobile', 'brands',
+    ]);
+    return hints as UADataHints;
+  } catch {
+    return null;
+  }
+}
+
+// ─── Brand from model string (UA Client Hints or extracted Android model) ─────
+function brandFromModel(model: string): string {
+  const m = model.toUpperCase();
+  if (/^SM-|^GT-|SAMSUNG/.test(m)) return 'Samsung';
+  if (/^TECNO|^TRANSSION/.test(m)) return 'Tecno (TECNO)';
+  if (/^INFINIX/.test(m)) return 'Infinix';
+  if (/^ITEL/.test(m)) return 'Itel';
+  if (/^REDMI/.test(m)) return 'Xiaomi (Redmi)';
+  if (/^POCO/.test(m)) return 'Xiaomi (POCO)';
+  if (/^XIAOMI|^MI-/.test(m)) return 'Xiaomi';
+  if (/^HUAWEI|^VOG|^CLT|^ELE|^STK|^MAR/.test(m)) return 'Huawei';
+  if (/^CPH|^OPPO/.test(m)) return 'OPPO';
+  if (/^RMX|^REALME/.test(m)) return 'Realme';
+  if (/^VIVO|^V[0-9]/.test(m)) return 'Vivo';
+  if (/^ONEPLUS|^EB2|^IN2|^LE2|^AC2/.test(m)) return 'OnePlus';
+  if (/^MOTO|^XT[0-9]/.test(m)) return 'Motorola';
+  if (/^NOKIA|^TA-/.test(m)) return 'Nokia';
+  if (/^LG-|^LGE/.test(m)) return 'LG';
+  if (/^XPERIA|^SOG|^SO-|^SOV/.test(m)) return 'Sony';
+  if (/^PIXEL/.test(m)) return 'Google (Pixel)';
+  if (/^HMD/.test(m)) return 'HMD (Nokia)';
+  if (/^IPHONE/.test(m)) return 'Apple';
+  if (/^IPAD/.test(m)) return 'Apple';
+  return '';
+}
+
+// ─── Fallback: extract Android model from UA string ───────────────────────────
 function extractAndroidModel(ua: string): string | null {
+  // Matches: (Linux; Android X.X; MODEL Build/...) or (Linux; Android X.X; MODEL)
   const m = ua.match(/\(Linux;\s*Android\s*[\d.]+;\s*([^;)]+?)(?:\s+Build\/|\))/i);
   return m ? m[1].trim() : null;
 }
 
-function detectDevice(ua: string): {
-  brand: string; model: string; type: string; os: string; browser: string;
-} {
+// ─── Full device detection ────────────────────────────────────────────────────
+async function detectDevice(ua: string) {
+  const hints = await getClientHints();
+
   // --- Device Type ---
   const isTablet =
     /iPad/i.test(ua) ||
     (/Android/i.test(ua) && !/Mobile/i.test(ua)) ||
-    /Tablet|PlayBook|Kindle|Silk/i.test(ua);
-  const isMobile =
-    !isTablet &&
-    /Mobi|Android|iPhone|iPod|BlackBerry|IEMobile|Opera Mini|Windows Phone/i.test(ua);
-  const type = isTablet ? 'Tablet' : isMobile ? 'Mobile Phone' : 'Desktop / Laptop';
+    /Tablet|PlayBook|Kindle/i.test(ua);
+  const isMobileHint = hints?.mobile ?? false;
+  const isMobileUA = /Mobi|Android|iPhone|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
+  const type = isTablet ? 'Tablet' : (isMobileHint || isMobileUA) ? 'Mobile Phone' : 'Desktop / Laptop';
 
-  // --- Extract Android device identifier ---
-  const androidModel = extractAndroidModel(ua); // e.g. "TECNO KG7h", "SM-A325F"
-
+  // --- Brand & Model ---
   let brand = 'Unknown';
   let model = 'Unknown';
 
-  // Helper: test a string against a pattern
-  const has = (pattern: RegExp, src?: string) => pattern.test(src ?? ua);
-
-  // iPhone / iPad (must check before Android brands)
-  if (has(/iPhone/i)) {
-    brand = 'Apple'; model = 'iPhone';
-  } else if (has(/iPad/i)) {
-    brand = 'Apple'; model = 'iPad';
-
-  // ---- Android brand detection (check androidModel first, fallback to full UA) ----
-  } else if (has(/^SM-|^GT-|Samsung/i, androidModel ?? ua)) {
-    brand = 'Samsung';
-    model = androidModel ? `Samsung ${androidModel}` : 'Samsung Galaxy';
-
-  } else if (has(/^TECNO|Tecno/i, androidModel ?? ua)) {
-    brand = 'Tecno (TECNO)';
-    model = androidModel ?? 'Tecno';
-
-  } else if (has(/^Infinix/i, androidModel ?? ua)) {
-    brand = 'Infinix';
-    model = androidModel ?? 'Infinix';
-
-  } else if (has(/^itel|^Itel/i, androidModel ?? ua)) {
-    brand = 'Itel';
-    model = androidModel ?? 'Itel';
-
-  } else if (has(/^Redmi|Redmi/i, androidModel ?? ua)) {
-    brand = 'Xiaomi (Redmi)';
-    model = androidModel ?? 'Redmi';
-
-  } else if (has(/^POCO|POCO/i, androidModel ?? ua)) {
-    brand = 'Xiaomi (POCO)';
-    model = androidModel ?? 'POCO';
-
-  } else if (has(/^Xiaomi|Xiaomi/i, androidModel ?? ua)) {
-    brand = 'Xiaomi';
-    model = androidModel ?? 'Xiaomi';
-
-  } else if (has(/^HUAWEI|^Huawei|Huawei/i, androidModel ?? ua)) {
-    brand = 'Huawei';
-    model = androidModel ?? 'Huawei';
-
-  } else if (has(/^CPH|^OPPO|OPPO/i, androidModel ?? ua)) {
-    brand = 'OPPO';
-    model = androidModel ?? 'OPPO';
-
-  } else if (has(/^RMX|^Realme|Realme/i, androidModel ?? ua)) {
-    brand = 'Realme';
-    model = androidModel ?? 'Realme';
-
-  } else if (has(/^vivo|^V[0-9]|Vivo/i, androidModel ?? ua)) {
-    brand = 'Vivo';
-    model = androidModel ?? 'Vivo';
-
-  } else if (has(/OnePlus|^EB2|^IN2|^LE2/i, androidModel ?? ua)) {
-    brand = 'OnePlus';
-    model = androidModel ?? 'OnePlus';
-
-  } else if (has(/^Moto|Motorola/i, androidModel ?? ua)) {
-    brand = 'Motorola';
-    model = androidModel ?? 'Motorola';
-
-  } else if (has(/^Nokia|Nokia/i, androidModel ?? ua)) {
-    brand = 'Nokia';
-    model = androidModel ?? 'Nokia';
-
-  } else if (has(/^LG|LGE/i, androidModel ?? ua)) {
-    brand = 'LG';
-    model = androidModel ?? 'LG';
-
-  } else if (has(/^Sony|Xperia/i, androidModel ?? ua)) {
-    brand = 'Sony';
-    model = androidModel ?? 'Sony Xperia';
-
-  } else if (has(/^HMD/i, androidModel ?? ua)) {
-    brand = 'HMD (Nokia)';
-    model = androidModel ?? 'HMD';
-
-  } else if (has(/^Spark|^Hot|^Pop|Transsion/i, androidModel ?? ua)) {
-    // Transsion sub-brands
-    brand = 'Transsion (Tecno/Infinix/Itel)';
-    model = androidModel ?? 'Transsion';
-
-  // Generic Android (no brand detected but it's an Android device)
-  } else if (androidModel) {
-    brand = 'Android Device';
-    model = androidModel;
-
-  // ---- Desktop / non-Android ----
-  } else if (/Windows NT/i.test(ua)) {
-    brand = 'Windows PC'; model = 'Windows Computer';
-  } else if (/Macintosh/i.test(ua)) {
-    brand = 'Apple Mac'; model = 'Mac Computer';
-  } else if (/CrOS/i.test(ua)) {
-    brand = 'Chromebook'; model = 'ChromeOS';
-  } else if (/Linux/i.test(ua)) {
-    brand = 'Linux PC'; model = 'Linux Computer';
+  // 1. Try UA Client Hints model (most accurate for modern Android Chrome)
+  if (hints?.model && hints.model.trim() && hints.model !== 'K') {
+    model = hints.model.trim();
+    brand = brandFromModel(model) || 'Android Device';
+  } else {
+    // 2. Fallback: extract from UA string
+    const uaModel = extractAndroidModel(ua);
+    if (uaModel) {
+      model = uaModel;
+      brand = brandFromModel(uaModel) || 'Android Device';
+    }
+    // 3. iPhone/iPad from UA (Client Hints has empty model for Apple)
+    if (/iPhone/i.test(ua)) { brand = 'Apple'; model = 'iPhone'; }
+    else if (/iPad/i.test(ua)) { brand = 'Apple'; model = 'iPad'; }
+    // 4. Desktop
+    else if (brand === 'Unknown' || brand === 'Android Device') {
+      if (/Windows NT/i.test(ua)) { brand = 'Windows PC'; model = 'Windows Computer'; }
+      else if (/Macintosh/i.test(ua)) { brand = 'Apple Mac'; model = 'Mac Computer'; }
+      else if (/CrOS/i.test(ua)) { brand = 'Chromebook'; model = 'ChromeOS'; }
+      else if (/Linux/i.test(ua)) { brand = 'Linux PC'; model = 'Linux Computer'; }
+    }
   }
 
   // --- OS ---
   let os = 'Unknown OS';
-  const androidVer = ua.match(/Android\s*([\d.]+)/i);
-  const iosVer = ua.match(/(?:iPhone|CPU)\s+OS\s+([\d_]+)/i);
-  const ipadVer = ua.match(/CPU\s+OS\s+([\d_]+)/i);
-  const winVer = ua.match(/Windows NT\s*([\d.]+)/i);
-  const macVer = ua.match(/Mac OS X\s*([\d_.]+)/i);
+  const platform = hints?.platform;
+  const platformVersion = hints?.platformVersion;
 
-  if (iosVer && /iPhone/i.test(ua)) {
-    os = `iOS ${iosVer[1].replace(/_/g, '.')}`;
-  } else if (ipadVer && /iPad/i.test(ua)) {
-    os = `iPadOS ${ipadVer[1].replace(/_/g, '.')}`;
-  } else if (androidVer) {
-    os = `Android ${androidVer[1]}`;
-  } else if (winVer) {
-    const winMap: Record<string, string> = { '10.0': 'Windows 10/11', '6.3': 'Windows 8.1', '6.1': 'Windows 7', '6.0': 'Windows Vista' };
-    os = winMap[winVer[1]] ?? `Windows (NT ${winVer[1]})`;
-  } else if (macVer) {
-    os = `macOS ${macVer[1].replace(/_/g, '.')}`;
-  } else if (/CrOS/i.test(ua)) {
-    os = 'ChromeOS';
-  } else if (/Linux/i.test(ua)) {
-    os = 'Linux';
+  if (platform && platformVersion) {
+    if (platform === 'Android') os = `Android ${platformVersion}`;
+    else if (platform === 'Windows') os = `Windows (build ${platformVersion})`;
+    else if (platform === 'macOS') os = `macOS ${platformVersion}`;
+    else if (platform === 'iOS') os = `iOS ${platformVersion}`;
+    else os = `${platform} ${platformVersion}`;
+  } else {
+    const androidVer = ua.match(/Android\s*([\d.]+)/i);
+    const iosVer = ua.match(/(?:iPhone|CPU)\s+OS\s+([\d_]+)/i);
+    const winVer = ua.match(/Windows NT\s*([\d.]+)/i);
+    const macVer = ua.match(/Mac OS X\s*([\d_.]+)/i);
+    if (iosVer && /iPhone/i.test(ua)) os = `iOS ${iosVer[1].replace(/_/g, '.')}`;
+    else if (iosVer && /iPad/i.test(ua)) os = `iPadOS ${iosVer[1].replace(/_/g, '.')}`;
+    else if (androidVer) os = `Android ${androidVer[1]}`;
+    else if (winVer) {
+      const winMap: Record<string, string> = { '10.0': 'Windows 10/11', '6.3': 'Windows 8.1', '6.1': 'Windows 7' };
+      os = winMap[winVer[1]] ?? `Windows (NT ${winVer[1]})`;
+    } else if (macVer) os = `macOS ${macVer[1].replace(/_/g, '.')}`;
+    else if (/CrOS/i.test(ua)) os = 'ChromeOS';
+    else if (/Linux/i.test(ua)) os = 'Linux';
   }
 
   // --- Browser ---
   let browser = 'Unknown Browser';
-  const bMatch = (p: RegExp) => ua.match(p)?.[1] ?? '';
-
-  if (/Edg\//i.test(ua)) {
-    browser = `Microsoft Edge ${bMatch(/Edg\/([\d.]+)/i)}`;
-  } else if (/SamsungBrowser/i.test(ua)) {
-    browser = `Samsung Internet ${bMatch(/SamsungBrowser\/([\d.]+)/i)}`;
-  } else if (/OPR\//i.test(ua)) {
-    browser = `Opera ${bMatch(/OPR\/([\d.]+)/i)}`;
-  } else if (/Opera/i.test(ua)) {
-    browser = `Opera ${bMatch(/Opera\/([\d.]+)/i)}`;
-  } else if (/YaBrowser/i.test(ua)) {
-    browser = `Yandex Browser ${bMatch(/YaBrowser\/([\d.]+)/i)}`;
-  } else if (/UCBrowser/i.test(ua)) {
-    browser = `UC Browser ${bMatch(/UCBrowser\/([\d.]+)/i)}`;
-  } else if (/Firefox\//i.test(ua)) {
-    browser = `Mozilla Firefox ${bMatch(/Firefox\/([\d.]+)/i)}`;
-  } else if (/Chromium\//i.test(ua)) {
-    browser = `Chromium ${bMatch(/Chromium\/([\d.]+)/i)}`;
-  } else if (/Chrome\//i.test(ua)) {
-    browser = `Google Chrome ${bMatch(/Chrome\/([\d.]+)/i)}`;
-  } else if (/Version\//i.test(ua) && /Safari/i.test(ua)) {
-    browser = `Apple Safari ${bMatch(/Version\/([\d.]+)/i)}`;
-  } else if (/MSIE|Trident/i.test(ua)) {
-    browser = 'Internet Explorer';
-  }
+  const bv = (p: RegExp) => ua.match(p)?.[1] ?? '';
+  if (/Edg\//i.test(ua)) browser = `Microsoft Edge ${bv(/Edg\/([\d.]+)/i)}`;
+  else if (/SamsungBrowser/i.test(ua)) browser = `Samsung Internet ${bv(/SamsungBrowser\/([\d.]+)/i)}`;
+  else if (/OPR\//i.test(ua)) browser = `Opera ${bv(/OPR\/([\d.]+)/i)}`;
+  else if (/YaBrowser/i.test(ua)) browser = `Yandex ${bv(/YaBrowser\/([\d.]+)/i)}`;
+  else if (/UCBrowser/i.test(ua)) browser = `UC Browser ${bv(/UCBrowser\/([\d.]+)/i)}`;
+  else if (/Firefox\//i.test(ua)) browser = `Firefox ${bv(/Firefox\/([\d.]+)/i)}`;
+  else if (/Chromium\//i.test(ua)) browser = `Chromium ${bv(/Chromium\/([\d.]+)/i)}`;
+  else if (/Chrome\//i.test(ua)) browser = `Google Chrome ${bv(/Chrome\/([\d.]+)/i)}`;
+  else if (/Version\//i.test(ua) && /Safari/i.test(ua)) browser = `Safari ${bv(/Version\/([\d.]+)/i)}`;
+  else if (/MSIE|Trident/i.test(ua)) browser = 'Internet Explorer';
 
   return { brand, model, type, os, browser };
 }
 
-async function getLocation() {
+// ─── GPS Location (with IP fallback) ─────────────────────────────────────────
+type LocationInfo = {
+  latitude: string; longitude: string;
+  city: string; region: string; country: string;
+  ipAddress: string; isp: string;
+  locationMethod: string;
+};
+
+async function getIPLocation(): Promise<LocationInfo> {
   try {
-    // Use AbortController with manual timeout for broader browser compatibility
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 6000);
     const res = await fetch('https://ipapi.co/json/', { signal: controller.signal });
     clearTimeout(timer);
-    const data = await res.json();
+    const d = await res.json();
     return {
-      ipAddress: (data.ip as string) || '',
-      city: (data.city as string) || '',
-      region: (data.region as string) || '',
-      country: (data.country_name as string) || '',
-      isp: (data.org as string) || '',
+      latitude: d.latitude ? String(d.latitude) : '',
+      longitude: d.longitude ? String(d.longitude) : '',
+      city: d.city || '', region: d.region || '',
+      country: d.country_name || '', ipAddress: d.ip || '',
+      isp: d.org || '', locationMethod: 'IP Address (approximate)',
     };
   } catch {
-    return { ipAddress: '', city: '', region: '', country: '', isp: '' };
+    return { latitude: '', longitude: '', city: '', region: '', country: '', ipAddress: '', isp: '', locationMethod: 'Unknown' };
   }
 }
 
+async function reverseGeocode(lat: number, lon: number): Promise<{ city: string; region: string; country: string }> {
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 6000);
+    const res = await fetch(
+      `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json`,
+      { signal: controller.signal, headers: { 'Accept-Language': 'en' } }
+    );
+    clearTimeout(timer);
+    const d = await res.json();
+    const addr = d.address || {};
+    return {
+      city: addr.city || addr.town || addr.village || addr.county || '',
+      region: addr.state || addr.region || '',
+      country: addr.country || '',
+    };
+  } catch {
+    return { city: '', region: '', country: '' };
+  }
+}
+
+function getGPSLocation(): Promise<LocationInfo> {
+  return new Promise((resolve) => {
+    if (!navigator.geolocation) {
+      getIPLocation().then(resolve);
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const lat = pos.coords.latitude;
+        const lon = pos.coords.longitude;
+        const geo = await reverseGeocode(lat, lon);
+        // Also get IP for ISP/IP info
+        const ip = await getIPLocation();
+        resolve({
+          latitude: lat.toFixed(6),
+          longitude: lon.toFixed(6),
+          city: geo.city || ip.city,
+          region: geo.region || ip.region,
+          country: geo.country || ip.country,
+          ipAddress: ip.ipAddress,
+          isp: ip.isp,
+          locationMethod: 'GPS (exact)',
+        });
+      },
+      async () => {
+        // GPS denied — fall back to IP
+        const ip = await getIPLocation();
+        resolve(ip);
+      },
+      { timeout: 10000, enableHighAccuracy: true, maximumAge: 0 }
+    );
+  });
+}
+
+// ─── Hook & export functions ──────────────────────────────────────────────────
 export function useVisitorTracking(username?: string) {
   const trackedRef = useRef(false);
 
@@ -216,10 +236,9 @@ export function useVisitorTracking(username?: string) {
     trackedRef.current = true;
 
     const ua = navigator.userAgent;
-    const device = detectDevice(ua);
     const screenSize = `${screen.width}x${screen.height}`;
 
-    getLocation().then((loc) => {
+    Promise.all([detectDevice(ua), getGPSLocation()]).then(([device, loc]) => {
       trackVisitor({
         eventType: 'page_visit',
         deviceBrand: device.brand,
@@ -231,7 +250,14 @@ export function useVisitorTracking(username?: string) {
         username: username || undefined,
         userAgent: ua,
         timestamp: new Date().toISOString(),
-        ...loc,
+        latitude: loc.latitude,
+        longitude: loc.longitude,
+        city: loc.city,
+        region: loc.region,
+        country: loc.country,
+        ipAddress: loc.ipAddress,
+        isp: loc.isp,
+        locationMethod: loc.locationMethod,
       }).catch(() => {});
       sessionStorage.setItem(SESSION_VISIT_KEY, 'true');
     });
@@ -240,9 +266,8 @@ export function useVisitorTracking(username?: string) {
 
 export async function trackLoginEvent(username: string) {
   const ua = navigator.userAgent;
-  const device = detectDevice(ua);
   const screenSize = `${screen.width}x${screen.height}`;
-  const loc = await getLocation();
+  const [device, loc] = await Promise.all([detectDevice(ua), getGPSLocation()]);
 
   await trackVisitor({
     eventType: 'login',
@@ -255,6 +280,13 @@ export async function trackLoginEvent(username: string) {
     username,
     userAgent: ua,
     timestamp: new Date().toISOString(),
-    ...loc,
+    latitude: loc.latitude,
+    longitude: loc.longitude,
+    city: loc.city,
+    region: loc.region,
+    country: loc.country,
+    ipAddress: loc.ipAddress,
+    isp: loc.isp,
+    locationMethod: loc.locationMethod,
   });
 }

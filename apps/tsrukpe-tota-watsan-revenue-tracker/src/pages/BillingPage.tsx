@@ -19,6 +19,7 @@ type Reading = GetReadingsOutputType['readings'][0];
 type Customer = GetCustomersOutputType['customers'][0];
 
 const RATE = 5;
+const METER_FEE = 2;
 
 const statusStyle: Record<string, { bg: string; text: string; icon: React.ReactNode }> = {
   Unpaid:  { bg: 'bg-destructive/10', text: 'text-destructive',    icon: <AlertCircle size={12} /> },

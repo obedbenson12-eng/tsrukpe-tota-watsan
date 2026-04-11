@@ -24,9 +24,9 @@ export default function Header() {
         <div className="flex items-center justify-between py-3">
           <Link to="/" className="flex items-center gap-3">
             <img
-              src="https://images.fillout.com/orgid-650474/flowpublicid-default/widgetid-default/sry3VJJKS3raqKbpxBLMpA/pasted-image-1775870206065.jpeg"
-              alt="CWSA Logo"
-              className="h-14 w-14 rounded-full object-cover border-2 border-white"
+              src="https://images.fillout.com/orgid-650474/flowpublicid-6zxgdaf1kb/widgetid-default/vAXf79GgDuqpekfk7Ff429/pasted-image-1776900280712.png"
+              alt="Tsrukpe-Tota WATSAN Logo"
+              className="h-14 w-14 rounded-full object-contain border-2 border-white bg-white"
             />
             <div>
               <p className="text-xs font-medium text-blue-200 uppercase tracking-widest">Tsrukpe-Tota</p>

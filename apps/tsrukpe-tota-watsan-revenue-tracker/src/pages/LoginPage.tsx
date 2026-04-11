@@ -49,9 +49,9 @@ export default function LoginPage() {
         <div className="text-center mb-6">
           <div className="flex justify-center mb-3">
             <img
-              src="https://images.fillout.com/orgid-650474/flowpublicid-default/widgetid-default/sry3VJJKS3raqKbpxBLMpA/pasted-image-1775870206065.jpeg"
+              src="https://images.fillout.com/orgid-650474/flowpublicid-6zxgdaf1kb/widgetid-default/vAXf79GgDuqpekfk7Ff429/pasted-image-1776900280712.png"
               alt="WATSAN Logo"
-              className="h-24 w-24 rounded-full object-cover border-4 border-white/40 shadow-2xl"
+              className="h-24 w-24 rounded-full object-contain border-4 border-white/40 shadow-2xl bg-white"
             />
           </div>
           <h1 className="text-white text-3xl font-extrabold tracking-tight drop-shadow-lg">

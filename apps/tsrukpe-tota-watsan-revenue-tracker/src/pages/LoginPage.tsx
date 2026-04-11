@@ -24,7 +24,7 @@ export default function LoginPage() {
     await new Promise((r) => setTimeout(r, 600));
     const success = login(username.trim(), password);
     if (!success) {
-      setError('Incorrect username or password. Please refresh the page.');
+      setError('Incorrect username or password. Please try again.');
     }
     setLoading(false);
   };

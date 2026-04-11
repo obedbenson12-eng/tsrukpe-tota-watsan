@@ -12,7 +12,7 @@ export function formatGhanaPhone(phone: string): string {
 
 export async function sendSms(to: string, message: string): Promise<{ sent: boolean; error?: string }> {
   const apiKey = process.env.ZITE_MNOTIFY_API_KEY ?? '';
-  const senderId = process.env.ZITE_HUBTEL_SENDER_ID ?? 'WATSAN';
+  const senderId = process.env.ZITE_MNOTIFY_SENDER_ID ?? 'watsantota';
 
   if (!apiKey) {
     console.error('[SMS] Missing mNotify API key.');

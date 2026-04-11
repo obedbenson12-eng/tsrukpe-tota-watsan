@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { createEndpoint, Bills, Payments, ZiteError } from 'zite-integrations-backend-sdk';
+import { createEndpoint, WaterReadings, Payments, Customers, ZiteError } from 'zite-integrations-backend-sdk';
 
 const PROVIDER_MAP: Record<string, string> = {
   mtn: 'mtn',
@@ -7,15 +7,15 @@ const PROVIDER_MAP: Record<string, string> = {
   airtel: 'atl',
 };
 
-const NETWORK_LABELS: Record<string, string> = {
-  mtn: 'MTN Mobile Money',
-  vodafone: 'Vodafone Cash',
-  airtel: 'AirtelTigo Money',
+const METHOD_LABELS: Record<string, string> = {
+  mtn: 'Mobile Money',
+  vodafone: 'Mobile Money',
+  airtel: 'Mobile Money',
 };
 
 export default createEndpoint({
   authenticated: true,
-  description: 'Initiate a Paystack Mobile Money charge for a bill',
+  description: 'Initiate a Paystack Mobile Money charge for a water reading bill',
   inputSchema: z.object({
     billId: z.string(),
     amount: z.number().min(1),
@@ -28,15 +28,8 @@ export default createEndpoint({
     message: z.string(),
   }),
   execute: async ({ input, context }) => {
-    const bill = await Bills.findOne({ id: input.billId });
-    if (!bill) throw new ZiteError({ code: 'NOT_FOUND', message: 'Bill not found' });
-
-    const billCustomerIds = bill.customer
-      ? (Array.isArray(bill.customer) ? bill.customer : [bill.customer])
-      : [];
-    if (!billCustomerIds.includes(context.user.id)) {
-      throw new ZiteError({ code: 'FORBIDDEN', message: 'This bill does not belong to your account' });
-    }
+    const reading = await WaterReadings.findOne({ id: input.billId });
+    if (!reading) throw new ZiteError({ code: 'NOT_FOUND', message: 'Water reading not found' });
 
     const reference = `WATSAN-${Date.now()}-${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
 
@@ -64,16 +57,21 @@ export default createEndpoint({
       throw new ZiteError({ code: 'BAD_REQUEST', message: paystackData.message || 'Payment initiation failed' });
     }
 
+    // Get customer name for payment record
+    const customerName = reading.customerName || context.user.firstName || 'Customer';
+
     await Payments.create({
       record: {
-        transactionId: reference,
-        bill: input.billId,
-        customer: context.user.id,
-        amountPaidGhs: input.amount,
-        mobileNetwork: NETWORK_LABELS[input.mobileNetwork] as 'MTN Mobile Money' | 'Vodafone Cash' | 'AirtelTigo Money',
-        mobileNumber: input.mobileNumber,
-        paymentDate: new Date().toISOString(),
+        fullName: customerName,
+        phoneNumber: input.mobileNumber,
+        amountPaid: input.amount,
+        paymentType: 'Monthly Water Bill',
+        paymentMethod: 'Mobile Money',
+        paymentDate: new Date().toISOString().split('T')[0],
+        receiptNumber: reference,
         status: 'Pending',
+        paymentTimestamp: new Date().toISOString(),
+        notes: `Meter: ${reading.meterNumber || 'N/A'} | Reading ID: ${reading.readingId || reading.id}`,
       },
     });
 

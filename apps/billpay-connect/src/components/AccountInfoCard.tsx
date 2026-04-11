@@ -2,11 +2,12 @@ import { User } from 'lucide-react';
 
 interface CustomerInfo {
   id: string;
-  accountNumber?: string;
   fullName?: string;
   meterNumber?: string;
-  zone?: string;
-  address?: string;
+  location?: string;
+  phoneNumber?: string;
+  connectionType?: string;
+  status?: string;
 }
 
 export default function AccountInfoCard({ customer }: { customer: CustomerInfo }) {
@@ -17,14 +18,14 @@ export default function AccountInfoCard({ customer }: { customer: CustomerInfo }
           <User className="w-5 h-5 text-muted-foreground" />
         </div>
         <div>
-          <p className="font-semibold text-card-foreground">{customer.fullName || 'Account Holder'}</p>
-          <p className="text-sm text-muted-foreground">Account: {customer.accountNumber || '—'}</p>
+          <p className="font-semibold text-card-foreground">{customer.fullName || 'Customer'}</p>
+          <p className="text-sm text-muted-foreground">Meter: {customer.meterNumber || '—'}</p>
         </div>
       </div>
       <div className="grid grid-cols-3 gap-4 pt-4 border-t border-border">
-        <InfoItem label="Meter No." value={customer.meterNumber} />
-        <InfoItem label="Zone" value={customer.zone} />
-        <InfoItem label="Address" value={customer.address} truncate />
+        <InfoItem label="Location" value={customer.location} truncate />
+        <InfoItem label="Phone" value={customer.phoneNumber} />
+        <InfoItem label="Type" value={customer.connectionType} />
       </div>
     </div>
   );

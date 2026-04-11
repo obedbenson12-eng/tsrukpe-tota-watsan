@@ -11,6 +11,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/bill/:billId" element={<BillDetail />} />
+        <Route path="/reading/:billId" element={<BillDetail />} />
         <Route path="/payment-success" element={<PaymentSuccess />} />
       </Routes>
     </BrowserRouter>

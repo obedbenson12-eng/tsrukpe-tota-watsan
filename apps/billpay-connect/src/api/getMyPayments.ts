@@ -8,33 +8,35 @@ export default createEndpoint({
   outputSchema: z.object({
     payments: z.array(z.object({
       id: z.string(),
-      transactionId: z.string().optional(),
-      amountPaidGhs: z.number().optional().nullable(),
-      mobileNetwork: z.string().optional(),
-      mobileNumber: z.string().optional(),
+      fullName: z.string().optional(),
+      amountPaid: z.number().optional().nullable(),
+      paymentMethod: z.string().optional(),
       paymentDate: z.string().optional().nullable(),
+      receiptNumber: z.string().optional(),
       status: z.string().optional(),
+      notes: z.string().optional(),
     })),
   }),
   execute: async ({ context }) => {
+    // Look up customer to get their name, then find payments by name
     const customer = await Customers.findOne({ id: context.user.id });
-    const paymentIds = customer?.payments
-      ? (Array.isArray(customer.payments) ? customer.payments : [customer.payments])
-      : [];
+    if (!customer?.fullName) return { payments: [] };
 
-    if (paymentIds.length === 0) return { payments: [] };
-
-    const result = await Payments.findAll({ filters: { id: { in: paymentIds } }, limit: 100 });
+    const result = await Payments.findAll({
+      filters: { fullName: customer.fullName },
+      limit: 100,
+    });
 
     return {
       payments: result.records.map(p => ({
         id: p.id,
-        transactionId: p.transactionId,
-        amountPaidGhs: p.amountPaidGhs,
-        mobileNetwork: p.mobileNetwork,
-        mobileNumber: p.mobileNumber,
+        fullName: p.fullName,
+        amountPaid: p.amountPaid,
+        paymentMethod: p.paymentMethod,
         paymentDate: p.paymentDate,
+        receiptNumber: p.receiptNumber,
         status: p.status,
+        notes: p.notes,
       })),
     };
   },

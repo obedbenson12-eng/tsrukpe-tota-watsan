@@ -1,81 +1,82 @@
 import { z } from 'zod';
-import { createEndpoint, Customers, Bills } from 'zite-integrations-backend-sdk';
+import { createEndpoint, Customers, WaterReadings } from 'zite-integrations-backend-sdk';
 
-const billSchema = z.object({
+const readingSchema = z.object({
   id: z.string(),
-  billReference: z.string().optional(),
-  billingPeriod: z.string().optional(),
-  consumptionM: z.number().optional().nullable(),
-  serviceChargeGhs: z.number().optional().nullable(),
-  arrearsGhs: z.number().optional().nullable(),
-  totalDueGhs: z.number().optional().nullable(),
-  dueDate: z.string().optional().nullable(),
-  status: z.string().optional(),
+  readingId: z.any().optional(),
+  customerName: z.string().optional(),
+  meterNumber: z.string().optional(),
+  readingMonth: z.string().optional().nullable(),
+  previousReading: z.number().optional().nullable(),
+  currentReading: z.number().optional().nullable(),
+  unitsConsumed: z.number().optional().nullable(),
+  ratePerUnit: z.number().optional().nullable(),
+  amountDue: z.number().optional().nullable(),
+  billStatus: z.string().optional(),
+  amountPaid: z.number().optional().nullable(),
 });
 
 const customerSchema = z.object({
   id: z.string(),
-  accountNumber: z.string().optional(),
   fullName: z.string().optional(),
   meterNumber: z.string().optional(),
-  zone: z.string().optional(),
-  address: z.string().optional(),
+  location: z.string().optional(),
+  phoneNumber: z.string().optional(),
+  connectionType: z.string().optional(),
+  status: z.string().optional(),
 });
 
 export default createEndpoint({
   authenticated: true,
-  description: 'Look up bills for any customer by their meter number — works for customers registered on the admin site',
+  description: 'Look up water readings/bills for a customer by meter number',
   inputSchema: z.object({ meterNumber: z.string() }),
   outputSchema: z.object({
     found: z.boolean(),
     customer: customerSchema.nullable(),
-    bills: z.array(billSchema),
+    bills: z.array(readingSchema),
   }),
   execute: async ({ input }) => {
-    // Search all customers by meter number (not restricted to logged-in user)
-    // This allows customers registered on the admin site to be found here
     const result = await Customers.findAll({
       filters: { meterNumber: input.meterNumber.trim() },
       limit: 1,
     });
 
     const customer = result.records[0];
-
     if (!customer) {
       return { found: false, customer: null, bills: [] };
     }
 
-    const billIds = customer.bills
-      ? (Array.isArray(customer.bills) ? customer.bills : [customer.bills])
-      : [];
-
-    let bills: typeof billSchema._type[] = [];
-    if (billIds.length > 0) {
-      const billsResult = await Bills.findAll({ filters: { id: { in: billIds } }, limit: 100 });
-      bills = billsResult.records.map(b => ({
-        id: b.id,
-        billReference: b.billReference,
-        billingPeriod: b.billingPeriod,
-        consumptionM: b.consumptionM,
-        serviceChargeGhs: b.serviceChargeGhs,
-        arrearsGhs: b.arrearsGhs,
-        totalDueGhs: b.totalDueGhs,
-        dueDate: b.dueDate,
-        status: b.status,
-      }));
-    }
+    // Find water readings by meter number
+    const readings = await WaterReadings.findAll({
+      filters: { meterNumber: input.meterNumber.trim() },
+      limit: 100,
+    });
 
     return {
       found: true,
       customer: {
         id: customer.id,
-        accountNumber: customer.accountNumber,
-        fullName: customer.fullName || `${customer.firstName || ''} ${customer.lastName || ''}`.trim() || 'Customer',
+        fullName: customer.fullName || 'Customer',
         meterNumber: customer.meterNumber,
-        zone: customer.zone,
-        address: customer.address,
+        location: customer.location,
+        phoneNumber: customer.phoneNumber,
+        connectionType: customer.connectionType,
+        status: customer.status,
       },
-      bills,
+      bills: readings.records.map(r => ({
+        id: r.id,
+        readingId: r.readingId,
+        customerName: r.customerName,
+        meterNumber: r.meterNumber,
+        readingMonth: r.readingMonth,
+        previousReading: r.previousReading,
+        currentReading: r.currentReading,
+        unitsConsumed: r.unitsConsumed,
+        ratePerUnit: r.ratePerUnit,
+        amountDue: r.amountDue,
+        billStatus: r.billStatus,
+        amountPaid: r.amountPaid,
+      })),
     };
   },
 });

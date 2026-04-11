@@ -17,7 +17,7 @@ export default function PaymentSuccess() {
   if (!state?.bill) return null;
 
   const { bill, customer, reference, amountPaid } = state;
-  const newBalance = Math.max(0, (bill.totalDueGhs || 0) - amountPaid);
+  const newBalance = Math.max(0, (bill.amountDue || 0) - (bill.amountPaid || 0) - amountPaid);
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -41,13 +41,13 @@ export default function PaymentSuccess() {
           </div>
           <div className="p-6 flex flex-col gap-3 text-sm">
             <ReceiptRow label="Customer" value={customer?.fullName} />
-            <ReceiptRow label="Account No." value={customer?.accountNumber} />
-            {bill.billingPeriod && <ReceiptRow label="Billing Period" value={bill.billingPeriod} />}
-            <ReceiptRow label="Bill Reference" value={bill.billReference} />
+            <ReceiptRow label="Meter No." value={customer?.meterNumber} />
+            <ReceiptRow label="Location" value={customer?.location} />
+            <ReceiptRow label="Receipt No." value={reference} />
             <ReceiptRow label="Date & Time" value={format(new Date(), 'dd MMM yyyy, h:mm a')} />
             <div className="border-t border-border pt-3 mt-1 flex flex-col gap-2.5">
-              <ReceiptRow label="Amount Paid" value={`GHS ${amountPaid?.toFixed(2)}`} bold />
-              <ReceiptRow label="Remaining Balance" value={`GHS ${newBalance.toFixed(2)}`} />
+              <ReceiptRow label="Amount Paid" value={`GHC ${amountPaid?.toFixed(2)}`} bold />
+              <ReceiptRow label="Remaining Balance" value={`GHC ${newBalance.toFixed(2)}`} />
               <ReceiptRow label="Status" value="✓ Confirmed" />
             </div>
           </div>

@@ -66,6 +66,8 @@ export default function BillDetail() {
     return () => { clearInterval(pollingRef.current!); clearTimeout(timeout); };
   }, [paymentStatus, paymentRef]);
 
+  const balance = Math.max(0, (bill?.amountDue || 0) - (bill?.amountPaid || 0));
+
   const handlePay = async (network: string, mobileNumber: string, amount: number) => {
     if (!billId) return;
     setPaymentStatus('pending');
@@ -127,7 +129,7 @@ export default function BillDetail() {
         <AccountInfoCard customer={customer} />
         <BillBreakdownCard bill={bill} />
 
-        {bill.status === 'Paid' ? (
+        {bill.billStatus === 'Paid' ? (
           <div className="bg-card border border-border rounded-lg p-8 flex flex-col items-center gap-3 text-center">
             <CheckCircle2 className="w-8 h-8 text-primary" />
             <p className="font-semibold text-card-foreground">This bill has been fully paid</p>
@@ -135,7 +137,7 @@ export default function BillDetail() {
           </div>
         ) : (
           <PaymentForm
-            totalDue={bill.totalDueGhs || 0}
+            totalDue={balance}
             paymentStatus={paymentStatus}
             onPay={handlePay}
             onRetry={() => setPaymentStatus('idle')}

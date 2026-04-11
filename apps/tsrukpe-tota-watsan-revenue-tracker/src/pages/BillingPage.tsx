@@ -12,7 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { Gauge, Plus, Search, Trash2, CheckCircle, Clock, AlertCircle, Pencil, X, UserCheck, Zap, MapPin } from 'lucide-react';
+import { Gauge, Plus, Search, Trash2, CheckCircle, Clock, AlertCircle, Pencil, X, UserCheck, Zap, MapPin, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
 
 type Reading = GetReadingsOutputType['readings'][0];
@@ -164,7 +164,7 @@ export default function BillingPage() {
 
   const filtered = readings.filter(r => {
     const q = search.toLowerCase();
-    const matchSearch = !q || r.customerName?.toLowerCase().includes(q) || r.meterNumber?.toLowerCase().includes(q) || r.readingId?.toLowerCase().includes(q);
+    const matchSearch = !q || r.customerName?.toLowerCase().includes(q) || r.meterNumber?.toLowerCase().includes(q) || String(r.readingId ?? '').toLowerCase().includes(q);
     const matchStatus = statusFilter === 'all' || r.billStatus === statusFilter;
     return matchSearch && matchStatus;
   });
@@ -236,7 +236,7 @@ export default function BillingPage() {
 
         {/* Readings list */}
         {loading ? (
-          <div className="space-y-3">{[...Array(3)].map((_, i) => <Skeleton key={i} className="h-32 rounded-2xl" />)}</div>
+          <div className="space-y-3">{[...Array(3)].map((_, i) => <Skeleton key={i} className="h-40 rounded-2xl" />)}</div>
         ) : filtered.length === 0 ? (
           <div className="bg-card rounded-2xl border border-border p-12 text-center">
             <Gauge size={36} className="text-muted-foreground mx-auto mb-3" />
@@ -248,6 +248,9 @@ export default function BillingPage() {
           <div className="space-y-3">
             {filtered.map(r => {
               const st = statusStyle[r.billStatus ?? 'Unpaid'] ?? statusStyle.Unpaid;
+              const paid = r.amountPaid ?? 0;
+              const due = r.amountDue ?? 0;
+              const balance = Math.max(0, due - paid);
               return (
                 <div key={r.id} className="bg-card rounded-2xl border border-border p-4 shadow-sm">
                   <div className="flex items-start justify-between gap-2">
@@ -274,7 +277,7 @@ export default function BillingPage() {
                           { label: 'Prev Reading', value: (r.previousReading ?? 0).toFixed(1) },
                           { label: 'Curr Reading', value: (r.currentReading ?? 0).toFixed(1) },
                           { label: 'Units Used', value: (r.unitsConsumed ?? 0).toFixed(1), highlight: true },
-                          { label: 'Bill (GHC)', value: (r.amountDue ?? 0).toFixed(2), highlight: true },
+                          { label: 'Bill (GHC)', value: due.toFixed(2), highlight: true },
                         ].map(item => (
                           <div key={item.label} className={`rounded-lg p-2 ${item.highlight ? 'bg-primary/10' : 'bg-muted'}`}>
                             <p className={`text-sm font-bold ${item.highlight ? 'text-primary' : 'text-foreground'}`}>{item.value}</p>
@@ -282,6 +285,29 @@ export default function BillingPage() {
                           </div>
                         ))}
                       </div>
+
+                      {/* Payment progress — shown when any amount has been paid */}
+                      {paid > 0 && (
+                        <div className="mt-3 bg-muted rounded-xl p-3 space-y-1.5">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="flex items-center gap-1 text-muted-foreground"><Wallet size={11} /> Amount Paid</span>
+                            <span className="font-semibold text-primary">GHC {paid.toFixed(2)}</span>
+                          </div>
+                          {balance > 0 && (
+                            <div className="flex items-center justify-between text-xs">
+                              <span className="text-muted-foreground">Balance Remaining</span>
+                              <span className="font-bold text-destructive">GHC {balance.toFixed(2)}</span>
+                            </div>
+                          )}
+                          {/* Progress bar */}
+                          <div className="w-full bg-border rounded-full h-1.5 mt-1">
+                            <div
+                              className="h-1.5 rounded-full bg-primary transition-all"
+                              style={{ width: `${Math.min(100, (paid / due) * 100)}%` }}
+                            />
+                          </div>
+                        </div>
+                      )}
 
                       {/* Status change */}
                       <div className="flex items-center gap-2 mt-3">
@@ -317,7 +343,7 @@ export default function BillingPage() {
 
       {/* Record / Edit Reading Dialog */}
       <Dialog open={formOpen} onOpenChange={setFormOpen}>
-        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto" aria-describedby={undefined}>
           <DialogHeader>
             <DialogTitle>{editTarget ? 'Edit Reading' : 'Record Meter Reading'}</DialogTitle>
           </DialogHeader>
@@ -369,7 +395,6 @@ export default function BillingPage() {
                       )}
                     </div>
                   )}
-                  {/* Manual fallback */}
                   {!selectedCustomer && (
                     <div className="mt-2 space-y-2">
                       <Input value={form.customerName} onChange={e => set('customerName', e.target.value)} placeholder="Or type name manually..." className="text-sm" />
@@ -401,7 +426,6 @@ export default function BillingPage() {
               </div>
             </div>
 
-            {/* Live calculation preview */}
             {(units > 0 || form.currentReading) && (
               <div className="bg-primary/5 border border-primary/20 rounded-xl p-4 grid grid-cols-3 gap-3 text-center">
                 <div>

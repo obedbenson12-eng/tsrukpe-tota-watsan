@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { createEndpoint, Payments } from 'zite-integrations-backend-sdk';
+import { createEndpoint, Payments, WaterReadings } from 'zite-integrations-backend-sdk';
 
 async function sendHubtelSms(to: string, message: string): Promise<{ sent: boolean; error?: string }> {
   const clientId = process.env.ZITE_HUBTEL_CLIENT_ID ?? '';
@@ -11,15 +11,13 @@ async function sendHubtelSms(to: string, message: string): Promise<{ sent: boole
     return { sent: false, error: 'Missing credentials' };
   }
 
-  // Normalize Ghana phone number — Hubtel requires 233XXXXXXXXX (no + prefix)
   let phone = to.replace(/[\s\-()]/g, '');
-  if (phone.startsWith('+233')) phone = phone.slice(1);       // +233... -> 233...
-  else if (phone.startsWith('0')) phone = '233' + phone.slice(1); // 0XX -> 233XX
-  else if (!phone.startsWith('233')) phone = '233' + phone;   // bare number
+  if (phone.startsWith('+233')) phone = phone.slice(1);
+  else if (phone.startsWith('0')) phone = '233' + phone.slice(1);
+  else if (!phone.startsWith('233')) phone = '233' + phone;
 
   console.log(`[SMS] Sending to ${phone} via Hubtel sender "${senderId}"`);
 
-  // Use GET with query params — most reliable Hubtel SMS method
   const url = new URL('https://smsc.hubtel.com/v1/messages/send');
   url.searchParams.set('clientid', clientId);
   url.searchParams.set('clientsecret', clientSecret);
@@ -46,7 +44,7 @@ async function sendHubtelSms(to: string, message: string): Promise<{ sent: boole
 }
 
 export default createEndpoint({
-  description: 'Submit a new payment record and send SMS receipt',
+  description: 'Submit a new payment record, auto-update matching bill, and send SMS receipt',
   inputSchema: z.object({
     fullName: z.string(),
     housePlotNumber: z.string().optional(),
@@ -65,6 +63,9 @@ export default createEndpoint({
     timestamp: z.string(),
     smsSent: z.boolean(),
     smsError: z.string().optional(),
+    billUpdated: z.boolean(),
+    billStatus: z.string().optional(),
+    billBalance: z.number().optional(),
   }),
   execute: async ({ input }) => {
     const year = new Date().getFullYear();
@@ -89,6 +90,55 @@ export default createEndpoint({
       },
     });
 
+    // Auto-update bill: find the most recent Unpaid or Partial bill for this customer
+    let billUpdated = false;
+    let billStatus: string | undefined;
+    let billBalance: number | undefined;
+
+    if (input.paymentType === 'Monthly Water Bill') {
+      const { records } = await WaterReadings.findAll({
+        filters: { customerName: input.fullName },
+        limit: 100,
+      });
+
+      // Find unpaid/partial bills, pick most recent
+      const openBills = records.filter(r => r.billStatus === 'Unpaid' || r.billStatus === 'Partial');
+      openBills.sort((a, b) => {
+        const da = a.readingMonth ?? '';
+        const db = b.readingMonth ?? '';
+        return db.localeCompare(da);
+      });
+
+      if (openBills.length > 0) {
+        const bill = openBills[0];
+        const prevPaid = bill.amountPaid ?? 0;
+        const totalPaid = prevPaid + input.amountPaid;
+        const amountDue = bill.amountDue ?? 0;
+        const balance = Math.max(0, amountDue - totalPaid);
+
+        let newStatus: 'Paid' | 'Partial' | 'Unpaid';
+        if (totalPaid >= amountDue) {
+          newStatus = 'Paid';
+        } else if (totalPaid > 0) {
+          newStatus = 'Partial';
+        } else {
+          newStatus = 'Unpaid';
+        }
+
+        await WaterReadings.update({
+          id: bill.id,
+          record: {
+            amountPaid: totalPaid,
+            billStatus: newStatus,
+          },
+        });
+
+        billUpdated = true;
+        billStatus = newStatus;
+        billBalance = balance;
+      }
+    }
+
     // Send SMS if phone number is provided
     let smsSent = false;
     let smsError: string | undefined;
@@ -100,19 +150,35 @@ export default createEndpoint({
         hour: '2-digit', minute: '2-digit', hour12: true,
       });
 
-      // Use plain ASCII only — avoid Unicode symbols that break SMS encoding
-      const smsMessage =
+      let smsMessage =
         `Dear ${input.fullName}, your payment of GHC ${formattedAmount} for ${input.paymentType} has been received. ` +
-        `Receipt: #${receiptNum}. ` +
-        `Date: ${formattedDate}. ` +
-        `Method: ${input.paymentMethod}. ` +
-        `Thank you - Tsrukpe-Tota WATSAN.`;
+        `Receipt: #${receiptNum}. Date: ${formattedDate}. Method: ${input.paymentMethod}.`;
+
+      if (billUpdated && billBalance !== undefined) {
+        if (billBalance > 0) {
+          smsMessage += ` Outstanding balance: GHC ${billBalance.toFixed(2)}.`;
+        } else {
+          smsMessage += ` Your bill is now fully PAID.`;
+        }
+      }
+
+      smsMessage += ` Thank you - Tsrukpe-Tota WATSAN.`;
 
       const result = await sendHubtelSms(input.phoneNumber.trim(), smsMessage);
       smsSent = result.sent;
       smsError = result.error;
     }
 
-    return { success: true, id: record.id, receiptNumber: receiptNum, timestamp, smsSent, smsError };
+    return {
+      success: true,
+      id: record.id,
+      receiptNumber: receiptNum,
+      timestamp,
+      smsSent,
+      smsError,
+      billUpdated,
+      billStatus,
+      billBalance,
+    };
   },
 });

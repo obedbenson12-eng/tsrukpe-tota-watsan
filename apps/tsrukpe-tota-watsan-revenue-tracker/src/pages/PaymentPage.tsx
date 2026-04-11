@@ -15,6 +15,7 @@ type SuccessData = {
   id: string; receiptNumber: string; fullName: string;
   amount: string; type: string; date: string; collectedBy: string; method: string;
   location: string; timestamp: string; smsSent: boolean; smsError?: string;
+  billUpdated: boolean; billStatus?: string; billBalance?: number;
 };
 
 const defaultForm = {
@@ -109,6 +110,9 @@ export default function PaymentPage() {
         timestamp: res.timestamp,
         smsSent: res.smsSent,
         smsError: res.smsError,
+        billUpdated: res.billUpdated,
+        billStatus: res.billStatus,
+        billBalance: res.billBalance,
       });
     } catch {
       toast.error('Failed to submit payment. Please try again.');
@@ -128,6 +132,20 @@ export default function PaymentPage() {
           </div>
           <h2 className="text-2xl font-bold text-foreground mb-1">Payment Recorded!</h2>
           <p className="text-muted-foreground mb-4 text-sm">Visible to everyone on this link in real time</p>
+
+          {/* Bill update banner */}
+          {success.billUpdated && success.billStatus === 'Paid' && (
+            <div className="flex items-center gap-2 bg-primary/10 border border-primary/20 rounded-xl px-4 py-2.5 mb-3 text-sm text-primary">
+              <CheckCircle size={15} className="flex-shrink-0" />
+              <span>Bill marked as <strong>Fully Paid</strong> in the billing system.</span>
+            </div>
+          )}
+          {success.billUpdated && success.billStatus === 'Partial' && success.billBalance !== undefined && (
+            <div className="flex items-center gap-2 bg-amber-50 border border-amber-200 rounded-xl px-4 py-2.5 mb-3 text-sm text-amber-700">
+              <AlertCircle size={15} className="flex-shrink-0" />
+              <span>Partial payment recorded. Outstanding balance: <strong>GHC {success.billBalance.toFixed(2)}</strong></span>
+            </div>
+          )}
 
           {/* SMS status banner */}
           {success.smsSent ? (

@@ -19,6 +19,7 @@ export default createEndpoint({
       billStatus: z.string().optional(),
       recordedBy: z.string().optional(),
       notes: z.string().optional(),
+      amountPaid: z.number().optional(),
     })),
   }),
   execute: async () => {
@@ -38,6 +39,7 @@ export default createEndpoint({
         billStatus: r.billStatus,
         recordedBy: r.recordedBy,
         notes: r.notes,
+        amountPaid: r.amountPaid,
       })),
     };
   },

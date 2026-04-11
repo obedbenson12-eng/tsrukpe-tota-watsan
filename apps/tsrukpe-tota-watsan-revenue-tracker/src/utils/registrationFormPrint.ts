@@ -253,10 +253,6 @@ export async function printRegistrationForm(customer: Customer) {
 <!-- ── SIGNATURE AREA ── -->
 <div class="sig-area">
   <div class="row sig-block">
-    <span class="f-label">Applicant Name:</span>
-    <span class="sig-line" style="min-width:220px;">&nbsp;</span>
-  </div>
-  <div class="row sig-block">
     <span class="f-label">Applicant Signature:</span>
     <span class="sig-line" style="min-width:200px;">&nbsp;</span>
   </div>

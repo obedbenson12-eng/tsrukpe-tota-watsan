@@ -88,10 +88,15 @@ export default createEndpoint({
     const customer = await Customers.findOne({ filters: { fullName: input.customerName } });
 
     if (customer?.phoneNumber && customer.phoneNumber.trim().length >= 9) {
+      // Format the bill date as the 25th of the reading month
+      const monthParts = input.readingMonth.slice(0, 7); // e.g. "2026-07"
+      const billDate = `${monthParts}-25`;
+
       const smsMessage =
-        `Dear ${input.customerName}, your water bill for ${input.readingMonth}: ` +
+        `Dear ${input.customerName}, your water bill dated ${billDate}: ` +
         `${units} units, GHC ${amount.toFixed(2)}. ` +
-        `Please pay at your earliest convenience. Thank you, WATSAN.`;
+        `You have 30 days from ${billDate} to make payment to avoid disconnection. ` +
+        `For enquiries call +233591189163. Thank you, WATSAN.`;
 
       const result = await sendSms(customer.phoneNumber.trim(), smsMessage);
       smsSent = result.sent;

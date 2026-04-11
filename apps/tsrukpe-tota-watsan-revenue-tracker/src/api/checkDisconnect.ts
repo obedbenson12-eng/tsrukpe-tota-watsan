@@ -87,7 +87,8 @@ export default createEndpoint({
           await sendSms(
             customer.phoneNumber.trim(),
             `${customer.fullName}, your water connection has been DISCONNECTED due to unpaid bills of GHC ${totalOwed.toFixed(2)}. ` +
-            `Please pay your outstanding balance and reconnection fee (GHC 50) to restore service. Thank you, WATSAN.`
+            `Please pay your outstanding balance and reconnection fee (GHC 50) to restore service. ` +
+            `For enquiries call +233591189163. Thank you, WATSAN.`
           );
         }
       }

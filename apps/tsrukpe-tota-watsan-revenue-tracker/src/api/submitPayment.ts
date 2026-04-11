@@ -259,7 +259,7 @@ export default createEndpoint({
           `${input.fullName}, GHC ${formattedAmount} reconnection payment received. ` +
           `Receipt ${receiptNum}. ${formattedDate}.`;
         if (customerReactivated) smsMessage += ` Connection reactivated.`;
-        smsMessage += ` Thank you, WATSAN.`;
+        smsMessage += ` For enquiries call +233591189163. Thank you, WATSAN.`;
       } else {
         smsMessage =
           `${input.fullName}, GHC ${formattedAmount} payment received for ${input.paymentType}. ` +
@@ -269,7 +269,7 @@ export default createEndpoint({
           else smsMessage += ` Bill fully paid.`;
         }
         if (customerReactivated) smsMessage += ` Connection reactivated.`;
-        smsMessage += ` Thank you, WATSAN.`;
+        smsMessage += ` For enquiries call +233591189163. Thank you, WATSAN.`;
       }
 
       const result = await sendSms(smsPhone, smsMessage);

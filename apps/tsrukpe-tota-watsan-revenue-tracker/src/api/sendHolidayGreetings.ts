@@ -1,0 +1,55 @@
+import { z } from 'zod';
+import { createEndpoint, Customers } from 'zite-integrations-backend-sdk';
+import { sendSms } from '../utils/sms';
+
+export default createEndpoint({
+  description: 'Send holiday greeting SMS to all active customers (Christmas or Easter)',
+  inputSchema: z.object({
+    holiday: z.enum(['Christmas', 'Easter']),
+  }),
+  outputSchema: z.object({
+    totalCustomers: z.number(),
+    smsSent: z.number(),
+    smsFailed: z.number(),
+    errors: z.array(z.string()),
+  }),
+  execute: async ({ input }) => {
+    // Fetch all customers with phone numbers
+    const { records } = await Customers.findAll({ limit: 2000 });
+
+    const withPhone = records.filter(
+      (c) => c.phoneNumber && c.phoneNumber.trim().length >= 9
+    );
+
+    let smsSent = 0;
+    let smsFailed = 0;
+    const errors: string[] = [];
+
+    const year = new Date().getFullYear();
+
+    for (const customer of withPhone) {
+      const name = customer.fullName ?? 'Valued Customer';
+      let message: string;
+
+      if (input.holiday === 'Christmas') {
+        message =
+          `Merry Christmas ${name}! Tsrukpe-Tota WATSAN Committee wishes you and your family a blessed Christmas and a prosperous New Year ${year + 1}. ` +
+          `For enquiries call +233591189163. Thank you for being our valued customer!`;
+      } else {
+        message =
+          `Happy Easter ${name}! Tsrukpe-Tota WATSAN Committee wishes you and your family a blessed Easter celebration. ` +
+          `For enquiries call +233591189163. Thank you for being our valued customer!`;
+      }
+
+      const result = await sendSms(customer.phoneNumber!.trim(), message);
+      if (result.sent) {
+        smsSent++;
+      } else {
+        smsFailed++;
+        if (errors.length < 5) errors.push(`${name}: ${result.error}`);
+      }
+    }
+
+    return { totalCustomers: withPhone.length, smsSent, smsFailed, errors };
+  },
+});

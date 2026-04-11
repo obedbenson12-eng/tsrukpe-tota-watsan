@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getStats, getAlerts, checkDisconnect, GetStatsOutputType, GetAlertsOutputType } from 'zite-endpoints-sdk';
-import { Wallet, CheckCircle, Clock, TrendingUp, ArrowRight, RefreshCw, WifiOff, AlertTriangle, X, Bell, ChevronDown, ChevronUp } from 'lucide-react';
+import { getStats, getAlerts, checkDisconnect, sendHolidayGreetings, GetStatsOutputType, GetAlertsOutputType } from 'zite-endpoints-sdk';
+import { Wallet, CheckCircle, Clock, TrendingUp, ArrowRight, RefreshCw, WifiOff, AlertTriangle, X, Bell, ChevronDown, ChevronUp, Gift, Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export default function HomePage() {
@@ -266,7 +267,62 @@ export default function HomePage() {
 
       </section>
 
+      {/* ── Holiday Greetings Section ── */}
+      <HolidayGreetings />
 
     </div>
+  );
+}
+
+function HolidayGreetings() {
+  const [sending, setSending] = useState<string | null>(null);
+
+  const handleSend = async (holiday: 'Christmas' | 'Easter') => {
+    setSending(holiday);
+    try {
+      const res = await sendHolidayGreetings({ holiday });
+      toast.success(
+        `${holiday} greetings sent! ${res.smsSent} of ${res.totalCustomers} customers received the message.`
+      );
+      if (res.smsFailed > 0) {
+        toast.error(`${res.smsFailed} message(s) failed to send.`);
+      }
+    } catch {
+      toast.error('Failed to send holiday greetings.');
+    } finally {
+      setSending(null);
+    }
+  };
+
+  return (
+    <section className="container mx-auto px-4 pb-8">
+      <div className="flex items-center gap-2 mb-4">
+        <Gift size={17} className="text-foreground" />
+        <h3 className="text-lg font-bold text-foreground">Holiday Greetings</h3>
+      </div>
+      <div className="bg-card rounded-2xl border border-border shadow-sm p-5">
+        <p className="text-sm text-muted-foreground mb-4">
+          Send festive SMS greetings to all customers with registered phone numbers.
+        </p>
+        <div className="flex flex-wrap gap-3">
+          <button
+            onClick={() => handleSend('Christmas')}
+            disabled={sending !== null}
+            className="inline-flex items-center gap-2 bg-primary text-primary-foreground font-semibold px-5 py-2.5 rounded-xl hover:bg-primary/90 transition disabled:opacity-50"
+          >
+            {sending === 'Christmas' ? <Loader2 size={16} className="animate-spin" /> : <Gift size={16} />}
+            Send Christmas Greetings
+          </button>
+          <button
+            onClick={() => handleSend('Easter')}
+            disabled={sending !== null}
+            className="inline-flex items-center gap-2 bg-secondary text-secondary-foreground font-semibold px-5 py-2.5 rounded-xl hover:bg-secondary/90 transition disabled:opacity-50"
+          >
+            {sending === 'Easter' ? <Loader2 size={16} className="animate-spin" /> : <Gift size={16} />}
+            Send Easter Greetings
+          </button>
+        </div>
+      </div>
+    </section>
   );
 }

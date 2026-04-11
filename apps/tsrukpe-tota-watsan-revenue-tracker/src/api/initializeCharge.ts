@@ -59,18 +59,32 @@ export default createEndpoint({
     console.log('[Paystack] Response status:', res.status);
     console.log('[Paystack] Response body:', rawText);
 
-    let json: { status: boolean; message: string; data?: { reference: string; status: string; display_text?: string } };
+    let json: { status: boolean; message: string; data?: { reference: string; status: string; display_text?: string; message?: string } };
     try {
       json = JSON.parse(rawText);
     } catch {
       return { success: false, error: `Paystack returned unexpected response: ${rawText.slice(0, 200)}`, rawResponse: rawText.slice(0, 500) };
     }
 
-    if (!json.status || !json.data) {
-      console.error('[Paystack] API error:', json.message);
+    // Extract the most specific error message available
+    const innerMessage = json.data?.message;
+    const outerMessage = json.message;
+
+    if (!json.status) {
+      // Prefer the inner data.message as it has the real reason (e.g. "Declined. Use test number...")
+      const errorMsg = innerMessage || outerMessage || 'Paystack error — check your API key and MoMo settings';
+      console.error('[Paystack] API error:', errorMsg, rawText.slice(0, 500));
       return {
         success: false,
-        error: json.message ?? 'Paystack error — check your API key and MoMo settings',
+        error: errorMsg,
+        rawResponse: rawText.slice(0, 500),
+      };
+    }
+
+    if (!json.data) {
+      return {
+        success: false,
+        error: outerMessage ?? 'Paystack returned no data',
         rawResponse: rawText.slice(0, 500),
       };
     }
@@ -81,9 +95,10 @@ export default createEndpoint({
     // Accepted statuses: pending, pay_offline, send_pin, send_otp
     const acceptedStatuses = ['pending', 'pay_offline', 'send_pin', 'send_otp', 'success'];
     if (!acceptedStatuses.includes(status)) {
+      const failMessage = innerMessage || display_text || `Unexpected status: "${status}"`;
       return {
         success: false,
-        error: `Paystack returned unexpected status "${status}". Message: ${display_text ?? ''}`,
+        error: failMessage,
         rawResponse: rawText.slice(0, 500),
       };
     }

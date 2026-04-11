@@ -100,16 +100,16 @@ export default function CustomersPage() {
         </div>
 
         {/* Stats bar */}
-        <div className="grid grid-cols-4 gap-3 mb-5">
+        <div className="grid grid-cols-4 gap-2 mb-5">
           {[
             { label: 'Total', value: stats.total, cls: 'text-foreground' },
             { label: 'Active', value: stats.active, cls: 'text-primary' },
             { label: 'Inactive', value: stats.inactive, cls: 'text-muted-foreground' },
             { label: 'Disconnected', value: stats.disconnected, cls: 'text-destructive' },
           ].map((s) => (
-            <div key={s.label} className="bg-card rounded-xl border border-border p-4 text-center shadow-sm">
-              <p className={`text-2xl font-bold ${s.cls}`}>{s.value}</p>
-              <p className="text-xs text-muted-foreground mt-0.5">{s.label}</p>
+            <div key={s.label} className="bg-card rounded-xl border border-border px-2 py-3 text-center shadow-sm">
+              <p className={`text-xl font-bold ${s.cls}`}>{s.value}</p>
+              <p className="text-[10px] leading-tight text-muted-foreground mt-0.5 break-words">{s.label}</p>
             </div>
           ))}
         </div>

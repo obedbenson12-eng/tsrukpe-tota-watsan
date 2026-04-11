@@ -1,8 +1,9 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   getReadings, saveReading, deleteReading,
-  getCustomers, checkDisconnect,
-  GetReadingsOutputType, GetCustomersOutputType,
+  getCustomers, checkDisconnect, getCustomerBill,
+  GetReadingsOutputType, GetCustomersOutputType, GetCustomerBillOutputType,
 } from 'zite-endpoints-sdk';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,12 +13,15 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { Gauge, Plus, Search, Trash2, CheckCircle, Clock, AlertCircle, X, UserCheck, Zap, MapPin, Wallet, WifiOff } from 'lucide-react';
+import { Gauge, Plus, Search, Trash2, CheckCircle, Clock, AlertCircle, X, UserCheck, Zap, MapPin, Wallet, WifiOff, ArrowRight, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import BillSheet, { BillSheetData } from '@/components/BillSheet';
 
 type Reading = GetReadingsOutputType['readings'][0];
 type Customer = GetCustomersOutputType['customers'][0];
+type CustomerBill = GetCustomerBillOutputType;
+
+const RECONNECTION_FEE = 50;
 
 const RATE = 5;
 const METER_FEE = 2;
@@ -34,6 +38,7 @@ const blankForm = {
 };
 
 export default function BillingPage() {
+  const navigate = useNavigate();
   const [readings, setReadings] = useState<Reading[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [loading, setLoading] = useState(true);
@@ -50,6 +55,8 @@ export default function BillingPage() {
   const [custSearch, setCustSearch] = useState('');
   const [showCustDrop, setShowCustDrop] = useState(false);
   const custRef = useRef<HTMLDivElement>(null);
+  const [disconnectedBill, setDisconnectedBill] = useState<CustomerBill | null>(null);
+  const [disconnectedBillLoading, setDisconnectedBillLoading] = useState(false);
 
   const prev = parseFloat(form.previousReading) || 0;
   const curr = parseFloat(form.currentReading) || 0;
@@ -112,6 +119,14 @@ export default function BillingPage() {
     setForm(f => ({ ...f, customerName: c.fullName ?? '', meterNumber: c.meterNumber ?? '' }));
     setCustSearch('');
     setShowCustDrop(false);
+    setDisconnectedBill(null);
+    if (c.status === 'Disconnected' && c.fullName) {
+      setDisconnectedBillLoading(true);
+      getCustomerBill({ customerName: c.fullName })
+        .then(res => setDisconnectedBill(res))
+        .catch(() => setDisconnectedBill(null))
+        .finally(() => setDisconnectedBillLoading(false));
+    }
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -353,27 +368,76 @@ export default function BillingPage() {
 
                   {/* Disconnection block banner */}
                   {isDisconnected && (
-                    <div className="mt-3 bg-destructive/10 border border-destructive/25 rounded-xl p-4 space-y-2">
+                    <div className="mt-3 bg-destructive/5 border border-destructive/30 rounded-xl p-4 space-y-3">
                       <div className="flex items-center gap-2">
                         <WifiOff size={16} className="text-destructive flex-shrink-0" />
-                        <p className="text-sm font-bold text-destructive">Customer Disconnected — Cannot Record Bill</p>
+                        <p className="text-sm font-bold text-destructive">Customer Disconnected — Payment Required</p>
                       </div>
-                      <p className="text-xs text-destructive/80 leading-relaxed">
-                        This customer has been <strong>disconnected</strong> due to overdue unpaid bills (30+ days).
-                        New meter readings cannot be recorded until the account is reactivated.
+                      <p className="text-xs text-muted-foreground leading-relaxed">
+                        This customer was disconnected due to overdue bills. To record new readings, the account must first be reactivated by paying all outstanding debt and the reconnection fee.
                       </p>
-                      <div className="bg-card border border-border rounded-lg px-3 py-2.5 text-xs space-y-1.5 mt-1">
-                        <p className="font-semibold text-foreground">To reactivate this customer:</p>
-                        <p className="text-muted-foreground flex items-start gap-1.5">
-                          <span className="bg-primary text-primary-foreground rounded-full w-4 h-4 flex-shrink-0 flex items-center justify-center font-bold text-[10px] mt-0.5">1</span>
-                          Pay all outstanding water bill balance
-                        </p>
-                        <p className="text-muted-foreground flex items-start gap-1.5">
-                          <span className="bg-primary text-primary-foreground rounded-full w-4 h-4 flex-shrink-0 flex items-center justify-center font-bold text-[10px] mt-0.5">2</span>
-                          Pay <strong className="text-foreground">GHC 50.00 Reconnection Fee</strong>
-                        </p>
-                        <p className="text-muted-foreground mt-1">Go to the <strong className="text-foreground">Collect Revenue</strong> page to process these payments.</p>
-                      </div>
+
+                      {/* Payment Breakdown */}
+                      {disconnectedBillLoading ? (
+                        <div className="flex items-center gap-2 text-xs text-muted-foreground animate-pulse py-2">
+                          <Loader2 size={12} className="animate-spin" /> Calculating outstanding balance...
+                        </div>
+                      ) : (
+                        <div className="bg-card border border-border rounded-lg overflow-hidden">
+                          <div className="px-3 py-2 bg-muted border-b border-border">
+                            <p className="text-xs font-bold text-foreground uppercase tracking-wide">Payment Breakdown</p>
+                          </div>
+                          <div className="divide-y divide-border">
+                            {/* Outstanding Debt */}
+                            <div className="flex items-center justify-between px-3 py-2.5">
+                              <div>
+                                <p className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                                  <span className="bg-destructive text-destructive-foreground rounded-full w-4 h-4 flex-shrink-0 flex items-center justify-center font-bold text-[9px]">1</span>
+                                  Outstanding Water Bill Debt
+                                </p>
+                                {disconnectedBill?.hasBill && disconnectedBill.billCount && disconnectedBill.billCount > 1 && (
+                                  <p className="text-[10px] text-muted-foreground ml-5.5">{disconnectedBill.billCount} unpaid bills</p>
+                                )}
+                              </div>
+                              <span className="text-sm font-bold text-destructive">
+                                {disconnectedBill?.hasBill && disconnectedBill.balance && disconnectedBill.balance > 0
+                                  ? `GHC ${disconnectedBill.balance.toFixed(2)}`
+                                  : <span className="text-muted-foreground text-xs">No debt ✓</span>
+                                }
+                              </span>
+                            </div>
+                            {/* Reconnection Fee */}
+                            <div className="flex items-center justify-between px-3 py-2.5">
+                              <p className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                                <span className="bg-destructive text-destructive-foreground rounded-full w-4 h-4 flex-shrink-0 flex items-center justify-center font-bold text-[9px]">2</span>
+                                Reconnection Fee
+                              </p>
+                              <span className="text-sm font-bold text-destructive">GHC {RECONNECTION_FEE}.00</span>
+                            </div>
+                            {/* Total */}
+                            <div className="flex items-center justify-between px-3 py-3 bg-destructive/5">
+                              <p className="text-sm font-bold text-foreground">Total Amount to Pay</p>
+                              <span className="text-lg font-black text-destructive">
+                                GHC {((disconnectedBill?.balance ?? 0) + RECONNECTION_FEE).toFixed(2)}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* CTA Button */}
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/pay?customer=${encodeURIComponent(selectedCustomer?.fullName ?? '')}`)}
+                        className="w-full flex items-center justify-center gap-2 bg-destructive text-destructive-foreground font-bold py-3 rounded-xl text-sm hover:opacity-90 transition-opacity"
+                      >
+                        <WifiOff size={15} />
+                        Process Reconnection Payment
+                        <ArrowRight size={15} />
+                      </button>
+                      <p className="text-[10px] text-muted-foreground text-center">
+                        You will be taken to the payment page with this customer pre-selected
+                      </p>
                     </div>
                   )}
                 </div>

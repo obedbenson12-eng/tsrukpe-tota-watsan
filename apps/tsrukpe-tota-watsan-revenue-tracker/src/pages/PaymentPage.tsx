@@ -85,9 +85,20 @@ export default function PaymentPage() {
 
   const isMoMo = form.paymentMethod === 'Mobile Money';
 
-  // Load customers
+  // Load customers — then auto-select if ?customer= param is present
   useEffect(() => {
-    getCustomers({}).then(r => { setCustomers(r.customers); setCustomersLoaded(true); });
+    getCustomers({}).then(r => {
+      setCustomers(r.customers);
+      setCustomersLoaded(true);
+      const preselect = searchParams.get('customer');
+      if (preselect) {
+        const match = r.customers.find(
+          c => c.fullName?.toLowerCase() === preselect.toLowerCase()
+        );
+        if (match) selectCustomerFn(match, r.customers);
+      }
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Close dropdown on outside click
@@ -162,7 +173,7 @@ export default function PaymentPage() {
 
   const noResultsFound = customersLoaded && searchQuery.trim().length > 0 && filteredCustomers.length === 0;
 
-  const selectCustomer = (c: Customer) => {
+  const selectCustomerFn = (c: Customer, _customers?: Customer[]) => {
     setSelectedCustomer(c);
     setPhoneNumber(c.phoneNumber ?? '');
     setSearchQuery('');
@@ -174,18 +185,21 @@ export default function PaymentPage() {
         .then(res => {
           setBillInfo(res);
           if (c.status === 'Disconnected') {
-            // Pre-fill reconnection fee if no outstanding bills, otherwise bills first
-            if (!res.hasBill || !res.balance || res.balance === 0) {
-              setForm(f => ({ ...f, paymentType: 'Reconnection Fee', amountPaid: String(RECONNECTION_FEE) }));
-            } else {
-              setForm(f => ({ ...f, paymentType: 'Monthly Water Bill', amountPaid: res.balance!.toFixed(2) }));
-            }
+            // Step 1: clear bill debt first; if none, go straight to reconnection fee
+            const outstandingDebt = res.hasBill && res.balance && res.balance > 0 ? res.balance : 0;
+            setForm(f => ({
+              ...f,
+              paymentType: outstandingDebt > 0 ? 'Monthly Water Bill' : 'Reconnection Fee',
+              amountPaid: outstandingDebt > 0 ? outstandingDebt.toFixed(2) : String(RECONNECTION_FEE),
+            }));
           } else if (res.hasBill && res.balance && res.balance > 0) {
             setForm(f => ({ ...f, amountPaid: res.balance!.toFixed(2) }));
           }
         }).catch(() => setBillInfo(null)).finally(() => setBillLoading(false));
     }
   };
+
+  const selectCustomer = (c: Customer) => selectCustomerFn(c);
 
   const clearCustomer = () => {
     setSelectedCustomer(null); setPhoneNumber('');
@@ -381,41 +395,50 @@ export default function PaymentPage() {
                 </div>
                 {/* Disconnection banner */}
                 {selectedCustomer.status === 'Disconnected' && (
-                  <div className="mt-3 bg-destructive/10 border border-destructive/25 rounded-xl p-4 space-y-2">
-                    <div className="flex items-center gap-2">
-                      <WifiOff size={16} className="text-destructive flex-shrink-0" />
-                      <p className="text-sm font-bold text-destructive">Account Disconnected — Reconnection Required</p>
+                  <div className="mt-3 bg-destructive/5 border border-destructive/30 rounded-xl overflow-hidden">
+                    <div className="flex items-center gap-2 px-4 py-3 bg-destructive/10 border-b border-destructive/20">
+                      <WifiOff size={15} className="text-destructive flex-shrink-0" />
+                      <p className="text-sm font-bold text-destructive">Account Disconnected — Reconnection Payment</p>
                     </div>
-                    <p className="text-xs text-destructive/80 leading-relaxed">
-                      This customer was disconnected due to overdue unpaid bills. To reactivate their water supply, the following must be paid:
-                    </p>
-                    <div className="bg-card border border-border rounded-lg p-3 space-y-2 mt-1">
-                      <div className="flex items-center justify-between text-sm">
-                        <span className="text-muted-foreground flex items-center gap-1.5">
-                          <span className="bg-destructive text-destructive-foreground rounded-full w-4 h-4 flex items-center justify-center font-bold text-[10px]">1</span>
-                          Outstanding water bill balance
-                        </span>
-                        <span className="font-bold text-destructive">
-                          {billInfo?.balance ? `GHC ${billInfo.balance.toFixed(2)}` : '—'}
-                        </span>
+                    <div className="p-4 space-y-3">
+                      <p className="text-xs text-muted-foreground leading-relaxed">
+                        The amount below has been <strong>automatically calculated</strong>. Paying the full amount will clear all outstanding debt and reconnect this customer.
+                      </p>
+                      {/* Auto-calculated breakdown */}
+                      <div className="bg-card border border-border rounded-lg overflow-hidden">
+                        <div className="divide-y divide-border">
+                          <div className="flex items-center justify-between px-3 py-2.5 text-sm">
+                            <span className="text-muted-foreground flex items-center gap-1.5">
+                              <span className="bg-destructive text-destructive-foreground rounded-full w-4 h-4 flex-shrink-0 flex items-center justify-center font-bold text-[9px]">1</span>
+                              Outstanding debt
+                              {billInfo?.billCount && billInfo.billCount > 1 && (
+                                <span className="text-[10px] text-muted-foreground">({billInfo.billCount} bills)</span>
+                              )}
+                            </span>
+                            <span className="font-bold text-destructive">
+                              {billLoading ? '…' : billInfo?.balance && billInfo.balance > 0 ? `GHC ${billInfo.balance.toFixed(2)}` : <span className="text-muted-foreground text-xs">None ✓</span>}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between px-3 py-2.5 text-sm">
+                            <span className="text-muted-foreground flex items-center gap-1.5">
+                              <span className="bg-destructive text-destructive-foreground rounded-full w-4 h-4 flex-shrink-0 flex items-center justify-center font-bold text-[9px]">2</span>
+                              Reconnection fee
+                            </span>
+                            <span className="font-bold text-destructive">GHC {RECONNECTION_FEE}.00</span>
+                          </div>
+                          <div className="flex items-center justify-between px-3 py-3 bg-destructive/5">
+                            <span className="font-bold text-foreground text-sm">Total Pre-filled Below</span>
+                            <span className="text-base font-black text-destructive">
+                              GHC {((billInfo?.balance ?? 0) + RECONNECTION_FEE).toFixed(2)}
+                            </span>
+                          </div>
+                        </div>
                       </div>
-                      <div className="flex items-center justify-between text-sm">
-                        <span className="text-muted-foreground flex items-center gap-1.5">
-                          <span className="bg-destructive text-destructive-foreground rounded-full w-4 h-4 flex items-center justify-center font-bold text-[10px]">2</span>
-                          Reconnection fee
-                        </span>
-                        <span className="font-bold text-destructive">GHC {RECONNECTION_FEE}.00</span>
-                      </div>
-                      <div className="border-t border-border pt-2 flex items-center justify-between text-sm">
-                        <span className="font-semibold text-foreground">Total to pay</span>
-                        <span className="font-black text-destructive text-base">
-                          GHC {((billInfo?.balance ?? 0) + RECONNECTION_FEE).toFixed(2)}
-                        </span>
+                      <div className="flex items-center gap-2 bg-primary/5 border border-primary/20 rounded-lg px-3 py-2">
+                        <CheckCircle size={13} className="text-primary flex-shrink-0" />
+                        <p className="text-xs text-primary font-medium">Account will be <strong>automatically reactivated</strong> once payment is confirmed</p>
                       </div>
                     </div>
-                    <p className="text-xs text-muted-foreground">
-                      Pay the <strong>Reconnection Fee</strong> and <strong>Monthly Water Bill</strong> separately using the payment form below. The account will be automatically reactivated once both are cleared.
-                    </p>
                   </div>
                 )}
 
@@ -506,7 +529,12 @@ export default function PaymentPage() {
               <div>
                 <Label className="text-sm font-medium">
                   Amount (GHC) <span className="text-destructive">*</span>
-                  {billInfo?.hasBill && billInfo.balance && billInfo.balance > 0 && (
+                  {selectedCustomer?.status === 'Disconnected' && billInfo && (
+                    <span className="ml-2 text-xs text-destructive font-normal">
+                      Step {billInfo.hasBill && billInfo.balance && billInfo.balance > 0 ? '1: Clear bill debt, then pay reconnection fee' : '2: Pay GHC 50 reconnection fee to reactivate'}
+                    </span>
+                  )}
+                  {selectedCustomer?.status !== 'Disconnected' && billInfo?.hasBill && billInfo.balance && billInfo.balance > 0 && (
                     <span className="ml-2 text-xs text-amber-600 font-normal">
                       {billInfo.billCount && billInfo.billCount > 1
                         ? `(${billInfo.billCount} bills, GHC ${billInfo.balance.toFixed(2)} total)`

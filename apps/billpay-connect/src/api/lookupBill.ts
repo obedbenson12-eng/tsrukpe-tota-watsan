@@ -24,17 +24,24 @@ const customerSchema = z.object({
 
 export default createEndpoint({
   authenticated: true,
-  description: 'Look up bills for the logged-in customer by their account number',
-  inputSchema: z.object({ accountNumber: z.string() }),
+  description: 'Look up bills for any customer by their meter number — works for customers registered on the admin site',
+  inputSchema: z.object({ meterNumber: z.string() }),
   outputSchema: z.object({
     found: z.boolean(),
     customer: customerSchema.nullable(),
     bills: z.array(billSchema),
   }),
-  execute: async ({ input, context }) => {
-    const customer = await Customers.findOne({ id: context.user.id });
+  execute: async ({ input }) => {
+    // Search all customers by meter number (not restricted to logged-in user)
+    // This allows customers registered on the admin site to be found here
+    const result = await Customers.findAll({
+      filters: { meterNumber: input.meterNumber.trim() },
+      limit: 1,
+    });
 
-    if (!customer || customer.accountNumber !== input.accountNumber.trim()) {
+    const customer = result.records[0];
+
+    if (!customer) {
       return { found: false, customer: null, bills: [] };
     }
 
@@ -44,8 +51,8 @@ export default createEndpoint({
 
     let bills: typeof billSchema._type[] = [];
     if (billIds.length > 0) {
-      const result = await Bills.findAll({ filters: { id: { in: billIds } }, limit: 100 });
-      bills = result.records.map(b => ({
+      const billsResult = await Bills.findAll({ filters: { id: { in: billIds } }, limit: 100 });
+      bills = billsResult.records.map(b => ({
         id: b.id,
         billReference: b.billReference,
         billingPeriod: b.billingPeriod,
@@ -63,7 +70,7 @@ export default createEndpoint({
       customer: {
         id: customer.id,
         accountNumber: customer.accountNumber,
-        fullName: customer.fullName || `${customer.firstName || ''} ${customer.lastName || ''}`.trim() || 'Account Holder',
+        fullName: customer.fullName || `${customer.firstName || ''} ${customer.lastName || ''}`.trim() || 'Customer',
         meterNumber: customer.meterNumber,
         zone: customer.zone,
         address: customer.address,

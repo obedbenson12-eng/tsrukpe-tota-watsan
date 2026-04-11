@@ -20,7 +20,7 @@ type BillInfo = LookupBillOutputType['bills'][0];
 export default function Home() {
   const { user, isLoading, loginWithRedirect } = useAuth();
   const navigate = useNavigate();
-  const [accountNumber, setAccountNumber] = useState('');
+  const [meterNumber, setMeterNumber] = useState('');
   const [searching, setSearching] = useState(false);
   const [customer, setCustomer] = useState<CustomerInfo>(null);
   const [bills, setBills] = useState<BillInfo[]>([]);
@@ -28,18 +28,18 @@ export default function Home() {
 
   const handleLookup = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!accountNumber.trim()) return;
+    if (!meterNumber.trim()) return;
     setSearching(true);
     setSearched(false);
     try {
-      const result = await lookupBill({ accountNumber: accountNumber.trim() });
+      const result = await lookupBill({ meterNumber: meterNumber.trim() });
       if (result.found) {
         setCustomer(result.customer);
         setBills(result.bills);
       } else {
         setCustomer(null);
         setBills([]);
-        toast.error('Account not found. Please check your account number or contact the WATSAN office.');
+        toast.error('Meter number not found. Please check the number on your meter or contact the WATSAN office.');
       }
     } catch {
       toast.error('Something went wrong. Please try again.');
@@ -72,17 +72,17 @@ export default function Home() {
         <div className="bg-card border border-border rounded-lg p-7 mb-7 shadow-sm">
           <h2 className="text-xl font-semibold text-card-foreground mb-1">Find Your Bill</h2>
           <p className="text-sm text-muted-foreground mb-5">
-            Enter your WATSAN account number to view and pay your outstanding bills.
+            Enter the <span className="font-medium text-foreground">meter number</span> on your water meter to view and pay your outstanding bills.
           </p>
           <form onSubmit={handleLookup} className="flex gap-3">
             <Input
-              value={accountNumber}
-              onChange={e => setAccountNumber(e.target.value)}
-              placeholder="e.g. WS-00421"
+              value={meterNumber}
+              onChange={e => setMeterNumber(e.target.value)}
+              placeholder="e.g. MT-2241"
               disabled={searching}
               className="flex-1"
             />
-            <Button type="submit" disabled={searching || !accountNumber.trim()}>
+            <Button type="submit" disabled={searching || !meterNumber.trim()}>
               {searching ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
               <span className="ml-2 hidden sm:inline">Search</span>
             </Button>
@@ -115,7 +115,7 @@ export default function Home() {
             <AlertCircle className="w-8 h-8 text-muted-foreground" />
             <p className="font-medium text-foreground">Account not found</p>
             <p className="text-sm text-muted-foreground max-w-xs">
-              Make sure the account number matches your WATSAN bill exactly. Contact our office if you need help.
+              Make sure you enter the meter number shown on your water meter exactly. Contact our office if you need help.
             </p>
           </div>
         )}
@@ -138,7 +138,7 @@ function LandingPage({ onSignIn, onSignUp }: { onSignIn: () => void; onSignUp: (
         <div className="flex flex-col gap-3 max-w-md">
           <h1 className="text-4xl font-bold text-foreground leading-tight">Pay Your Water Bill</h1>
           <p className="text-lg text-muted-foreground">
-            The Tsrukpe-Tota WATSAN online bill payment portal. Create an account or sign in to view and pay your water bills via Mobile Money.
+            The Tsrukpe-Tota WATSAN online bill payment portal. Sign in and enter your <strong className="text-foreground font-semibold">meter number</strong> to view and pay your water bills via Mobile Money.
           </p>
         </div>
         <div className="flex items-center gap-4">

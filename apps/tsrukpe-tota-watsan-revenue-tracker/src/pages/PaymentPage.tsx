@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   submitPayment, getCustomers, getCustomerBill,
-  initializeCharge, verifyPaystackPayment,
+  initializeCharge, verifyPaystackPayment, submitOtp,
   GetCustomersOutputType,
 } from 'zite-endpoints-sdk';
 import { Input } from '@/components/ui/input';
@@ -26,7 +26,7 @@ type SuccessData = {
   location: string; timestamp: string; smsSent: boolean;
   billUpdated: boolean; billStatus?: string; billBalance?: number;
 };
-type MoMoState = 'idle' | 'sending' | 'waiting' | 'timeout';
+type MoMoState = 'idle' | 'sending' | 'waiting' | 'otp' | 'submitting_otp' | 'timeout';
 
 const defaultForm = {
   amountPaid: '', paymentType: 'Monthly Water Bill', paymentMethod: 'Cash',
@@ -83,6 +83,7 @@ export default function PaymentPage() {
   const [momoState, setMomoState] = useState<MoMoState>('idle');
   const [momoRef, setMomoRef] = useState('');
   const [momoHint, setMomoHint] = useState('');
+  const [otpValue, setOtpValue] = useState('');
   const [pollCount, setPollCount] = useState(0);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -137,7 +138,7 @@ export default function PaymentPage() {
 
   const resetMoMo = () => {
     if (pollRef.current) clearInterval(pollRef.current);
-    setMomoState('idle'); setMomoRef(''); setMomoHint(''); setPollCount(0);
+    setMomoState('idle'); setMomoRef(''); setMomoHint(''); setPollCount(0); setOtpValue('');
   };
 
   const recordMoMoSuccess = (ref: string, amount: number, timestamp: string, billUpdated: boolean, billStatus?: string, billBalance?: number, receiptNumber?: string) => {
@@ -187,6 +188,26 @@ export default function PaymentPage() {
     }, 5000);
   };
 
+  const handleSubmitOtp = async () => {
+    if (!otpValue.trim()) { toast.error('Please enter the OTP code.'); return; }
+    setMomoState('submitting_otp');
+    try {
+      const res = await submitOtp({ otp: otpValue.trim(), reference: momoRef });
+      if (!res.success) {
+        toast.error(res.error ?? 'Invalid OTP. Please try again.');
+        setMomoState('otp');
+        return;
+      }
+      // OTP accepted — now poll for final confirmation
+      setMomoHint('OTP accepted. Waiting for payment confirmation…');
+      setMomoState('waiting');
+      startPolling(momoRef);
+    } catch {
+      toast.error('Network error. Could not submit OTP. Please try again.');
+      setMomoState('otp');
+    }
+  };
+
   const handleSendMoMoPrompt = async () => {
     if (!selectedCustomer) { toast.error('Please select a customer.'); return; }
     if (!form.amountPaid || parseFloat(form.amountPaid) <= 0) { toast.error('Enter a valid amount.'); return; }
@@ -210,14 +231,19 @@ export default function PaymentPage() {
       }
 
       setMomoRef(res.reference);
-      // Show USSD instructions for pay_offline, otherwise generic PIN message
-      if (res.status === 'pay_offline') {
+      // send_otp = Paystack sent a code to the customer's phone — we must collect and submit it
+      if (res.status === 'send_otp') {
+        setMomoHint(res.displayText || 'A code was sent to the customer\'s phone. Ask them for the code and enter it below.');
+        setMomoState('otp');
+      } else if (res.status === 'pay_offline') {
         setMomoHint(res.displayText || (momoProvider === 'mtn' ? 'Ask customer to dial *170# → My Approvals → Approve' : momoProvider === 'vod' ? 'Ask customer to dial *110# → Pay Bill → Approve' : 'Ask customer to dial *110# → Approve'));
+        setMomoState('waiting');
+        startPolling(res.reference);
       } else {
         setMomoHint(res.displayText || 'Customer will receive a prompt — ask them to enter their MoMo PIN to approve.');
+        setMomoState('waiting');
+        startPolling(res.reference);
       }
-      setMomoState('waiting');
-      startPolling(res.reference);
     } catch {
       toast.error('Network error. Could not reach payment server. Please try again.', { duration: 8000 });
       setMomoState('idle');
@@ -503,6 +529,47 @@ export default function PaymentPage() {
                   <Textarea value={form.notes} onChange={e => set('notes', e.target.value)} placeholder="Additional remarks..." className="mt-1 resize-none" rows={3} />
                 </div>
               )}
+            </div>
+          )}
+
+          {/* MoMo — OTP required */}
+          {selectedCustomer && isMoMo && (momoState === 'otp' || momoState === 'submitting_otp') && (
+            <div className="bg-card border border-primary/30 rounded-2xl p-5 space-y-4">
+              <div className="flex items-start gap-3">
+                <div className="bg-primary/10 rounded-full p-2.5 flex-shrink-0">
+                  <MessageSquare size={18} className="text-primary" />
+                </div>
+                <div>
+                  <p className="font-bold text-foreground text-sm">Enter the OTP code</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">{momoHint}</p>
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label className="text-sm font-medium">OTP / Code from customer's phone <span className="text-destructive">*</span></Label>
+                <Input
+                  value={otpValue}
+                  onChange={e => setOtpValue(e.target.value)}
+                  placeholder="e.g. 574199"
+                  className="text-xl font-mono tracking-widest text-center"
+                  maxLength={8}
+                  inputMode="numeric"
+                  autoFocus
+                  disabled={momoState === 'submitting_otp'}
+                  onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleSubmitOtp(); } }}
+                />
+              </div>
+              <div className="flex gap-2">
+                <Button type="button" variant="outline" size="sm" onClick={resetMoMo} className="flex-shrink-0" disabled={momoState === 'submitting_otp'}>
+                  Cancel
+                </Button>
+                <Button type="button" onClick={handleSubmitOtp} disabled={momoState === 'submitting_otp' || !otpValue.trim()}
+                  className="flex-1 bg-primary text-primary-foreground font-bold flex items-center justify-center gap-2">
+                  {momoState === 'submitting_otp'
+                    ? <><RefreshCw size={14} className="animate-spin" /> Verifying…</>
+                    : <><CheckCircle size={14} /> Submit OTP & Confirm Payment</>}
+                </Button>
+              </div>
+              <p className="text-xs text-muted-foreground font-mono">Ref: {momoRef}</p>
             </div>
           )}
 

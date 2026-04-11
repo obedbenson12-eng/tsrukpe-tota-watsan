@@ -1,0 +1,81 @@
+import { z } from 'zod';
+import { createEndpoint, Customers, WaterReadings } from 'zite-integrations-backend-sdk';
+
+export default createEndpoint({
+  description: 'Get staff alert data: disconnected customers, overdue warnings, and outstanding balance',
+  inputSchema: z.object({}),
+  outputSchema: z.object({
+    disconnectedCount: z.number(),
+    disconnectedCustomers: z.array(z.string()),
+    overdueWarnings: z.array(z.object({
+      customerName: z.string(),
+      daysOverdue: z.number(),
+      amountOwed: z.number(),
+    })),
+    totalOutstandingBalance: z.number(),
+    unpaidBillsCount: z.number(),
+  }),
+  execute: async () => {
+    // Fetch disconnected customers and all unpaid/partial readings in parallel
+    const [disconnectedResult, readingsResult] = await Promise.all([
+      Customers.findAll({ filters: { status: 'Disconnected' }, limit: 500 }),
+      WaterReadings.findAll({ limit: 1000 }),
+    ]);
+
+    const disconnectedCustomers = disconnectedResult.records
+      .map(c => c.fullName ?? 'Unknown')
+      .filter(Boolean);
+    const disconnectedCount = disconnectedCustomers.length;
+
+    // Filter unpaid/partial readings
+    const unpaidReadings = readingsResult.records.filter(
+      r => r.billStatus === 'Unpaid' || r.billStatus === 'Partial'
+    );
+
+    // Total outstanding balance
+    const totalOutstandingBalance = unpaidReadings.reduce((sum, r) => {
+      const due = r.amountDue ?? 0;
+      const paid = r.amountPaid ?? 0;
+      return sum + Math.max(0, due - paid);
+    }, 0);
+
+    const unpaidBillsCount = unpaidReadings.length;
+
+    // Find customers with oldest unpaid bill in 20–29 day range (approaching 30-day cutoff)
+    const now = new Date();
+    const customerOldestBill: Record<string, { date: Date; days: number; amountOwed: number }> = {};
+
+    for (const r of unpaidReadings) {
+      if (!r.readingMonth || !r.customerName) continue;
+      const billDate = new Date(
+        r.readingMonth.includes('T') ? r.readingMonth : r.readingMonth + 'T00:00:00'
+      );
+      if (isNaN(billDate.getTime())) continue;
+
+      const days = (now.getTime() - billDate.getTime()) / (1000 * 60 * 60 * 24);
+      const amountOwed = Math.max(0, (r.amountDue ?? 0) - (r.amountPaid ?? 0));
+      const existing = customerOldestBill[r.customerName];
+
+      if (!existing || billDate < existing.date) {
+        customerOldestBill[r.customerName] = { date: billDate, days, amountOwed };
+      }
+    }
+
+    const overdueWarnings = Object.entries(customerOldestBill)
+      .filter(([, info]) => info.days >= 20 && info.days < 30)
+      .map(([name, info]) => ({
+        customerName: name,
+        daysOverdue: Math.floor(info.days),
+        amountOwed: info.amountOwed,
+      }))
+      .sort((a, b) => b.daysOverdue - a.daysOverdue); // most urgent first
+
+    return {
+      disconnectedCount,
+      disconnectedCustomers,
+      overdueWarnings,
+      totalOutstandingBalance,
+      unpaidBillsCount,
+    };
+  },
+});

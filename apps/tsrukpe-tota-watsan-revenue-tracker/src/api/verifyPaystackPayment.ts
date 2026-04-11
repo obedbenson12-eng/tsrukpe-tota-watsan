@@ -17,11 +17,17 @@ async function tryReactivate(customerName: string): Promise<boolean> {
   );
   if (hasOpenBills) return false;
 
-  const { records: reconPayments } = await Payments.findAll({
-    filters: { fullName: customerName, paymentType: 'Reconnection Fee' },
-    limit: 10,
-  });
-  if (reconPayments.length === 0) return false;
+  const hasBillHistory = bills.length > 0;
+
+  if (hasBillHistory) {
+    // Previously connected and billed → system-disconnected, requires reconnection fee
+    const { records: reconPayments } = await Payments.findAll({
+      filters: { fullName: customerName, paymentType: 'Reconnection Fee' },
+      limit: 10,
+    });
+    if (reconPayments.length === 0) return false;
+  }
+  // No bill history = manually registered as Disconnected by staff — no reconnection fee required
 
   await Customers.update({ id: customer.id, record: { status: 'Active' } });
   return true;

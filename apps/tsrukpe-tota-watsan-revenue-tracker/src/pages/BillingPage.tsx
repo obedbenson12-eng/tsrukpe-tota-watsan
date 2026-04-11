@@ -368,45 +368,32 @@ export default function BillingPage() {
 
                   {/* Disconnection block banner */}
                   {isDisconnected && (
-                    <div className="mt-3 bg-destructive/5 border border-destructive/30 rounded-xl p-4 space-y-3">
-                      <div className="flex items-center gap-2">
-                        <WifiOff size={16} className="text-destructive flex-shrink-0" />
-                        <p className="text-sm font-bold text-destructive">Customer Disconnected — Payment Required</p>
+                    disconnectedBillLoading ? (
+                      <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground animate-pulse py-2 px-1">
+                        <Loader2 size={12} className="animate-spin" /> Checking account status...
                       </div>
-                      <p className="text-xs text-muted-foreground leading-relaxed">
-                        This customer was disconnected due to overdue bills. To record new readings, the account must first be reactivated by paying all outstanding debt and the reconnection fee.
-                      </p>
-
-                      {/* Payment Breakdown */}
-                      {disconnectedBillLoading ? (
-                        <div className="flex items-center gap-2 text-xs text-muted-foreground animate-pulse py-2">
-                          <Loader2 size={12} className="animate-spin" /> Calculating outstanding balance...
+                    ) : (disconnectedBill?.balance ?? 0) > 0 ? (
+                      /* System-disconnected: has outstanding debt → debt + GHC 50 fee */
+                      <div className="mt-3 bg-destructive/5 border border-destructive/30 rounded-xl p-4 space-y-3">
+                        <div className="flex items-center gap-2">
+                          <WifiOff size={16} className="text-destructive flex-shrink-0" />
+                          <p className="text-sm font-bold text-destructive">Customer Disconnected — Payment Required</p>
                         </div>
-                      ) : (
+                        <p className="text-xs text-muted-foreground leading-relaxed">
+                          This customer was disconnected due to overdue bills. Pay the outstanding debt and reconnection fee to reactivate.
+                        </p>
                         <div className="bg-card border border-border rounded-lg overflow-hidden">
-                          <div className="px-3 py-2 bg-muted border-b border-border">
-                            <p className="text-xs font-bold text-foreground uppercase tracking-wide">Payment Breakdown</p>
-                          </div>
                           <div className="divide-y divide-border">
-                            {/* Outstanding Debt */}
                             <div className="flex items-center justify-between px-3 py-2.5">
-                              <div>
-                                <p className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                                  <span className="bg-destructive text-destructive-foreground rounded-full w-4 h-4 flex-shrink-0 flex items-center justify-center font-bold text-[9px]">1</span>
-                                  Outstanding Water Bill Debt
-                                </p>
-                                {disconnectedBill?.hasBill && disconnectedBill.billCount && disconnectedBill.billCount > 1 && (
-                                  <p className="text-[10px] text-muted-foreground ml-5.5">{disconnectedBill.billCount} unpaid bills</p>
+                              <p className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                                <span className="bg-destructive text-destructive-foreground rounded-full w-4 h-4 flex-shrink-0 flex items-center justify-center font-bold text-[9px]">1</span>
+                                Outstanding Water Bill Debt
+                                {disconnectedBill?.billCount && disconnectedBill.billCount > 1 && (
+                                  <span className="text-[10px] text-muted-foreground font-normal">({disconnectedBill.billCount} bills)</span>
                                 )}
-                              </div>
-                              <span className="text-sm font-bold text-destructive">
-                                {disconnectedBill?.hasBill && disconnectedBill.balance && disconnectedBill.balance > 0
-                                  ? `GHC ${disconnectedBill.balance.toFixed(2)}`
-                                  : <span className="text-muted-foreground text-xs">No debt ✓</span>
-                                }
-                              </span>
+                              </p>
+                              <span className="text-sm font-bold text-destructive">GHC {disconnectedBill!.balance!.toFixed(2)}</span>
                             </div>
-                            {/* Reconnection Fee */}
                             <div className="flex items-center justify-between px-3 py-2.5">
                               <p className="text-xs font-semibold text-foreground flex items-center gap-1.5">
                                 <span className="bg-destructive text-destructive-foreground rounded-full w-4 h-4 flex-shrink-0 flex items-center justify-center font-bold text-[9px]">2</span>
@@ -414,31 +401,55 @@ export default function BillingPage() {
                               </p>
                               <span className="text-sm font-bold text-destructive">GHC {RECONNECTION_FEE}.00</span>
                             </div>
-                            {/* Total */}
                             <div className="flex items-center justify-between px-3 py-3 bg-destructive/5">
-                              <p className="text-sm font-bold text-foreground">Total Amount to Pay</p>
-                              <span className="text-lg font-black text-destructive">
-                                GHC {((disconnectedBill?.balance ?? 0) + RECONNECTION_FEE).toFixed(2)}
+                              <p className="text-sm font-bold text-foreground">Total to Pay</p>
+                              <span className="text-base font-black text-destructive">
+                                GHC {(disconnectedBill!.balance! + RECONNECTION_FEE).toFixed(2)}
                               </span>
                             </div>
                           </div>
                         </div>
-                      )}
-
-                      {/* CTA Button */}
-                      <button
-                        type="button"
-                        onClick={() => navigate(`/pay?customer=${encodeURIComponent(selectedCustomer?.fullName ?? '')}`)}
-                        className="w-full flex items-center justify-center gap-2 bg-destructive text-destructive-foreground font-bold py-3 rounded-xl text-sm hover:opacity-90 transition-opacity"
-                      >
-                        <WifiOff size={15} />
-                        Process Reconnection Payment
-                        <ArrowRight size={15} />
-                      </button>
-                      <p className="text-[10px] text-muted-foreground text-center">
-                        You will be taken to the payment page with this customer pre-selected
-                      </p>
-                    </div>
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/pay?customer=${encodeURIComponent(selectedCustomer?.fullName ?? '')}`)}
+                          className="w-full flex items-center justify-center gap-2 bg-destructive text-destructive-foreground font-bold py-3 rounded-xl text-sm hover:opacity-90 transition-opacity"
+                        >
+                          <WifiOff size={15} />
+                          Process Reconnection Payment
+                          <ArrowRight size={15} />
+                        </button>
+                      </div>
+                    ) : (
+                      /* Staff-registered as Disconnected: no debt, no reconnection fee */
+                      <div className="mt-3 bg-amber-50 border border-amber-200 rounded-xl p-4 space-y-3">
+                        <div className="flex items-center gap-2">
+                          <WifiOff size={16} className="text-amber-700 flex-shrink-0" />
+                          <p className="text-sm font-bold text-amber-800">Account Marked as Disconnected — No Outstanding Balance</p>
+                        </div>
+                        <p className="text-xs text-amber-700 leading-relaxed">
+                          This account was manually set as <strong>Disconnected</strong> during registration with no outstanding debt. <strong>No reconnection fee applies.</strong>
+                        </p>
+                        <div className="bg-white border border-amber-200 rounded-lg px-3 py-2.5 flex items-center justify-between">
+                          <span className="text-xs font-semibold text-amber-800">Outstanding Balance</span>
+                          <span className="text-sm font-bold text-green-700">None ✓</span>
+                        </div>
+                        <div className="bg-white border border-amber-200 rounded-lg px-3 py-2.5 flex items-center justify-between">
+                          <span className="text-xs font-semibold text-amber-800">Reconnection Fee</span>
+                          <span className="text-sm font-bold text-green-700">Not applicable ✓</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/pay?customer=${encodeURIComponent(selectedCustomer?.fullName ?? '')}`)}
+                          className="w-full flex items-center justify-center gap-2 bg-amber-600 text-white font-bold py-3 rounded-xl text-sm hover:opacity-90 transition-opacity"
+                        >
+                          Process Payment to Reactivate
+                          <ArrowRight size={15} />
+                        </button>
+                        <p className="text-[10px] text-amber-600 text-center">
+                          Any payment on the payment page will reactivate this account
+                        </p>
+                      </div>
+                    )
                   )}
                 </div>
               ) : (

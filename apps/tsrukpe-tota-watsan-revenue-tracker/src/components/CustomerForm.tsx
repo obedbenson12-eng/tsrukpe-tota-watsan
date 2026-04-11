@@ -310,10 +310,10 @@ export default function CustomerForm({ customer, onSaved, onCancel }: Props) {
           <Input
             value={form.areaCode}
             onChange={(e) => set('areaCode', e.target.value)}
-            placeholder="ND-001, Zone A"
+            placeholder="Area code"
             className="mt-1"
           />
-          <p className="text-xs text-muted-foreground mt-1">Local area or zone code</p>
+          <p className="text-xs text-muted-foreground mt-1">Enter the local area or zone code</p>
         </div>
 
         {/* GPS Address */}

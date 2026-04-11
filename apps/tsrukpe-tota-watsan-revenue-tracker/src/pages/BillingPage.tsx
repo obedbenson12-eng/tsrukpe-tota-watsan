@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   getReadings, saveReading, deleteReading,
-  getCustomers, checkDisconnect, getCustomerBill,
+  getCustomers, checkDisconnect, getCustomerBill, addOldDebt,
   GetReadingsOutputType, GetCustomersOutputType, GetCustomerBillOutputType,
 } from 'zite-endpoints-sdk';
 import { Button } from '@/components/ui/button';
@@ -13,7 +13,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { Gauge, Plus, Search, Trash2, CheckCircle, Clock, AlertCircle, X, UserCheck, Zap, MapPin, Wallet, WifiOff, ArrowRight, Loader2 } from 'lucide-react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Gauge, Plus, Search, Trash2, CheckCircle, Clock, AlertCircle, X, UserCheck, Zap, MapPin, Wallet, WifiOff, ArrowRight, Loader2, History } from 'lucide-react';
 import { toast } from 'sonner';
 import BillSheet, { BillSheetData } from '@/components/BillSheet';
 
@@ -57,6 +58,16 @@ export default function BillingPage() {
   const custRef = useRef<HTMLDivElement>(null);
   const [disconnectedBill, setDisconnectedBill] = useState<CustomerBill | null>(null);
   const [disconnectedBillLoading, setDisconnectedBillLoading] = useState(false);
+  const [activeTab, setActiveTab] = useState<'new' | 'old'>('new');
+
+  // Old debt form state
+  const blankOldDebt = { customerName: '', meterNumber: '', debtMonth: new Date().toISOString().slice(0, 7) + '-01', amountDue: '', notes: 'Old debt from manual records', recordedBy: '' };
+  const [oldDebtForm, setOldDebtForm] = useState(blankOldDebt);
+  const [oldDebtCustomer, setOldDebtCustomer] = useState<Customer | null>(null);
+  const [oldDebtCustSearch, setOldDebtCustSearch] = useState('');
+  const [showOldDebtDrop, setShowOldDebtDrop] = useState(false);
+  const [savingOldDebt, setSavingOldDebt] = useState(false);
+  const oldDebtCustRef = useRef<HTMLDivElement>(null);
 
   const prev = parseFloat(form.previousReading) || 0;
   const curr = parseFloat(form.currentReading) || 0;
@@ -93,6 +104,7 @@ export default function BillingPage() {
   useEffect(() => {
     const h = (e: MouseEvent) => {
       if (custRef.current && !custRef.current.contains(e.target as Node)) setShowCustDrop(false);
+      if (oldDebtCustRef.current && !oldDebtCustRef.current.contains(e.target as Node)) setShowOldDebtDrop(false);
     };
     document.addEventListener('mousedown', h);
     return () => document.removeEventListener('mousedown', h);
@@ -107,11 +119,58 @@ export default function BillingPage() {
 
   const set = (k: string, v: string) => setForm(f => ({ ...f, [k]: v }));
 
-  const openAdd = () => {
+  const openAdd = (tab: 'new' | 'old' = 'new') => {
     setSelectedCustomer(null);
     setCustSearch('');
     setForm(blankForm);
+    setOldDebtCustomer(null);
+    setOldDebtCustSearch('');
+    setOldDebtForm(blankOldDebt);
+    setActiveTab(tab);
     setFormOpen(true);
+  };
+
+  const filteredOldDebtCustomers = oldDebtCustSearch.trim()
+    ? customers.filter(c =>
+        c.fullName?.toLowerCase().includes(oldDebtCustSearch.toLowerCase()) ||
+        c.meterNumber?.toLowerCase().includes(oldDebtCustSearch.toLowerCase())
+      )
+    : [];
+
+  const selectOldDebtCustomer = (c: Customer) => {
+    setOldDebtCustomer(c);
+    setOldDebtForm(f => ({ ...f, customerName: c.fullName ?? '', meterNumber: c.meterNumber ?? '' }));
+    setOldDebtCustSearch('');
+    setShowOldDebtDrop(false);
+  };
+
+  const setOldDebt = (k: string, v: string) => setOldDebtForm(f => ({ ...f, [k]: v }));
+
+  const handleSaveOldDebt = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!oldDebtForm.customerName.trim()) { toast.error('Please select a customer.'); return; }
+    const amount = parseFloat(oldDebtForm.amountDue);
+    if (!amount || amount <= 0) { toast.error('Please enter a valid amount.'); return; }
+    setSavingOldDebt(true);
+    try {
+      await addOldDebt({
+        customerName: oldDebtForm.customerName,
+        meterNumber: oldDebtForm.meterNumber,
+        debtMonth: oldDebtForm.debtMonth,
+        amountDue: amount,
+        notes: oldDebtForm.notes,
+        recordedBy: oldDebtForm.recordedBy,
+      });
+      toast.success(`Old debt of GHC ${amount.toFixed(2)} added for ${oldDebtForm.customerName}`);
+      setOldDebtCustomer(null);
+      setOldDebtCustSearch('');
+      setOldDebtForm(blankOldDebt);
+      load();
+    } catch {
+      toast.error('Failed to save old debt.');
+    } finally {
+      setSavingOldDebt(false);
+    }
   };
 
   const selectCustomer = (c: Customer) => {
@@ -212,9 +271,14 @@ export default function BillingPage() {
             <h2 className="text-2xl font-bold text-foreground">Water Billing</h2>
             <p className="text-muted-foreground text-sm mt-0.5">1 unit = GHC {RATE}.00 + GHC {METER_FEE}.00 meter fee · Track meter readings & bills</p>
           </div>
-          <Button onClick={openAdd} className="bg-primary text-primary-foreground font-bold flex items-center gap-2">
-            <Plus size={16} /> Record Reading
-          </Button>
+          <div className="flex gap-2">
+            <Button onClick={() => openAdd('old')} variant="outline" className="font-semibold flex items-center gap-2 border-amber-300 text-amber-700 hover:bg-amber-50">
+              <History size={15} /> Old Debt
+            </Button>
+            <Button onClick={() => openAdd('new')} className="bg-primary text-primary-foreground font-bold flex items-center gap-2">
+              <Plus size={16} /> Record Reading
+            </Button>
+          </div>
         </div>
 
         {/* Stats */}
@@ -266,7 +330,7 @@ export default function BillingPage() {
             <Gauge size={36} className="text-muted-foreground mx-auto mb-3" />
             <p className="font-semibold text-foreground">No readings found</p>
             <p className="text-sm text-muted-foreground mt-1">Record the first meter reading to get started</p>
-            <Button onClick={openAdd} className="mt-4 bg-primary text-primary-foreground">Record Reading</Button>
+            <Button onClick={() => openAdd('new')} className="mt-4 bg-primary text-primary-foreground">Record Reading</Button>
           </div>
         ) : (
           <div className="space-y-3">
@@ -337,9 +401,117 @@ export default function BillingPage() {
       <Dialog open={formOpen} onOpenChange={setFormOpen}>
         <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto" aria-describedby={undefined}>
           <DialogHeader>
-            <DialogTitle>Record Meter Reading</DialogTitle>
+            <DialogTitle>{activeTab === 'old' ? 'Add Old Debt' : 'Record Meter Reading'}</DialogTitle>
           </DialogHeader>
 
+          <Tabs value={activeTab} onValueChange={v => setActiveTab(v as 'new' | 'old')} className="w-full">
+            <TabsList className="grid w-full grid-cols-2 mb-4">
+              <TabsTrigger value="new" className="flex items-center gap-1.5">
+                <Gauge size={14} /> New Reading
+              </TabsTrigger>
+              <TabsTrigger value="old" className="flex items-center gap-1.5">
+                <History size={14} /> Add Old Debt
+              </TabsTrigger>
+            </TabsList>
+
+            {/* ── ADD OLD DEBT TAB ── */}
+            <TabsContent value="old">
+              <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 mb-4 flex items-start gap-2">
+                <History size={15} className="text-amber-600 mt-0.5 flex-shrink-0" />
+                <p className="text-xs text-amber-800 leading-relaxed">
+                  Use this to enter <strong>existing debt</strong> from your manual records before going live. This creates an unpaid bill the customer will need to settle.
+                </p>
+              </div>
+
+              <form onSubmit={handleSaveOldDebt} className="space-y-4">
+                {/* Customer */}
+                <div>
+                  <Label className="text-sm font-medium mb-1 block">Customer <span className="text-destructive">*</span></Label>
+                  {oldDebtCustomer ? (
+                    <div className="flex items-center justify-between gap-2 border rounded-xl px-3 py-2.5 bg-primary/5 border-primary/20">
+                      <div className="flex items-center gap-2">
+                        <UserCheck size={16} className="text-primary flex-shrink-0" />
+                        <div>
+                          <p className="text-sm font-semibold text-foreground">{oldDebtCustomer.fullName}</p>
+                          <p className="text-xs text-muted-foreground">{oldDebtCustomer.meterNumber ?? 'No meter'} · {oldDebtCustomer.location ?? ''}</p>
+                        </div>
+                      </div>
+                      <button type="button" onClick={() => { setOldDebtCustomer(null); setOldDebt('customerName', ''); setOldDebt('meterNumber', ''); }} className="p-1 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive">
+                        <X size={14} />
+                      </button>
+                    </div>
+                  ) : (
+                    <div ref={oldDebtCustRef} className="relative">
+                      <div className="relative">
+                        <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                        <Input value={oldDebtCustSearch} onChange={e => { setOldDebtCustSearch(e.target.value); setShowOldDebtDrop(true); }} onFocus={() => setShowOldDebtDrop(true)}
+                          placeholder={`Search ${customers.length} customers...`} className="pl-8" />
+                      </div>
+                      {showOldDebtDrop && oldDebtCustSearch.trim().length > 0 && (
+                        <div className="absolute z-50 top-full mt-1 w-full bg-card border border-border rounded-xl shadow-lg overflow-hidden">
+                          {filteredOldDebtCustomers.length === 0 ? (
+                            <div className="px-4 py-3 text-sm text-muted-foreground text-center">No match found</div>
+                          ) : (
+                            <ul className="max-h-48 overflow-y-auto">
+                              {filteredOldDebtCustomers.map(c => (
+                                <li key={c.id}>
+                                  <button type="button" onClick={() => selectOldDebtCustomer(c)} className="w-full text-left px-4 py-3 hover:bg-primary/5 transition-colors border-b border-border last:border-0">
+                                    <p className="font-semibold text-sm text-foreground">{c.fullName}</p>
+                                    <p className="text-xs text-muted-foreground">{c.meterNumber ? `Meter: ${c.meterNumber}` : ''} {c.location ?? ''}</p>
+                                  </button>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </div>
+                      )}
+                      {!oldDebtCustomer && (
+                        <Input value={oldDebtForm.customerName} onChange={e => setOldDebt('customerName', e.target.value)} placeholder="Or type name manually..." className="mt-2 text-sm" />
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {/* Amount + Month */}
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <Label className="text-sm font-medium">Amount Owed (GHC) <span className="text-destructive">*</span></Label>
+                    <Input type="number" min="0.01" step="0.01" value={oldDebtForm.amountDue} onChange={e => setOldDebt('amountDue', e.target.value)} placeholder="e.g. 80.00" className="mt-1" />
+                  </div>
+                  <div>
+                    <Label className="text-sm font-medium">Month of Debt</Label>
+                    <Input type="month" value={oldDebtForm.debtMonth.slice(0, 7)} onChange={e => setOldDebt('debtMonth', e.target.value + '-01')} className="mt-1" />
+                  </div>
+                </div>
+
+                {/* Preview */}
+                {parseFloat(oldDebtForm.amountDue) > 0 && (
+                  <div className="bg-destructive/5 border border-destructive/20 rounded-xl px-4 py-3 flex items-center justify-between">
+                    <span className="text-xs text-muted-foreground font-medium">Unpaid bill will be created for</span>
+                    <span className="text-lg font-black text-destructive">GHC {parseFloat(oldDebtForm.amountDue).toFixed(2)}</span>
+                  </div>
+                )}
+
+                <div>
+                  <Label className="text-sm font-medium">Recorded By</Label>
+                  <Input value={oldDebtForm.recordedBy} onChange={e => setOldDebt('recordedBy', e.target.value)} placeholder="Staff name" className="mt-1" />
+                </div>
+                <div>
+                  <Label className="text-sm font-medium">Note</Label>
+                  <Textarea value={oldDebtForm.notes} onChange={e => setOldDebt('notes', e.target.value)} className="mt-1 resize-none" rows={2} />
+                </div>
+
+                <div className="flex gap-3 pt-1">
+                  <Button type="button" variant="outline" className="flex-1" onClick={() => setFormOpen(false)} disabled={savingOldDebt}>Cancel</Button>
+                  <Button type="submit" disabled={savingOldDebt} className="flex-1 bg-destructive text-destructive-foreground font-bold">
+                    {savingOldDebt ? <><Loader2 size={14} className="animate-spin mr-1" />Saving...</> : 'Add Old Debt'}
+                  </Button>
+                </div>
+              </form>
+            </TabsContent>
+
+            {/* ── NEW READING TAB ── */}
+            <TabsContent value="new">
           <form onSubmit={handleSave} className="space-y-5 pt-1">
             {/* Customer search */}
             <div>
@@ -566,6 +738,8 @@ export default function BillingPage() {
               )}
             </div>
           </form>
+            </TabsContent>
+          </Tabs>
         </DialogContent>
       </Dialog>
 

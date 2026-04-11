@@ -120,6 +120,7 @@ export default function PaymentPage() {
   const [momoState, setMomoState] = useState<MoMoState>('idle');
   const [momoRef, setMomoRef] = useState('');
   const [momoDisplayText, setMomoDisplayText] = useState('');
+  const [momoStatus, setMomoStatus] = useState('');
   const [pollCount, setPollCount] = useState(0);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -176,7 +177,7 @@ export default function PaymentPage() {
 
   const resetMoMo = () => {
     if (pollRef.current) clearInterval(pollRef.current);
-    setMomoState('idle'); setMomoRef(''); setMomoDisplayText(''); setPollCount(0);
+    setMomoState('idle'); setMomoRef(''); setMomoDisplayText(''); setMomoStatus(''); setPollCount(0);
   };
 
   // Poll Paystack for verification
@@ -251,6 +252,7 @@ export default function PaymentPage() {
       }
 
       setMomoRef(res.reference);
+      setMomoStatus(res.status ?? '');
       setMomoDisplayText(res.displayText ?? 'MoMo prompt sent to customer phone');
       setMomoState('waiting');
       startPolling(res.reference);
@@ -582,21 +584,41 @@ export default function PaymentPage() {
           {/* MoMo Prompt Status */}
           {selectedCustomer && isMoMo && momoState === 'waiting' && (
             <div className="bg-card border border-primary/30 rounded-2xl p-5 space-y-3">
-              <div className="flex items-center gap-3">
-                <div className="relative flex-shrink-0">
-                  <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                    <Smartphone size={20} className="text-primary" />
+              {momoStatus === 'pay_offline' ? (
+                /* Manual USSD flow — customer must dial themselves */
+                <>
+                  <div className="flex items-start gap-3">
+                    <div className="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center flex-shrink-0">
+                      <Smartphone size={20} className="text-amber-700" />
+                    </div>
+                    <div>
+                      <p className="font-bold text-foreground text-sm">Customer must complete payment manually</p>
+                      <p className="text-xs text-muted-foreground mt-0.5">No automatic prompt was sent — the customer needs to dial the USSD code on their phone.</p>
+                    </div>
                   </div>
-                  <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-green-500 rounded-full animate-ping" />
+                  <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-1">
+                    <p className="text-xs font-bold text-amber-800 uppercase tracking-wide">Instructions for customer:</p>
+                    <p className="text-sm font-semibold text-amber-900">{momoDisplayText || (momoProvider === 'mtn' ? 'Dial *170# → My Approvals → Approve payment' : momoProvider === 'vod' ? 'Dial *110# → Pay Bill → Approve payment' : 'Dial *110# → Approve payment')}</p>
+                  </div>
+                </>
+              ) : (
+                /* Auto USSD prompt sent */
+                <div className="flex items-center gap-3">
+                  <div className="relative flex-shrink-0">
+                    <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                      <Smartphone size={20} className="text-primary" />
+                    </div>
+                    <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-green-500 rounded-full animate-ping" />
+                  </div>
+                  <div>
+                    <p className="font-bold text-foreground text-sm">Prompt sent to customer's phone!</p>
+                    <p className="text-xs text-muted-foreground">{momoDisplayText || 'Customer should see a USSD prompt — ask them to enter their MoMo PIN to approve.'}</p>
+                  </div>
                 </div>
-                <div>
-                  <p className="font-bold text-foreground text-sm">MoMo prompt sent!</p>
-                  <p className="text-xs text-muted-foreground">{momoDisplayText}</p>
-                </div>
-              </div>
+              )}
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
                 <Clock size={12} className="animate-pulse" />
-                <span>Waiting for customer to enter PIN on their phone… ({pollCount * 5}s / 60s)</span>
+                <span>Waiting for payment confirmation… ({pollCount * 5}s / 60s)</span>
               </div>
               <div className="w-full bg-muted rounded-full h-1.5 overflow-hidden">
                 <div

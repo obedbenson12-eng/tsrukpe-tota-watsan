@@ -90,7 +90,7 @@ export default createEndpoint({
     }
 
     const { reference, status, display_text } = json.data;
-    console.log('[Paystack] Charge created — ref:', reference, 'status:', status);
+    console.log('[Paystack] Charge created — ref:', reference, 'status:', status, 'display_text:', display_text ?? '(none)');
 
     // Accepted statuses: pending, pay_offline, send_pin, send_otp
     const acceptedStatuses = ['pending', 'pay_offline', 'send_pin', 'send_otp', 'success'];

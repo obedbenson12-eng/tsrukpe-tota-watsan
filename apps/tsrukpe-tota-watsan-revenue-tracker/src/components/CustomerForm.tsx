@@ -186,8 +186,8 @@ export default function CustomerForm({ customer, onSaved, onCancel }: Props) {
         </div>
 
         <div className="col-span-2">
-          <Label className="text-sm font-medium">Location</Label>
-          <Input value={form.location} onChange={(e) => set('location', e.target.value)} placeholder="e.g. Near the school, Zone A" className="mt-1" />
+          <Label className="text-sm font-medium">Town</Label>
+          <Input value={form.location} onChange={(e) => set('location', e.target.value)} placeholder="e.g. Tsrukpe-Tota" className="mt-1" />
         </div>
 
         <div>

@@ -232,7 +232,7 @@ export async function printRegistrationForm(customer: Customer) {
 <div class="three-col row">
   <div>${inlineField('Contact 1:', phone1, '110px')}</div>
   <div>${inlineField('Contact 2:', '', '110px')}</div>
-  <div>${inlineField('Town', 'Tsrukpe-Tota', '90px')}</div>
+  <div>${inlineField('Town', location, '90px')}</div>
 </div>
 
 <!-- ── SECTION 2.0 – Purpose / Type of Water Use ── -->

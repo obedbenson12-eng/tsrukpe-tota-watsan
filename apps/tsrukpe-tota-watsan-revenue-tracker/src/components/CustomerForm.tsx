@@ -310,7 +310,7 @@ export default function CustomerForm({ customer, onSaved, onCancel }: Props) {
           <Input
             value={form.areaCode}
             onChange={(e) => set('areaCode', e.target.value)}
-            placeholder="e.g. ND-001, Zone A"
+            placeholder="ND-001, Zone A"
             className="mt-1"
           />
           <p className="text-xs text-muted-foreground mt-1">Local area or zone code</p>

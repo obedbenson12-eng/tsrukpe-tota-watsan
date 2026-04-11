@@ -45,6 +45,7 @@ export async function printRegistrationForm(customer: Customer) {
 
   const postalAddress = customer.postalAddress ?? '';
   const houseNo = customer.houseNumber ?? '';
+  const areaCode = customer.areaCode ?? '';
 
   const isDomestic   = connType === 'Domestic';
   const isCommercial = connType === 'Commercial' || connType === 'Institutional';
@@ -220,13 +221,13 @@ export async function printRegistrationForm(customer: Customer) {
 </div>
 
 <div class="two-col row">
-  <div>${inlineField('Area Code:', '', '120px')}</div>
+  <div>${inlineField('Area Code:', areaCode, '120px')}</div>
   <div>${inlineField('Meter No / Serial No:', meter, '140px')}</div>
 </div>
 
 <div class="two-col row">
   <div>${inlineField('Date of Registration:', regDate, '140px')}</div>
-  <div>${inlineField('House No:', houseNo, '150px')}</div>
+  <div>${inlineField('GPS Address:', houseNo, '150px')}</div>
 </div>
 
 <div class="three-col row">

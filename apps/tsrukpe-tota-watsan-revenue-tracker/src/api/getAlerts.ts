@@ -7,6 +7,10 @@ export default createEndpoint({
   outputSchema: z.object({
     disconnectedCount: z.number(),
     disconnectedCustomers: z.array(z.string()),
+    disconnectedWithAmounts: z.array(z.object({
+      name: z.string(),
+      amountOwed: z.number(),
+    })),
     overdueWarnings: z.array(z.object({
       customerName: z.string(),
       daysOverdue: z.number(),
@@ -41,6 +45,21 @@ export default createEndpoint({
 
     const unpaidBillsCount = unpaidReadings.length;
 
+    // Per-customer outstanding amounts for disconnected customers
+    const disconnectedAmounts: Record<string, number> = {};
+    for (const reading of unpaidReadings) {
+      const name = reading.customerName;
+      if (!name) continue;
+      if (!disconnectedCustomers.includes(name)) continue;
+      const owing = Math.max(0, (reading.amountDue ?? 0) - (reading.amountPaid ?? 0));
+      disconnectedAmounts[name] = (disconnectedAmounts[name] ?? 0) + owing;
+    }
+
+    const disconnectedWithAmounts = disconnectedCustomers.map(name => ({
+      name,
+      amountOwed: disconnectedAmounts[name] ?? 0,
+    }));
+
     // Find customers with oldest unpaid bill in 20–29 day range (approaching 30-day cutoff)
     const now = new Date();
     const customerOldestBill: Record<string, { date: Date; days: number; amountOwed: number }> = {};
@@ -73,6 +92,7 @@ export default createEndpoint({
     return {
       disconnectedCount,
       disconnectedCustomers,
+      disconnectedWithAmounts,
       overdueWarnings,
       totalOutstandingBalance,
       unpaidBillsCount,

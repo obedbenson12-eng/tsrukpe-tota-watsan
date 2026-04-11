@@ -164,30 +164,32 @@ export default function HomePage() {
                 </p>
                 <div className="text-xs text-muted-foreground mb-1">
                   <p>customers disconnected</p>
-                  {alerts && alerts.totalOutstandingBalance > 0 && (
-                    <p className="text-destructive font-semibold">
-                      GHC {alerts.totalOutstandingBalance.toFixed(2)} total outstanding
-                    </p>
-                  )}
                 </div>
               </div>
 
               {alerts && alerts.disconnectedCount > 0 && (
                 <div className="space-y-1 mb-3">
                   {(showAllDisconnected
-                    ? alerts.disconnectedCustomers
-                    : alerts.disconnectedCustomers.slice(0, PREVIEW_COUNT)
-                  ).map((name) => (
-                    <div key={name} className="flex items-center gap-1.5 text-xs text-destructive">
-                      <WifiOff size={10} className="flex-shrink-0" /> {name}
+                    ? alerts.disconnectedWithAmounts
+                    : alerts.disconnectedWithAmounts.slice(0, PREVIEW_COUNT)
+                  ).map((c) => (
+                    <div key={c.name} className="flex items-center justify-between text-xs">
+                      <span className="flex items-center gap-1.5 text-destructive">
+                        <WifiOff size={10} className="flex-shrink-0" /> {c.name}
+                      </span>
+                      {c.amountOwed > 0 && (
+                        <span className="font-semibold text-destructive font-mono ml-2">
+                          GHC {c.amountOwed.toFixed(2)}
+                        </span>
+                      )}
                     </div>
                   ))}
-                  {alerts.disconnectedCustomers.length > PREVIEW_COUNT && (
+                  {alerts.disconnectedWithAmounts.length > PREVIEW_COUNT && (
                     <button
                       onClick={() => setShowAllDisconnected(v => !v)}
                       className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 mt-1"
                     >
-                      {showAllDisconnected ? <><ChevronUp size={12} /> Show less</> : <><ChevronDown size={12} /> +{alerts.disconnectedCustomers.length - PREVIEW_COUNT} more</>}
+                      {showAllDisconnected ? <><ChevronUp size={12} /> Show less</> : <><ChevronDown size={12} /> +{alerts.disconnectedWithAmounts.length - PREVIEW_COUNT} more</>}
                     </button>
                   )}
                 </div>

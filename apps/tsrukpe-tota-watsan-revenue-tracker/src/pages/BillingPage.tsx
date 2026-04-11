@@ -272,11 +272,11 @@ export default function BillingPage() {
             <p className="text-muted-foreground text-sm mt-0.5">1 unit = GHC {RATE}.00 + GHC {METER_FEE}.00 meter fee · Track meter readings & bills</p>
           </div>
           <div className="flex gap-2">
-            <Button onClick={() => openAdd('old')} variant="outline" className="font-semibold flex items-center gap-2 border-amber-300 text-amber-700 hover:bg-amber-50">
-              <History size={15} /> Old Debt
+            <Button onClick={() => openAdd('old')} variant="outline" size="sm" className="font-semibold flex items-center gap-1.5 border-amber-300 text-amber-700 hover:bg-amber-50 text-xs">
+              <History size={13} /> Old Debt
             </Button>
-            <Button onClick={() => openAdd('new')} className="bg-primary text-primary-foreground font-bold flex items-center gap-2">
-              <Plus size={16} /> Record Reading
+            <Button onClick={() => openAdd('new')} size="sm" className="bg-primary text-primary-foreground font-bold flex items-center gap-1.5 text-xs">
+              <Plus size={13} /> Record Reading
             </Button>
           </div>
         </div>

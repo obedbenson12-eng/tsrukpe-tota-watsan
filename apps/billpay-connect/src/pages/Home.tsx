@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
+import AnimatedBackground from '@/components/AnimatedBackground';
 import { Droplets, Users, Target, Eye, Wrench, Shield, BarChart3, Waves, Mail, MapPin, Phone, CheckCircle, X } from 'lucide-react';
 
 const HERO_BG = 'https://images.fillout.com/orgid-650474/flowpublicid-6zxgdaf1kb/widgetid-default/3cVifi79a6x5HVBqHjmRo6/pasted-image-1776854611684.jpg';
@@ -9,7 +10,8 @@ const LOGO_URL = 'https://images.fillout.com/orgid-650474/flowpublicid-6zxgdaf1k
 
 export default function Home() {
   return (
-    <div className="min-h-screen bg-muted/40 flex flex-col">
+    <div className="min-h-screen bg-muted/40 flex flex-col relative">
+      <AnimatedBackground />
       <Header />
       <HeroSection />
       <div className="flex flex-col gap-6 px-4 py-8 container mx-auto max-w-2xl">

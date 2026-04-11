@@ -3,7 +3,7 @@ import { createEndpoint, Customers } from 'zite-integrations-backend-sdk';
 
 function generateMeterNumber(): string {
   const year = new Date().getFullYear();
-  const rand = Math.floor(1000 + Math.random() * 9000); // 4-digit random
+  const rand = Math.floor(1000 + Math.random() * 9000);
   return `MT-${year}-${rand}`;
 }
 
@@ -20,6 +20,8 @@ export default createEndpoint({
     meterNumber: z.string().optional(),
     dateRegistered: z.string().optional(),
     notes: z.string().optional(),
+    postalAddress: z.string().optional(),
+    houseNumber: z.string().optional(),
   }),
   outputSchema: z.object({ success: z.boolean(), id: z.string(), meterNumber: z.string().optional() }),
   execute: async ({ input }) => {
@@ -36,12 +38,13 @@ export default createEndpoint({
           meterNumber: input.meterNumber,
           dateRegistered: input.dateRegistered,
           notes: input.notes,
+          postalAddress: input.postalAddress,
+          houseNumber: input.houseNumber,
         },
       });
       return { success: true, id: updated.id };
     }
 
-    // Auto-generate meter number if not provided
     const meterNumber = input.meterNumber?.trim() || generateMeterNumber();
 
     const created = await Customers.create({
@@ -55,6 +58,8 @@ export default createEndpoint({
         meterNumber,
         dateRegistered: input.dateRegistered ?? new Date().toISOString().split('T')[0],
         notes: input.notes,
+        postalAddress: input.postalAddress,
+        houseNumber: input.houseNumber,
       },
     });
     return { success: true, id: created.id, meterNumber };

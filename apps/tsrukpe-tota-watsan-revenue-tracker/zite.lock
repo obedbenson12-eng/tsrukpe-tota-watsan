@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "generatedAt": "2026-05-01T21:45:06.699Z",
+  "generatedAt": "2026-05-01T21:59:51.609Z",
   "integrations": {
     "tsrukpe-tota-watsan": {
       "idMappings": {
@@ -34,7 +34,9 @@
             "status": "fscShDp6Mz3",
             "meterNumber": "fdiEbz2MXWC",
             "dateRegistered": "femt7iSmXpw",
-            "notes": "foucbTEP67U"
+            "notes": "foucbTEP67U",
+            "postalAddress": "fb1L9n8sKoi",
+            "houseNumber": "fo96vgninwb"
           },
           "WaterReadings": {
             "readingId": "fgzHYKdzPfT",

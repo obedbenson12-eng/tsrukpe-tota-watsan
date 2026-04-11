@@ -16,6 +16,8 @@ export default createEndpoint({
       meterNumber: z.string().optional(),
       dateRegistered: z.string().optional(),
       notes: z.string().optional(),
+      postalAddress: z.string().optional(),
+      houseNumber: z.string().optional(),
     })),
   }),
   execute: async () => {
@@ -32,6 +34,8 @@ export default createEndpoint({
         meterNumber: r.meterNumber,
         dateRegistered: r.dateRegistered,
         notes: r.notes,
+        postalAddress: r.postalAddress,
+        houseNumber: r.houseNumber,
       })),
     };
   },

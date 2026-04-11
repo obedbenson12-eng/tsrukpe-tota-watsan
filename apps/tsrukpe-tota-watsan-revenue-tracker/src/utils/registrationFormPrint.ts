@@ -43,6 +43,9 @@ export async function printRegistrationForm(customer: Customer) {
   const regDate = formatDate(customer.dateRegistered);
   const connType = customer.connectionType ?? 'Domestic';
 
+  const postalAddress = customer.postalAddress ?? '';
+  const houseNo = customer.houseNumber ?? '';
+
   const isDomestic   = connType === 'Domestic';
   const isCommercial = connType === 'Commercial' || connType === 'Institutional';
 
@@ -213,7 +216,7 @@ export async function printRegistrationForm(customer: Customer) {
 
 <div class="two-col row">
   <div>${inlineField('ID No / Ghana Card No&nbsp;:', ghanaId, '130px')}</div>
-  <div>${inlineField('Postal Address', location, '150px')}</div>
+  <div>${inlineField('Postal Address', postalAddress, '150px')}</div>
 </div>
 
 <div class="two-col row">
@@ -223,7 +226,7 @@ export async function printRegistrationForm(customer: Customer) {
 
 <div class="two-col row">
   <div>${inlineField('Date of Registration:', regDate, '140px')}</div>
-  <div>${inlineField('House No:', location, '150px')}</div>
+  <div>${inlineField('House No:', houseNo, '150px')}</div>
 </div>
 
 <div class="three-col row">

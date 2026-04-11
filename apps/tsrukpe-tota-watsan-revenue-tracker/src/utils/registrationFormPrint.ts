@@ -287,7 +287,8 @@ export async function printRegistrationForm(customer: Customer) {
     <img src="${logoSrc}" alt="WATSAN Logo"/>
     <div class="tc-page-title">Tsrukpe–Tota Water and Sanitation (WATSAN) Committee</div>
     <div class="tc-page-sub">North Dayi District – Volta Region, Ghana<br/>
-      <b>OFFICIAL WATER CONNECTION TERMS AND CONDITIONS</b>
+      <b>OFFICIAL WATER CONNECTION TERMS AND CONDITIONS</b><br/>
+      <span style="font-size:10.5px; font-weight:400; color:#555;">Effective Date: ___________________</span>
     </div>
   </div>
 
@@ -348,7 +349,7 @@ export async function printRegistrationForm(customer: Customer) {
   <!-- 5. Water Tariff -->
   <div class="sec-hdr-tc">5. Water Tariff</div>
   <div class="tc-section">
-    <p>5.1 The approved water tariff for the Tsrukpe-Tota community water system is <b>Five Ghana Cedis (GH₵5.00) per unit of water consumed</b>.</p>
+    <p>5.1 The approved water tariff for the Tsrukpe-Tota community water system is <b>Five Ghana Cedis (GH₵5.00) per unit of water consumed + Meter fee 2 Ghana Cedis (GH₵2.00)</b>.</p>
     <p>5.2 Water consumption shall be measured using the approved water meter installed for each connection.</p>
   </div>
 
@@ -403,7 +404,7 @@ export async function printRegistrationForm(customer: Customer) {
       <li>Damages water infrastructure</li>
       <li>Violates any WATSAN regulations</li>
     </ul>
-    <p>Reconnection will only occur after settlement of all outstanding bills and applicable fees.</p>
+    <p>Reconnection will only occur after settlement of all outstanding bills and applicable fees <b>50 Ghana Cedis (GH₵50.00)</b>.</p>
   </div>
 
   <!-- 11. Amendments -->
@@ -437,8 +438,8 @@ export async function printRegistrationForm(customer: Customer) {
         <td><b>GH₵ 100.00</b></td>
       </tr>
       <tr>
-        <td><b>Water Tariff</b></td>
-        <td><b>GH₵ 5.00</b> per unit consumed</td>
+        <td><b>Water Tariff + Meter fee</b></td>
+        <td><b>GH₵ 5.00</b> per unit + <b>GH₵ 2.00</b></td>
       </tr>
       <tr>
         <td><b>Materials</b></td>

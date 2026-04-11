@@ -79,23 +79,6 @@
   }
   body {
     @apply bg-background text-foreground font-sans antialiased;
-    background-image: url('https://images.fillout.com/orgid-650474/flowpublicid-6zxgdaf1kb/widgetid-default/civhog61Jw8cWsi1VeqCSZ/pasted-image-1782345124094-7iyddtww.jpg');
-    background-repeat: no-repeat;
-    background-position: center center;
-    background-size: cover;
-    background-attachment: fixed;
-  }
-  body::before {
-    content: '';
-    position: fixed;
-    inset: 0;
-    background: hsl(var(--background) / 0.88);
-    pointer-events: none;
-    z-index: 0;
-  }
-  body > * {
-    position: relative;
-    z-index: 1;
   }
 }
 

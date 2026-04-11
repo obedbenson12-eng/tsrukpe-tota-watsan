@@ -32,9 +32,20 @@ function ProtectedLayout() {
   if (!isAuthenticated) return <LoginPage />;
 
   return (
-    <div className="flex flex-col min-h-screen">
+    <div className="flex flex-col min-h-screen relative">
+      {/* Water splash background watermark */}
+      <div
+        className="fixed inset-0 z-0 pointer-events-none"
+        style={{
+          backgroundImage: 'url(https://images.fillout.com/orgid-650474/flowpublicid-6zxgdaf1kb/widgetid-default/civhog61Jw8cWsi1VeqCSZ/pasted-image-1782345124094-7iyddtww.jpg)',
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          backgroundRepeat: 'no-repeat',
+          opacity: 0.06,
+        }}
+      />
       <Header />
-      <main className="flex-1">
+      <main className="flex-1 relative z-[1]">
         <div className="animate-in fade-in duration-200">
           <Suspense fallback={<PageSpinner />}>
             <Routes>

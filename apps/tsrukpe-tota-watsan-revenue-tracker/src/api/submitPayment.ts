@@ -238,7 +238,14 @@ export default createEndpoint({
     let smsSent = false;
     let smsError: string | undefined;
 
-    if (input.phoneNumber && input.phoneNumber.trim().length >= 9) {
+    // Use input phone number, or look it up from the customer record
+    let smsPhone = input.phoneNumber?.trim() ?? '';
+    if (smsPhone.length < 9) {
+      const cust = await Customers.findOne({ filters: { fullName: input.fullName } });
+      smsPhone = cust?.phoneNumber?.trim() ?? '';
+    }
+
+    if (smsPhone.length >= 9) {
       const formattedAmount = input.amountPaid.toFixed(2);
       const formattedDate = new Date(timestamp).toLocaleString('en-GH', {
         day: '2-digit', month: 'short', year: 'numeric',
@@ -266,7 +273,7 @@ export default createEndpoint({
         smsMessage += ` Thank you - Tsrukpe-Tota WATSAN.`;
       }
 
-      const result = await sendSms(input.phoneNumber.trim(), smsMessage);
+      const result = await sendSms(smsPhone, smsMessage);
       smsSent = result.sent;
       smsError = result.error;
     }

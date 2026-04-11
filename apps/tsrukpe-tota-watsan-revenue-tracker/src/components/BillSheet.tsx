@@ -31,7 +31,11 @@ interface Props {
 function formatMonth(d?: string) {
   if (!d) return '—';
   const date = new Date(d.includes('T') ? d : d + 'T00:00:00');
-  return isNaN(date.getTime()) ? d : date.toLocaleDateString('en-GH', { month: 'long', year: 'numeric' });
+  if (isNaN(date.getTime())) return d;
+  const day = 25;
+  const month = date.toLocaleDateString('en-GH', { month: 'long' });
+  const year = date.getFullYear();
+  return `25th ${month}, ${year}`;
 }
 
 async function toBase64(url: string): Promise<string> {
@@ -120,7 +124,7 @@ function buildPrintHtml(data: BillSheetData, logoSrc: string): string {
       <td width="49%" valign="top" style="background:#f4f6fb;border-radius:6px;padding:12px 14px;">
         <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#1e3a8a;margin-bottom:8px;">Bill Details</div>
         <table width="100%" cellpadding="0" cellspacing="0">
-          <tr><td style="color:#666;padding:2px 0;font-size:11.5px;">Billing Month</td><td style="font-weight:600;text-align:right;padding:2px 0;font-size:11.5px;">${formatMonth(data.readingMonth)}</td></tr>
+          <tr><td style="color:#666;padding:2px 0;font-size:11.5px;">Billing Date</td><td style="font-weight:600;text-align:right;padding:2px 0;font-size:11.5px;">${formatMonth(data.readingMonth)}</td></tr>
           ${recordedRow}
         </table>
       </td>
@@ -279,7 +283,7 @@ export default function BillSheet({ open, onClose, data }: Props) {
               <td style={{ width: '49%', verticalAlign: 'top', background: '#f4f6fb', borderRadius: 6, padding: '12px 14px' }}>
                 <div style={{ fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#1e3a8a', marginBottom: 8 }}>Bill Details</div>
                 <table width="100%" cellPadding={0} cellSpacing={0}><tbody>
-                  <tr><td style={{ color: '#666', padding: '2px 0', fontSize: 11.5 }}>Billing Month</td><td style={{ fontWeight: 600, textAlign: 'right', padding: '2px 0', fontSize: 11.5 }}>{formatMonth(data.readingMonth)}</td></tr>
+                  <tr><td style={{ color: '#666', padding: '2px 0', fontSize: 11.5 }}>Billing Date</td><td style={{ fontWeight: 600, textAlign: 'right', padding: '2px 0', fontSize: 11.5 }}>{formatMonth(data.readingMonth)}</td></tr>
                   {data.recordedBy && <tr><td style={{ color: '#666', padding: '2px 0', fontSize: 11.5 }}>Recorded By</td><td style={{ fontWeight: 600, textAlign: 'right', padding: '2px 0', fontSize: 11.5 }}>{data.recordedBy}</td></tr>}
                 </tbody></table>
               </td>

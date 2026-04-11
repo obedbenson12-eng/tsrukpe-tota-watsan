@@ -250,7 +250,10 @@ export default function BillingPage() {
   const formatMonth = (d?: string) => {
     if (!d) return '—';
     const date = new Date(d.includes('T') ? d : d + 'T00:00:00');
-    return isNaN(date.getTime()) ? d : date.toLocaleDateString('en-GH', { month: 'long', year: 'numeric' });
+    if (isNaN(date.getTime())) return d;
+    const month = date.toLocaleDateString('en-GH', { month: 'long' });
+    const year = date.getFullYear();
+    return `25th ${month}, ${year}`;
   };
 
   return (

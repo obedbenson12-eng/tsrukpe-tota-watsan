@@ -11,9 +11,13 @@ import AboutPage from './pages/AboutPage';
 import CustomersPage from './pages/CustomersPage';
 import BillingPage from './pages/BillingPage';
 import CustomerHistoryPage from './pages/CustomerHistoryPage';
+import { useVisitorTracking } from './hooks/useVisitorTracking';
 
 function ProtectedLayout() {
   const { isAuthenticated } = useAuth();
+
+  // Track every unique visitor session (fires once per browser session)
+  useVisitorTracking();
 
   if (!isAuthenticated) {
     return <LoginPage />;

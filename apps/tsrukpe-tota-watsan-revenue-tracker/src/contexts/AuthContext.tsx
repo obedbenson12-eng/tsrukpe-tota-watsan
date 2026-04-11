@@ -1,4 +1,5 @@
-import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { createContext, useContext, useState, ReactNode } from 'react';
+import { trackLoginEvent } from '../hooks/useVisitorTracking';
 
 const SESSION_KEY = 'watsan_auth';
 const VALID_USERNAME = 'watsantota';
@@ -25,6 +26,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (username === VALID_USERNAME && password === VALID_PASSWORD) {
       sessionStorage.setItem(SESSION_KEY, 'true');
       setIsAuthenticated(true);
+      // Fire login tracking notification (non-blocking)
+      trackLoginEvent(username).catch(() => {});
       return true;
     }
     return false;

@@ -5,6 +5,11 @@
       "type": "databases",
       "connectionId": null,
       "base": "TsrukpeTotaWatsan"
+    },
+    "email": {
+      "type": "email",
+      "connectionId": "svc_425828",
+      "provider": "gmail"
     }
   },
   "envVars": {

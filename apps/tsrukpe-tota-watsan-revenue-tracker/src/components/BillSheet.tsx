@@ -200,6 +200,7 @@ function buildPrintHtml(data: BillSheetData, logoSrc: string): string {
   <div style="border-top:1px solid #e5e7eb;padding-top:10px;text-align:center;font-size:9.5px;color:#aaa;line-height:1.7;">
     <p>Tsrukpe-Tota Water &amp; Sanitation (WATSAN)</p>
     <p>North Dayi District, Volta Region, Ghana</p>
+    <p>Tel: +233 591 189 163 &nbsp;|&nbsp; Email: watsancommitteetsrukpetota@gmail.com</p>
   </div>
 </body>
 </html>`;
@@ -357,6 +358,7 @@ export default function BillSheet({ open, onClose, data }: Props) {
           <div style={{ borderTop: '1px solid #e5e7eb', paddingTop: 10, textAlign: 'center', fontSize: 9.5, color: '#aaa', lineHeight: 1.7 }}>
             <p>Tsrukpe-Tota Water &amp; Sanitation (WATSAN)</p>
             <p>North Dayi District, Volta Region, Ghana</p>
+            <p>Tel: +233 591 189 163 &nbsp;|&nbsp; Email: watsancommitteetsrukpetota@gmail.com</p>
           </div>
         </div>
 

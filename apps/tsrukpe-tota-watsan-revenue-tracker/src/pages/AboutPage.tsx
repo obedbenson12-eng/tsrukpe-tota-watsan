@@ -291,6 +291,7 @@ export default function AboutPage() {
             </div>
             <div className="space-y-3">
               <div className="flex items-center gap-3"><MapPin size={18} className="text-primary-foreground/70 flex-shrink-0" /><span className="text-sm">Tsrukpe Tota, North-Dayi District, Volta Region</span></div>
+              <div className="flex items-center gap-3"><Phone size={18} className="text-primary-foreground/70 flex-shrink-0" /><a href="tel:+233591189163" className="text-sm text-primary-foreground/90 hover:text-primary-foreground">+233 591 189 163</a></div>
               <div className="flex items-center gap-3"><Mail size={18} className="text-primary-foreground/70 flex-shrink-0" /><span className="text-sm text-primary-foreground/80">watsancommitteetsrukpetota@gmail.com</span></div>
             </div>
           </div>
@@ -312,8 +313,8 @@ export default function AboutPage() {
             <div className="flex items-start gap-3 p-3 bg-muted rounded-xl">
               <Phone size={18} className="text-primary mt-0.5 flex-shrink-0" />
               <div>
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-0.5">Office</p>
-                <p className="text-foreground text-sm">Contact the WATSAN Committee at the community center</p>
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-0.5">Phone</p>
+                <a href="tel:+233591189163" className="text-primary hover:underline text-sm font-medium">+233 591 189 163</a>
               </div>
             </div>
             <div className="flex items-start gap-3 p-3 bg-muted rounded-xl">

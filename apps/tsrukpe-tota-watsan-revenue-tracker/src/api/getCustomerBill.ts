@@ -13,6 +13,7 @@ export default createEndpoint({
     readingMonth: z.string().optional(),
     billCount: z.number().optional(),
     oldestMonth: z.string().optional(),
+    meterFeeOnly: z.boolean().optional(),
   }),
   execute: async ({ input }) => {
     const result = await WaterReadings.findAll({
@@ -56,6 +57,12 @@ export default createEndpoint({
       billStatus = 'Paid';
     }
 
+    // Check if ALL outstanding bills are meter-fee-only (no reconnection fee needed)
+    const meterFeeOnly = outstanding.every(
+      (r) => (r.notes && r.notes.toLowerCase().includes('meter fee'))
+        || ((r.previousReading ?? 0) === 0 && (r.currentReading ?? 0) === 0 && (r.unitsConsumed ?? 0) === 0 && (r.amountDue ?? 0) <= 2)
+    );
+
     return {
       hasBill: true,
       amountDue: totalAmountDue,
@@ -65,6 +72,7 @@ export default createEndpoint({
       readingMonth: oldestMonth,
       billCount: outstanding.length,
       oldestMonth,
+      meterFeeOnly,
     };
   },
 });

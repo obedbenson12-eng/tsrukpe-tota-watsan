@@ -36,11 +36,14 @@ export default createEndpoint({
         limit: 100,
       });
 
-      // Only consider real meter reading bills — skip old debts added manually
+      // Only consider real water usage bills — skip old debts, meter-fee-only bills
       const openBills = records.filter((r) => {
         if (r.billStatus !== 'Unpaid' && r.billStatus !== 'Partial') return false;
-        // Skip old debts from manual records (identified by note or all-zero readings)
+        // Skip old debts from manual records
         if (r.notes && r.notes.includes('Old debt from manual records')) return false;
+        // Skip meter fee bills (auto-generated for inactive customers)
+        if (r.notes && r.notes.toLowerCase().includes('meter fee')) return false;
+        // Skip all-zero readings with zero rate
         if (
           (r.previousReading ?? 0) === 0 &&
           (r.currentReading ?? 0) === 0 &&

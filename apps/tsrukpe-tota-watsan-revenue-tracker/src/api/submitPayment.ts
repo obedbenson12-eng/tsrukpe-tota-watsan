@@ -56,17 +56,21 @@ async function tryReactivate(customerName: string): Promise<boolean> {
   );
   if (hasOpenBills) return false;
 
-  const hasBillHistory = bills.length > 0;
+  // Check if the customer has real water usage bills (not just meter fee bills)
+  const hasRealUsageBills = bills.some(
+    (r) => !(r.notes && r.notes.toLowerCase().includes('meter fee'))
+      && !((r.previousReading ?? 0) === 0 && (r.currentReading ?? 0) === 0 && (r.unitsConsumed ?? 0) === 0 && (r.amountDue ?? 0) <= 2)
+  );
 
-  if (hasBillHistory) {
-    // Previously connected and billed → system-disconnected, requires reconnection fee
+  if (hasRealUsageBills) {
+    // Had actual water usage bills → system-disconnected, requires reconnection fee
     const { records: reconPayments } = await Payments.findAll({
       filters: { fullName: customerName, paymentType: 'Reconnection Fee' },
       limit: 10,
     });
     if (reconPayments.length === 0) return false;
   }
-  // No bill history = manually registered as Disconnected by staff — no reconnection fee required
+  // Only meter fee bills or no bills = no reconnection fee required
 
   await Customers.update({ id: customer.id, record: { status: 'Active' } });
   return true;

@@ -575,7 +575,44 @@ export default function BillingPage() {
                         <Loader2 size={12} className="animate-spin" /> Checking account status...
                       </div>
                     ) : (disconnectedBill?.balance ?? 0) > 0 ? (
-                      /* System-disconnected: has outstanding debt → debt + GHC 50 fee */
+                      disconnectedBill?.meterFeeOnly ? (
+                        /* Meter-fee-only debt — no reconnection fee needed */
+                        <div className="mt-3 bg-amber-50 border border-amber-200 rounded-xl p-4 space-y-3">
+                          <div className="flex items-center gap-2">
+                            <WifiOff size={16} className="text-amber-700 flex-shrink-0" />
+                            <p className="text-sm font-bold text-amber-800">Outstanding Meter Fee — No Reconnection Fee</p>
+                          </div>
+                          <p className="text-xs text-amber-700 leading-relaxed">
+                            This inactive customer has unpaid meter fees. <strong>No reconnection fee applies</strong> — only the outstanding meter fee needs to be paid.
+                          </p>
+                          <div className="bg-white border border-amber-200 rounded-lg overflow-hidden">
+                            <div className="divide-y divide-amber-100">
+                              <div className="flex items-center justify-between px-3 py-2.5">
+                                <p className="text-xs font-semibold text-foreground">
+                                  Outstanding Meter Fees
+                                  {disconnectedBill?.billCount && disconnectedBill.billCount > 1 && (
+                                    <span className="text-[10px] text-muted-foreground font-normal ml-1">({disconnectedBill.billCount} months)</span>
+                                  )}
+                                </p>
+                                <span className="text-sm font-bold text-amber-700">GHC {disconnectedBill!.balance!.toFixed(2)}</span>
+                              </div>
+                              <div className="flex items-center justify-between px-3 py-2.5">
+                                <p className="text-xs font-semibold text-foreground">Reconnection Fee</p>
+                                <span className="text-sm font-bold text-green-700">Not applicable ✓</span>
+                              </div>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => navigate(`/pay?customer=${encodeURIComponent(selectedCustomer?.fullName ?? '')}`)}
+                            className="w-full flex items-center justify-center gap-2 bg-amber-600 text-white font-bold py-3 rounded-xl text-sm hover:opacity-90 transition-opacity"
+                          >
+                            Pay Meter Fee
+                            <ArrowRight size={15} />
+                          </button>
+                        </div>
+                      ) : (
+                      /* System-disconnected: has real water usage debt → debt + GHC 50 fee */
                       <div className="mt-3 bg-destructive/5 border border-destructive/30 rounded-xl p-4 space-y-3">
                         <div className="flex items-center gap-2">
                           <WifiOff size={16} className="text-destructive flex-shrink-0" />
@@ -621,6 +658,7 @@ export default function BillingPage() {
                           <ArrowRight size={15} />
                         </button>
                       </div>
+                      )
                     ) : (
                       /* Staff-registered as Disconnected: no debt, no reconnection fee */
                       <div className="mt-3 bg-amber-50 border border-amber-200 rounded-xl p-4 space-y-3">

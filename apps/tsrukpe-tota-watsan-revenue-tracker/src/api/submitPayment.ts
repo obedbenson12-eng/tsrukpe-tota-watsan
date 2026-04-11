@@ -256,21 +256,20 @@ export default createEndpoint({
 
       if (input.paymentType === 'Reconnection Payment' && debtPaid !== undefined) {
         smsMessage =
-          `Dear ${input.fullName}, reconnection payment of GHC ${formattedAmount} received. ` +
-          `Bill debt cleared: GHC ${debtPaid.toFixed(2)}, Reconnection fee: GHC ${RECONNECTION_FEE.toFixed(2)}. ` +
-          `Receipt: #${receiptNum}. Date: ${formattedDate}.`;
-        if (customerReactivated) smsMessage += ` Your water connection has been REACTIVATED. Welcome back!`;
-        smsMessage += ` Thank you - Tsrukpe-Tota WATSAN.`;
+          `${input.fullName}, GHC ${formattedAmount} reconnection payment received. ` +
+          `Receipt ${receiptNum}. ${formattedDate}.`;
+        if (customerReactivated) smsMessage += ` Connection reactivated.`;
+        smsMessage += ` Thank you, WATSAN.`;
       } else {
         smsMessage =
-          `Dear ${input.fullName}, your payment of GHC ${formattedAmount} for ${input.paymentType} has been received. ` +
-          `Receipt: #${receiptNum}. Date: ${formattedDate}. Method: ${input.paymentMethod}.`;
+          `${input.fullName}, GHC ${formattedAmount} payment received for ${input.paymentType}. ` +
+          `Receipt ${receiptNum}. ${formattedDate}.`;
         if (billUpdated && billBalance !== undefined) {
-          if (billBalance > 0) smsMessage += ` Outstanding balance: GHC ${billBalance.toFixed(2)}.`;
-          else smsMessage += ` Your bill is now fully PAID.`;
+          if (billBalance > 0) smsMessage += ` Balance: GHC ${billBalance.toFixed(2)}.`;
+          else smsMessage += ` Bill fully paid.`;
         }
-        if (customerReactivated) smsMessage += ` Your water connection has been REACTIVATED. Welcome back!`;
-        smsMessage += ` Thank you - Tsrukpe-Tota WATSAN.`;
+        if (customerReactivated) smsMessage += ` Connection reactivated.`;
+        smsMessage += ` Thank you, WATSAN.`;
       }
 
       const result = await sendSms(smsPhone, smsMessage);

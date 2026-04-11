@@ -79,12 +79,8 @@ export default createEndpoint({
 
     if (input.phoneNumber && input.phoneNumber.trim().length >= 9) {
       const smsMessage =
-        `Dear ${input.fullName}, welcome to Tsrukpe-Tota WATSAN! ` +
-        `You have been successfully registered. ` +
-        `Your Meter Number: ${meterNumber}. ` +
-        `Connection Type: ${input.connectionType ?? 'Standard'}. ` +
-        `Location: ${input.location ?? 'N/A'}. ` +
-        `Thank you for joining us! - Tsrukpe-Tota WATSAN Committee.`;
+        `Welcome ${input.fullName}! You are now registered with Tsrukpe-Tota WATSAN. ` +
+        `Meter: ${meterNumber}. Thank you.`;
 
       const result = await sendSms(input.phoneNumber.trim(), smsMessage);
       smsSent = result.sent;

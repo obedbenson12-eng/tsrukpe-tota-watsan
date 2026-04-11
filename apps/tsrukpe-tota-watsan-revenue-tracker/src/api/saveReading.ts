@@ -89,12 +89,9 @@ export default createEndpoint({
 
     if (customer?.phoneNumber && customer.phoneNumber.trim().length >= 9) {
       const smsMessage =
-        `Dear ${input.customerName}, your water bill for ${input.readingMonth} is ready. ` +
-        `Previous Reading: ${input.previousReading}, Current Reading: ${input.currentReading}. ` +
-        `Units Consumed: ${units}. ` +
-        `Amount Due: GHC ${amount.toFixed(2)}${meterFeeIncluded ? ' (incl. GHC 2.00 meter fee)' : ''}. ` +
-        `Please make payment at your earliest convenience. ` +
-        `Thank you - Tsrukpe-Tota WATSAN Committee.`;
+        `Dear ${input.customerName}, your water bill for ${input.readingMonth}: ` +
+        `${units} units, GHC ${amount.toFixed(2)}. ` +
+        `Please pay at your earliest convenience. Thank you, WATSAN.`;
 
       const result = await sendSms(customer.phoneNumber.trim(), smsMessage);
       smsSent = result.sent;

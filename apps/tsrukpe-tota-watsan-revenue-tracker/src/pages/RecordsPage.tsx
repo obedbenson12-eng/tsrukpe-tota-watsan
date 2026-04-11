@@ -194,7 +194,7 @@ export default function RecordsPage() {
                         <span className="text-xs text-muted-foreground ml-auto">
                           {p.paymentTimestamp
                             ? new Date(p.paymentTimestamp).toLocaleString('en-GH', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true })
-                            : formatDate(p.paymentDate)}
+                            : formatDate(p.paymentDate ?? undefined)}
                         </span>
                       )}
                     </div>

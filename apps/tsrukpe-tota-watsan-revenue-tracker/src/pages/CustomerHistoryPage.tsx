@@ -296,7 +296,7 @@ export default function CustomerHistoryPage() {
                           </div>
                           <div className="flex flex-wrap gap-x-4 mt-1.5 text-xs text-muted-foreground">
                             <span className="flex items-center gap-1">
-                              <Calendar size={10} /> {formatDateTime(p.paymentTimestamp, p.paymentDate)}
+                              <Calendar size={10} /> {formatDateTime(p.paymentTimestamp ?? undefined, p.paymentDate ?? undefined)}
                             </span>
                             {p.collectedBy && <span>Collected by: <span className="font-medium text-foreground">{p.collectedBy}</span></span>}
                           </div>
@@ -364,7 +364,7 @@ export default function CustomerHistoryPage() {
                       <tr key={p.id} className="border-b border-gray-200">
                         <td className="py-2 px-3 text-gray-500">{i + 1}</td>
                         <td className="py-2 px-3 font-mono text-xs">{p.receiptNumber || '—'}</td>
-                        <td className="py-2 px-3 text-xs">{formatDateTime(p.paymentTimestamp, p.paymentDate)}</td>
+                        <td className="py-2 px-3 text-xs">{formatDateTime(p.paymentTimestamp ?? undefined, p.paymentDate ?? undefined)}</td>
                         <td className="py-2 px-3 text-xs">{p.paymentType || '—'}</td>
                         <td className="py-2 px-3 text-xs">{p.paymentMethod || '—'}</td>
                         <td className="py-2 px-3 text-right font-semibold">{(p.amountPaid ?? 0).toLocaleString('en-GH', { minimumFractionDigits: 2 })}</td>

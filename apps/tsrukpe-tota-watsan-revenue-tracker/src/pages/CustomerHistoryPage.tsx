@@ -5,9 +5,24 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
   Search, Printer, User, Phone, MapPin, Zap,
-  Calendar, CheckCircle, Clock, X,
+  Calendar, CheckCircle, Clock, X, Download,
 } from 'lucide-react';
 import { toast } from 'sonner';
+
+const LOGO_URL = 'https://images.fillout.com/orgid-650474/flowpublicid-6zxgdaf1kb/widgetid-default/4BU4NcVeHKG5hK2qTSGuf6/pasted-image-1776900516807.png';
+
+async function logoToBase64(url: string): Promise<string> {
+  try {
+    const res = await fetch(url);
+    const blob = await res.blob();
+    return await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
+    });
+  } catch { return url; }
+}
 
 type Customer = GetCustomersOutputType['customers'][0];
 type Payment = GetPaymentsOutputType['payments'][0];
@@ -103,9 +118,146 @@ export default function CustomerHistoryPage() {
   const totalPaid = sortedPayments.reduce((s, p) => s + (p.amountPaid ?? 0), 0);
   const periodLabel = PERIODS.find(p => p.value === period)?.label ?? '';
 
-  const handlePrint = () => {
-    if (!selectedCustomer) return;
-    window.print();
+  const handlePrint = async () => {
+    if (!selectedCustomer || sortedPayments.length === 0) return;
+    const logoSrc = await logoToBase64(LOGO_URL);
+    const generatedAt = new Date().toLocaleString('en-GH', {
+      day: '2-digit', month: 'short', year: 'numeric',
+      hour: '2-digit', minute: '2-digit', hour12: true,
+    });
+
+    const rows = sortedPayments.map((p, i) => `
+      <tr style="border-bottom:1px solid #e8eaf0;">
+        <td style="padding:7px 10px;font-size:11px;color:#666;">${i + 1}</td>
+        <td style="padding:7px 10px;font-size:11px;font-family:monospace;">${p.receiptNumber || '—'}</td>
+        <td style="padding:7px 10px;font-size:11px;">${formatDateTime(p.paymentTimestamp ?? undefined, p.paymentDate ?? undefined)}</td>
+        <td style="padding:7px 10px;font-size:11px;">${p.paymentType || '—'}</td>
+        <td style="padding:7px 10px;font-size:11px;">${p.paymentMethod || '—'}</td>
+        <td style="padding:7px 10px;font-size:11px;text-align:right;font-weight:600;">${(p.amountPaid ?? 0).toLocaleString('en-GH', { minimumFractionDigits: 2 })}</td>
+      </tr>`).join('');
+
+    const html = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <title>Payment History – ${selectedCustomer.fullName}</title>
+  <style>
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:Arial,Helvetica,sans-serif; background:#fff; color:#111; padding:30px 36px; }
+    .watermark { color:#1e3a8a; opacity:0.04; font-size:100px; font-weight:900; position:fixed; top:45%; left:50%; transform:translate(-50%,-50%) rotate(-30deg); pointer-events:none; white-space:nowrap; }
+    @media print {
+      .th-bg { -webkit-print-color-adjust:exact !important; print-color-adjust:exact !important; }
+      .total-td { -webkit-print-color-adjust:exact !important; print-color-adjust:exact !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="watermark">WATSAN</div>
+
+  <!-- LOGO BANNER -->
+  <table width="100%" cellpadding="0" cellspacing="0" style="border-bottom:3px solid #1e3a8a;margin-bottom:14px;">
+    <tr>
+      <td align="center" style="padding-bottom:12px;">
+        <img src="${logoSrc}" width="100" height="100" style="display:block;margin:0 auto;object-fit:contain;" alt="WATSAN Logo"/>
+        <div style="font-size:18px;font-weight:900;color:#1e3a8a;margin-top:7px;">Tsrukpe-Tota WATSAN</div>
+        <div style="font-size:11px;color:#555;margin-top:3px;">Water &amp; Sanitation — Revenue Collection</div>
+        <div style="font-size:10px;color:#888;margin-top:2px;">Community Water &amp; Sanitation Agency</div>
+      </td>
+    </tr>
+  </table>
+
+  <!-- REPORT TITLE -->
+  <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:14px;">
+    <tr>
+      <td><div style="font-size:16px;font-weight:900;color:#1e3a8a;text-transform:uppercase;letter-spacing:1px;">Payment History Report</div></td>
+      <td align="right" style="font-size:10px;color:#888;line-height:1.7;">
+        <div>Period: ${periodLabel}</div>
+        <div>Generated: ${generatedAt}</div>
+      </td>
+    </tr>
+  </table>
+
+  <!-- CUSTOMER INFO -->
+  <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:16px;">
+    <tr>
+      <td style="background:#f4f6fb;border-radius:6px;padding:12px 14px;">
+        <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#1e3a8a;margin-bottom:8px;">Customer Details</div>
+        <table width="100%" cellpadding="0" cellspacing="0">
+          <tr>
+            <td style="font-size:14px;font-weight:700;padding-bottom:6px;" colspan="4">${selectedCustomer.fullName}</td>
+          </tr>
+          <tr>
+            ${selectedCustomer.phoneNumber ? `<td style="color:#666;font-size:11px;padding:2px 12px 2px 0;">Phone: <strong style="color:#111">${selectedCustomer.phoneNumber}</strong></td>` : ''}
+            ${selectedCustomer.location ? `<td style="color:#666;font-size:11px;padding:2px 12px 2px 0;">Location: <strong style="color:#111">${selectedCustomer.location}</strong></td>` : ''}
+            ${selectedCustomer.meterNumber ? `<td style="color:#666;font-size:11px;padding:2px 12px 2px 0;">Meter No.: <strong style="color:#111">${selectedCustomer.meterNumber}</strong></td>` : ''}
+            ${selectedCustomer.status ? `<td style="color:#666;font-size:11px;padding:2px 0;">Status: <strong style="color:#111">${selectedCustomer.status}</strong></td>` : ''}
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+
+  <!-- SUMMARY BOXES -->
+  <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:16px;border-collapse:separate;border-spacing:12px 0;">
+    <tr>
+      <td width="30%" style="background:#f4f6fb;border-radius:6px;padding:12px 14px;text-align:center;">
+        <div style="font-size:22px;font-weight:900;color:#111;">${sortedPayments.length}</div>
+        <div style="font-size:10px;color:#888;margin-top:2px;">Total Transactions</div>
+      </td>
+      <td width="70%" style="background:#1e3a8a;border-radius:6px;padding:12px 18px;text-align:right;">
+        <div style="font-size:10px;color:#cdd5f0;">Total Amount Paid · ${periodLabel}</div>
+        <div style="font-size:22px;font-weight:900;color:#fff;margin-top:2px;">GHC ${totalPaid.toLocaleString('en-GH', { minimumFractionDigits: 2 })}</div>
+      </td>
+    </tr>
+  </table>
+
+  <!-- PAYMENTS TABLE -->
+  <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-bottom:18px;">
+    <thead>
+      <tr>
+        <th class="th-bg" style="background:#1e3a8a;color:#fff;padding:8px 10px;text-align:left;font-size:10px;font-weight:600;">#</th>
+        <th class="th-bg" style="background:#1e3a8a;color:#fff;padding:8px 10px;text-align:left;font-size:10px;font-weight:600;">Receipt No.</th>
+        <th class="th-bg" style="background:#1e3a8a;color:#fff;padding:8px 10px;text-align:left;font-size:10px;font-weight:600;">Date &amp; Time</th>
+        <th class="th-bg" style="background:#1e3a8a;color:#fff;padding:8px 10px;text-align:left;font-size:10px;font-weight:600;">Type</th>
+        <th class="th-bg" style="background:#1e3a8a;color:#fff;padding:8px 10px;text-align:left;font-size:10px;font-weight:600;">Method</th>
+        <th class="th-bg" style="background:#1e3a8a;color:#fff;padding:8px 10px;text-align:right;font-size:10px;font-weight:600;">Amount (GHC)</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${rows}
+      <tr>
+        <td class="total-td" colspan="5" style="background:#f4f6fb;padding:8px 10px;font-size:12px;font-weight:700;text-align:right;">TOTAL</td>
+        <td class="total-td" style="background:#f4f6fb;padding:8px 10px;font-size:12px;font-weight:900;text-align:right;color:#1e3a8a;">GHC ${totalPaid.toLocaleString('en-GH', { minimumFractionDigits: 2 })}</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- SIGNATURE -->
+  <table width="100%" cellpadding="0" cellspacing="0" style="margin-top:28px;margin-bottom:18px;">
+    <tr>
+      <td width="48%" style="border-top:1px solid #ccc;padding-top:8px;font-size:10px;color:#888;">
+        Prepared by: ___________________________<br/><br/>Signature: ___________________________
+      </td>
+      <td width="4%"></td>
+      <td width="48%" style="border-top:1px solid #ccc;padding-top:8px;font-size:10px;color:#888;">
+        Date: ___________________________<br/><br/>Official Stamp:
+      </td>
+    </tr>
+  </table>
+
+  <!-- FOOTER -->
+  <div style="border-top:1px solid #e5e7eb;padding-top:10px;text-align:center;font-size:9.5px;color:#aaa;line-height:1.7;">
+    <p>This is an official document from Tsrukpe-Tota Water &amp; Sanitation (WATSAN).</p>
+    <p>&copy; ${new Date().getFullYear()} All rights reserved.</p>
+  </div>
+</body>
+</html>`;
+
+    const win = window.open('', '_blank', 'width=820,height=1000');
+    if (!win) return;
+    win.document.write(html);
+    win.document.close();
+    setTimeout(() => win.print(), 800);
   };
 
   return (
@@ -119,9 +271,14 @@ export default function CustomerHistoryPage() {
             <p className="text-muted-foreground text-sm mt-1">Search a customer to view & print their payment records</p>
           </div>
           {selectedCustomer && sortedPayments.length > 0 && (
-            <Button onClick={handlePrint} className="bg-primary text-primary-foreground flex items-center gap-2 print:hidden">
-              <Printer size={15} /> Print Report
-            </Button>
+            <div className="flex gap-2">
+              <Button onClick={handlePrint} variant="outline" className="flex items-center gap-2">
+                <Printer size={15} /> Print
+              </Button>
+              <Button onClick={handlePrint} className="bg-primary text-primary-foreground flex items-center gap-2">
+                <Download size={15} /> Download PDF
+              </Button>
+            </div>
           )}
         </div>
 
@@ -310,95 +467,7 @@ export default function CustomerHistoryPage() {
               )}
             </div>
 
-            {/* ===== PRINT-ONLY REPORT ===== */}
-            <div className="hidden print:block text-black font-sans">
-              {/* Report header */}
-              <div className="text-center border-b-2 border-black pb-4 mb-6">
-                <h1 className="text-2xl font-extrabold uppercase tracking-wide">Tsrukpe-Tota WATSAN</h1>
-                <p className="text-sm">Water & Sanitation Services</p>
-                <p className="text-base font-bold mt-2">Customer Payment History Report</p>
-                <p className="text-xs text-gray-500 mt-1">Period: {periodLabel} · Generated: {new Date().toLocaleString('en-GH', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true })}</p>
-              </div>
-
-              {/* Customer details */}
-              <div className="border border-gray-300 rounded p-4 mb-6 bg-gray-50">
-                <p className="font-bold text-lg">{selectedCustomer.fullName}</p>
-                <div className="grid grid-cols-2 gap-1 mt-2 text-sm">
-                  {selectedCustomer.phoneNumber && <p><span className="text-gray-500">Phone:</span> {selectedCustomer.phoneNumber}</p>}
-                  {selectedCustomer.location && <p><span className="text-gray-500">Location:</span> {selectedCustomer.location}</p>}
-                  {selectedCustomer.meterNumber && <p><span className="text-gray-500">Meter No.:</span> {selectedCustomer.meterNumber}</p>}
-                  {selectedCustomer.connectionType && <p><span className="text-gray-500">Connection:</span> {selectedCustomer.connectionType}</p>}
-                  {selectedCustomer.status && <p><span className="text-gray-500">Status:</span> {selectedCustomer.status}</p>}
-                </div>
-              </div>
-
-              {/* Summary */}
-              <div className="flex gap-6 mb-6 text-center">
-                <div className="flex-1 border border-gray-300 rounded p-3">
-                  <p className="text-2xl font-bold">{sortedPayments.length}</p>
-                  <p className="text-xs text-gray-500">Total Transactions</p>
-                </div>
-                <div className="flex-1 border border-gray-300 rounded p-3">
-                  <p className="text-2xl font-bold">GHC {totalPaid.toLocaleString('en-GH', { minimumFractionDigits: 2 })}</p>
-                  <p className="text-xs text-gray-500">Total Amount Paid</p>
-                </div>
-              </div>
-
-              {/* Payments table */}
-              {sortedPayments.length === 0 ? (
-                <p className="text-center text-gray-500 py-8">No payment records found for this period.</p>
-              ) : (
-                <table className="w-full text-sm border-collapse">
-                  <thead>
-                    <tr className="bg-gray-100 border-b-2 border-gray-400">
-                      <th className="text-left py-2 px-3 font-semibold">#</th>
-                      <th className="text-left py-2 px-3 font-semibold">Receipt No.</th>
-                      <th className="text-left py-2 px-3 font-semibold">Date</th>
-                      <th className="text-left py-2 px-3 font-semibold">Type</th>
-                      <th className="text-left py-2 px-3 font-semibold">Method</th>
-                      <th className="text-right py-2 px-3 font-semibold">Amount (GHC)</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {sortedPayments.map((p, i) => (
-                      <tr key={p.id} className="border-b border-gray-200">
-                        <td className="py-2 px-3 text-gray-500">{i + 1}</td>
-                        <td className="py-2 px-3 font-mono text-xs">{p.receiptNumber || '—'}</td>
-                        <td className="py-2 px-3 text-xs">{formatDateTime(p.paymentTimestamp ?? undefined, p.paymentDate ?? undefined)}</td>
-                        <td className="py-2 px-3 text-xs">{p.paymentType || '—'}</td>
-                        <td className="py-2 px-3 text-xs">{p.paymentMethod || '—'}</td>
-                        <td className="py-2 px-3 text-right font-semibold">{(p.amountPaid ?? 0).toLocaleString('en-GH', { minimumFractionDigits: 2 })}</td>
-                      </tr>
-                    ))}
-                    {/* Total row */}
-                    <tr className="border-t-2 border-gray-400 font-bold bg-gray-50">
-                      <td colSpan={5} className="py-2 px-3 text-right">TOTAL</td>
-                      <td className="py-2 px-3 text-right">GHC {totalPaid.toLocaleString('en-GH', { minimumFractionDigits: 2 })}</td>
-                    </tr>
-                  </tbody>
-                </table>
-              )}
-
-              {/* Signature section */}
-              <div className="mt-10 grid grid-cols-2 gap-10">
-                <div>
-                  <div className="border-t border-gray-400 pt-2">
-                    <p className="text-xs text-gray-500">Prepared by</p>
-                    <p className="text-xs text-gray-500 mt-4">Signature: _______________________</p>
-                  </div>
-                </div>
-                <div>
-                  <div className="border-t border-gray-400 pt-2">
-                    <p className="text-xs text-gray-500">Date: _______________________</p>
-                    <p className="text-xs text-gray-500 mt-4">Official Stamp:</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-8 text-center text-xs text-gray-400 border-t border-gray-200 pt-3">
-                This is an official document from Tsrukpe-Tota WATSAN. © {new Date().getFullYear()} All rights reserved.
-              </div>
-            </div>
+            {/* Print handled via window.open in handlePrint() */}
           </>
         )}
       </div>

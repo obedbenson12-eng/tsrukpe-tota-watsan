@@ -2,8 +2,8 @@ import { createContext, useContext, useState, ReactNode } from 'react';
 import { trackLoginEvent } from '../hooks/useVisitorTracking';
 
 const SESSION_KEY = 'watsan_auth';
-const VALID_USERNAME = 'watsantota';
-const VALID_PASSWORD = 'Tsrukpewatsantota';
+const VALID_USERNAME = 'watsantota2026';
+const VALID_PASSWORD = 'Tsrukpewatsantota2026';
 
 type AuthContextType = {
   isAuthenticated: boolean;

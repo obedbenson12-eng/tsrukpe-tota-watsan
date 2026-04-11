@@ -30,60 +30,52 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex">
-      {/* Left panel — background image */}
-      <div
-        className="hidden lg:flex lg:w-1/2 relative items-center justify-center"
-        style={{
-          backgroundImage: `url('https://images.fillout.com/orgid-650474/flowpublicid-6zxgdaf1kb/widgetid-default/3cVifi79a6x5HVBqHjmRo6/pasted-image-1776854611684.jpg')`,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-        }}
-      >
-        <div className="absolute inset-0 bg-primary/60" />
-        <div className="relative z-10 text-center px-10">
-          <Droplets size={48} className="text-white mx-auto mb-4 opacity-90" />
-          <h2 className="text-white text-4xl font-extrabold leading-tight">
-            Tsrukpe-Tota<br />WATSAN
-          </h2>
-          <p className="text-white/80 text-lg mt-3">Water & Sanitation Services</p>
-          <div className="w-16 h-1 bg-white/40 rounded-full mx-auto mt-6" />
-          <p className="text-white/70 text-sm mt-4 max-w-xs leading-relaxed">
-            Providing clean water and sanitation services to the Tsrukpe-Tota community.
+    <div
+      className="min-h-screen w-full flex items-center justify-center relative"
+      style={{
+        backgroundImage: `url('https://images.fillout.com/orgid-650474/flowpublicid-6zxgdaf1kb/widgetid-default/3cVifi79a6x5HVBqHjmRo6/pasted-image-1776854611684.jpg')`,
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+        backgroundRepeat: 'no-repeat',
+        backgroundAttachment: 'fixed',
+      }}
+    >
+      {/* Dark overlay */}
+      <div className="absolute inset-0 bg-black/50" />
+
+      {/* Login card */}
+      <div className="relative z-10 w-full max-w-md mx-4">
+        {/* Logo + org name above card */}
+        <div className="text-center mb-6">
+          <div className="flex justify-center mb-3">
+            <img
+              src="https://images.fillout.com/orgid-650474/flowpublicid-default/widgetid-default/sry3VJJKS3raqKbpxBLMpA/pasted-image-1775870206065.jpeg"
+              alt="WATSAN Logo"
+              className="h-24 w-24 rounded-full object-cover border-4 border-white/40 shadow-2xl"
+            />
+          </div>
+          <h1 className="text-white text-3xl font-extrabold tracking-tight drop-shadow-lg">
+            Tsrukpe-Tota WATSAN
+          </h1>
+          <p className="text-white/80 text-sm mt-1 font-medium tracking-wide drop-shadow">
+            Water & Sanitation Staff Portal
           </p>
         </div>
-      </div>
 
-      {/* Right panel — login form */}
-      <div className="w-full lg:w-1/2 flex items-center justify-center bg-background px-6 py-12">
-        <div className="w-full max-w-md">
+        {/* Form card */}
+        <div className="bg-white/95 backdrop-blur-md rounded-2xl shadow-2xl border border-white/30 overflow-hidden">
+          {/* Blue top bar */}
+          <div className="h-1.5 bg-primary w-full" />
 
-          {/* Logo + title */}
-          <div className="text-center mb-8">
-            <div className="flex justify-center mb-4">
-              <div className="relative">
-                <img
-                  src="https://images.fillout.com/orgid-650474/flowpublicid-default/widgetid-default/sry3VJJKS3raqKbpxBLMpA/pasted-image-1775870206065.jpeg"
-                  alt="WATSAN Logo"
-                  className="h-24 w-24 rounded-full object-cover border-4 border-primary/20 shadow-lg"
-                />
-                <div className="absolute -bottom-1 -right-1 bg-primary rounded-full p-1.5 border-2 border-background">
-                  <Droplets size={12} className="text-primary-foreground" />
-                </div>
-              </div>
-            </div>
-            <h1 className="text-2xl font-extrabold text-foreground tracking-tight">Staff Portal</h1>
-            <p className="text-muted-foreground text-sm mt-1">Tsrukpe-Tota WATSAN Management System</p>
-          </div>
-
-          {/* Card */}
-          <div className="bg-card border border-border rounded-2xl shadow-lg p-8">
-            <p className="text-sm font-semibold text-foreground mb-5">Sign in to your account</p>
+          <div className="px-8 py-8">
+            <p className="text-center text-muted-foreground text-sm font-medium mb-6">
+              Sign in to access the management system
+            </p>
 
             <form onSubmit={handleSubmit} className="space-y-5">
               {/* Username */}
               <div className="space-y-1.5">
-                <Label className="text-sm font-medium">Username</Label>
+                <Label className="text-sm font-semibold text-foreground">Username</Label>
                 <div className="relative">
                   <User size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                   <Input
@@ -91,7 +83,7 @@ export default function LoginPage() {
                     onChange={(e) => { setUsername(e.target.value); setError(''); }}
                     placeholder="Enter your username"
                     autoComplete="username"
-                    className="pl-9 h-11"
+                    className="pl-9 h-11 bg-white border-border"
                     disabled={loading}
                   />
                 </div>
@@ -99,7 +91,7 @@ export default function LoginPage() {
 
               {/* Password */}
               <div className="space-y-1.5">
-                <Label className="text-sm font-medium">Password</Label>
+                <Label className="text-sm font-semibold text-foreground">Password</Label>
                 <div className="relative">
                   <Lock size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                   <Input
@@ -108,7 +100,7 @@ export default function LoginPage() {
                     onChange={(e) => { setPassword(e.target.value); setError(''); }}
                     placeholder="Enter your password"
                     autoComplete="current-password"
-                    className="pl-9 pr-11 h-11"
+                    className="pl-9 pr-11 h-11 bg-white border-border"
                     disabled={loading}
                   />
                   <button
@@ -147,27 +139,19 @@ export default function LoginPage() {
                 )}
               </Button>
             </form>
-          </div>
 
-          {/* Footer */}
-          <p className="text-center text-muted-foreground text-xs mt-6">
-            © {new Date().getFullYear()} Tsrukpe-Tota WATSAN · Authorised personnel only
-          </p>
-
-          {/* Mobile background image strip */}
-          <div
-            className="lg:hidden mt-8 rounded-2xl h-28 w-full overflow-hidden relative"
-            style={{
-              backgroundImage: `url('https://images.fillout.com/orgid-650474/flowpublicid-6zxgdaf1kb/widgetid-default/3cVifi79a6x5HVBqHjmRo6/pasted-image-1776854611684.jpg')`,
-              backgroundSize: 'cover',
-              backgroundPosition: 'center',
-            }}
-          >
-            <div className="absolute inset-0 bg-primary/50 flex items-center justify-center">
-              <p className="text-white font-bold text-sm tracking-wide uppercase">Water & Sanitation Services</p>
+            {/* Footer */}
+            <div className="mt-6 flex items-center justify-center gap-2 text-xs text-muted-foreground">
+              <Droplets size={11} className="text-primary" />
+              <span>Authorised personnel only</span>
+              <Droplets size={11} className="text-primary" />
             </div>
           </div>
         </div>
+
+        <p className="text-center text-white/50 text-xs mt-4 drop-shadow">
+          © {new Date().getFullYear()} Tsrukpe-Tota WATSAN. All rights reserved.
+        </p>
       </div>
     </div>
   );

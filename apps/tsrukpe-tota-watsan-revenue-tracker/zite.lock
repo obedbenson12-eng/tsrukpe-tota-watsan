@@ -1,12 +1,13 @@
 {
   "version": "1.0",
-  "generatedAt": "2026-04-11T01:33:20.778Z",
+  "generatedAt": "2026-04-11T01:42:20.988Z",
   "integrations": {
     "tsrukpe-tota-watsan": {
       "idMappings": {
         "base": "548c90a4682f4c08",
         "tables": {
-          "Payments": "tbywv2Sp1Gk"
+          "Payments": "tbywv2Sp1Gk",
+          "Customers": "thZZWHkgM6C"
         },
         "fields": {
           "Payments": {
@@ -21,6 +22,17 @@
             "status": "fcZ6atKE5pe",
             "notes": "f66xua75mhP",
             "collectedBy": "fuyL9y3FspK"
+          },
+          "Customers": {
+            "fullName": "fbrw5RXDxkU",
+            "location": "fv34NL9e8qz",
+            "phoneNumber": "fnosAmT4NVU",
+            "email": "fpmjN9AwtsN",
+            "connectionType": "foTVag7ZdwR",
+            "status": "fscShDp6Mz3",
+            "meterNumber": "fdiEbz2MXWC",
+            "dateRegistered": "femt7iSmXpw",
+            "notes": "foucbTEP67U"
           }
         }
       }

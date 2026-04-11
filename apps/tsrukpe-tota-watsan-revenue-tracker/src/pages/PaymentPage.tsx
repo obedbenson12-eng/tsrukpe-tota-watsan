@@ -115,8 +115,8 @@ export default function PaymentPage() {
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label className="text-sm font-medium">House / Plot No.</Label>
-                <Input value={form.housePlotNumber} onChange={(e) => set('housePlotNumber', e.target.value)} placeholder="e.g. Plot 12" className="mt-1" />
+                <Label className="text-sm font-medium">Location</Label>
+                <Input value={form.housePlotNumber} onChange={(e) => set('housePlotNumber', e.target.value)} placeholder="e.g. Near the school, Zone A" className="mt-1" />
               </div>
               <div>
                 <Label className="text-sm font-medium">Phone Number</Label>

@@ -1,0 +1,52 @@
+import { z } from 'zod';
+import { createEndpoint, Customers } from 'zite-integrations-backend-sdk';
+
+export default createEndpoint({
+  description: 'Add or update a customer',
+  inputSchema: z.object({
+    id: z.string().optional(),
+    fullName: z.string(),
+    location: z.string().optional(),
+    phoneNumber: z.string().optional(),
+    email: z.string().optional(),
+    connectionType: z.string().optional(),
+    status: z.string().optional(),
+    meterNumber: z.string().optional(),
+    dateRegistered: z.string().optional(),
+    notes: z.string().optional(),
+  }),
+  outputSchema: z.object({ success: z.boolean(), id: z.string() }),
+  execute: async ({ input }) => {
+    if (input.id) {
+      const updated = await Customers.update({
+        id: input.id,
+        record: {
+          fullName: input.fullName,
+          location: input.location,
+          phoneNumber: input.phoneNumber,
+          email: input.email,
+          connectionType: input.connectionType,
+          status: input.status,
+          meterNumber: input.meterNumber,
+          dateRegistered: input.dateRegistered,
+          notes: input.notes,
+        },
+      });
+      return { success: true, id: updated.id };
+    }
+    const created = await Customers.create({
+      record: {
+        fullName: input.fullName,
+        location: input.location,
+        phoneNumber: input.phoneNumber,
+        email: input.email,
+        connectionType: input.connectionType,
+        status: input.status ?? 'Active',
+        meterNumber: input.meterNumber,
+        dateRegistered: input.dateRegistered ?? new Date().toISOString().split('T')[0],
+        notes: input.notes,
+      },
+    });
+    return { success: true, id: created.id };
+  },
+});

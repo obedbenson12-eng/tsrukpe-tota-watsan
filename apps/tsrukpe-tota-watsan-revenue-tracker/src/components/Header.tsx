@@ -4,7 +4,8 @@ import { useState } from 'react';
 
 const navLinks = [
   { href: '/', label: 'Home' },
-  { href: '/pay', label: 'Make Payment' },
+  { href: '/customers', label: 'Customers' },
+  { href: '/pay', label: 'Collect Revenue' },
   { href: '/records', label: 'Payment Records' },
   { href: '/about', label: 'About Us' },
 ];

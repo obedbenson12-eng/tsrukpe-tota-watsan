@@ -88,8 +88,10 @@ export default function CustomerHistoryPage() {
     : [];
 
   const currentPeriod = PERIODS.find(p => p.value === activePeriod)!;
-  const sortedPayments = [...getPaymentsForPeriod(allPayments, selectedCustomer!, currentPeriod.months)]
-    .sort((a, b) => (b.paymentTimestamp || b.paymentDate || '').localeCompare(a.paymentTimestamp || a.paymentDate || ''));
+  const sortedPayments = selectedCustomer
+    ? [...getPaymentsForPeriod(allPayments, selectedCustomer, currentPeriod.months)]
+        .sort((a, b) => (b.paymentTimestamp || b.paymentDate || '').localeCompare(a.paymentTimestamp || a.paymentDate || ''))
+    : [];
   const totalPaid = sortedPayments.reduce((s, p) => s + (p.amountPaid ?? 0), 0);
 
   const buildAndPrint = async (periodValue: string) => {

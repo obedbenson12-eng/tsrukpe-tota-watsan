@@ -1,0 +1,28 @@
+{
+  "version": "1.0",
+  "generatedAt": "2026-04-11T01:17:41.623Z",
+  "integrations": {
+    "tsrukpe-tota-watsan": {
+      "idMappings": {
+        "base": "548c90a4682f4c08",
+        "tables": {
+          "Payments": "tbywv2Sp1Gk"
+        },
+        "fields": {
+          "Payments": {
+            "fullName": "fcTGzhSRNdX",
+            "housePlotNumber": "fh3nMt1kyHF",
+            "phoneNumber": "fsXGx1RmTgg",
+            "amountPaid": "f136EaYEXuQ",
+            "paymentType": "fpyZX8LGWr3",
+            "paymentMethod": "ffWo3G7uraH",
+            "paymentDate": "f9SyjVVDtQa",
+            "receiptNumber": "f9uv6iG52T5",
+            "status": "fcZ6atKE5pe",
+            "notes": "f66xua75mhP"
+          }
+        }
+      }
+    }
+  }
+}

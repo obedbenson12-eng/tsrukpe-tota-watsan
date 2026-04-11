@@ -1,0 +1,11 @@
+{
+  "accessMode": "external",
+  "integrations": {
+    "tsrukpe-tota-watsan": {
+      "type": "databases",
+      "connectionId": null,
+      "base": "TsrukpeTotaWatsan"
+    }
+  },
+  "id": "6zxgdaf1kb"
+}

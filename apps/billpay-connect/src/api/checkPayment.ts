@@ -2,7 +2,6 @@ import { z } from 'zod';
 import { createEndpoint, Payments, WaterReadings } from 'zite-integrations-backend-sdk';
 
 export default createEndpoint({
-  authenticated: true,
   description: 'Verify a Paystack payment and update records on success',
   inputSchema: z.object({
     reference: z.string(),
@@ -23,13 +22,11 @@ export default createEndpoint({
     const txnStatus = paystackData.data?.status;
 
     if (txnStatus === 'success') {
-      // Update payment record status
       const paymentRecord = await Payments.findOne({ filters: { receiptNumber: input.reference } });
       if (paymentRecord) {
         await Payments.update({ id: paymentRecord.id, record: { status: 'Confirmed' } });
       }
 
-      // Update water reading
       const reading = await WaterReadings.findOne({ id: input.billId });
       if (reading) {
         const totalPaid = (reading.amountPaid || 0) + input.amountPaid;

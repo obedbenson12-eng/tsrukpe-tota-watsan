@@ -27,7 +27,6 @@ const customerSchema = z.object({
 });
 
 export default createEndpoint({
-  authenticated: true,
   description: 'Look up water readings/bills for a customer by meter number',
   inputSchema: z.object({ meterNumber: z.string() }),
   outputSchema: z.object({
@@ -46,7 +45,6 @@ export default createEndpoint({
       return { found: false, customer: null, bills: [] };
     }
 
-    // Find water readings by meter number
     const readings = await WaterReadings.findAll({
       filters: { meterNumber: input.meterNumber.trim() },
       limit: 100,

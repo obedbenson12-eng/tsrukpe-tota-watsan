@@ -1,6 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { useAuth } from 'zite-auth-sdk';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import AccountInfoCard from '@/components/AccountInfoCard';
@@ -19,7 +18,6 @@ export default function BillDetail() {
   const { billId } = useParams<{ billId: string }>();
   const { state } = useLocation();
   const navigate = useNavigate();
-  const { user, isLoading, loginWithRedirect } = useAuth();
 
   const [bill, setBill] = useState<BillType | null>(state?.bill ?? null);
   const [customer, setCustomer] = useState<CustomerType | null>(state?.customer ?? null);
@@ -30,17 +28,13 @@ export default function BillDetail() {
   const pollingRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
-    if (!isLoading && !user) loginWithRedirect({ redirectUrl: window.location.href });
-  }, [isLoading, user]);
-
-  useEffect(() => {
-    if (!user || bill || !billId) return;
+    if (bill || !billId) return;
     getBill({ billId }).then(data => {
       setBill(data.bill);
       setCustomer(data.customer);
       setLoading(false);
     }).catch(() => setLoading(false));
-  }, [user]);
+  }, [billId]);
 
   useEffect(() => {
     if (paymentStatus !== 'polling' || !paymentRef || !billId) return;
@@ -87,8 +81,6 @@ export default function BillDetail() {
     }
   };
 
-  if (isLoading || !user) return null;
-
   if (loading) {
     return (
       <div className="min-h-screen bg-background flex flex-col">
@@ -108,7 +100,7 @@ export default function BillDetail() {
       <div className="min-h-screen bg-background flex flex-col">
         <Header />
         <div className="flex-1 container mx-auto px-4 py-16 text-center">
-          <p className="text-muted-foreground">Bill not found or access denied.</p>
+          <p className="text-muted-foreground">Bill not found.</p>
         </div>
         <Footer />
       </div>
@@ -120,10 +112,10 @@ export default function BillDetail() {
       <Header />
       <div className="flex-1 container mx-auto px-4 py-8 max-w-2xl flex flex-col gap-5">
         <button
-          onClick={() => navigate(-1)}
+          onClick={() => navigate('/')}
           className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors w-fit"
         >
-          <ChevronLeft className="w-4 h-4" /> Back to Bills
+          <ChevronLeft className="w-4 h-4" /> Back to Home
         </button>
 
         <AccountInfoCard customer={customer} />

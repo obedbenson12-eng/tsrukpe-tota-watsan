@@ -1,8 +1,7 @@
 import { z } from 'zod';
-import { createEndpoint, WaterReadings, Customers, ZiteError } from 'zite-integrations-backend-sdk';
+import { createEndpoint, WaterReadings, Customers } from 'zite-integrations-backend-sdk';
 
 export default createEndpoint({
-  authenticated: true,
   description: 'Get a single water reading/bill by ID',
   inputSchema: z.object({ billId: z.string() }),
   outputSchema: z.object({

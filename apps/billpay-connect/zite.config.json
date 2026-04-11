@@ -1,11 +1,10 @@
 {
   "userSync": {
     "enabled": true,
+    "usersTableId": "thZZWHkgM6C",
     "integrationId": "watsan",
-    "usersTableId": "t7itXWstQAm",
-    "usersEmailFieldId": "ffeM4F5wkBQ",
-    "usersFirstNameFieldId": "f19uCM3SUaK",
-    "usersLastNameFieldId": "f559TG9ncY8"
+    "usersEmailFieldId": "fpmjN9AwtsN",
+    "usersFirstNameFieldId": "fbrw5RXDxkU"
   },
   "integrations": {
     "watsan": {
@@ -20,6 +19,11 @@
       "magicLink": true,
       "googleSignIn": true,
       "sso": false
+    }
+  },
+  "envVars": {
+    "ZITE_PAYSTACK_SECRET_KEY": {
+      "description": "Paystack secret key for processing mobile money payments"
     }
   },
   "id": "vxtqlaruc7"

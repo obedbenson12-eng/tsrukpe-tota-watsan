@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { createEndpoint, WaterReadings, Payments, Customers, ZiteError } from 'zite-integrations-backend-sdk';
+import { createEndpoint, WaterReadings, Payments, ZiteError } from 'zite-integrations-backend-sdk';
 
 const PROVIDER_MAP: Record<string, string> = {
   mtn: 'mtn',
@@ -7,31 +7,27 @@ const PROVIDER_MAP: Record<string, string> = {
   airtel: 'atl',
 };
 
-const METHOD_LABELS: Record<string, string> = {
-  mtn: 'Mobile Money',
-  vodafone: 'Mobile Money',
-  airtel: 'Mobile Money',
-};
-
 export default createEndpoint({
-  authenticated: true,
   description: 'Initiate a Paystack Mobile Money charge for a water reading bill',
   inputSchema: z.object({
     billId: z.string(),
     amount: z.number().min(1),
     mobileNetwork: z.enum(['mtn', 'vodafone', 'airtel']),
     mobileNumber: z.string(),
+    email: z.string().optional(),
   }),
   outputSchema: z.object({
     reference: z.string(),
     status: z.string(),
     message: z.string(),
   }),
-  execute: async ({ input, context }) => {
+  execute: async ({ input }) => {
     const reading = await WaterReadings.findOne({ id: input.billId });
     if (!reading) throw new ZiteError({ code: 'NOT_FOUND', message: 'Water reading not found' });
 
     const reference = `WATSAN-${Date.now()}-${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
+
+    const customerEmail = input.email || `${input.mobileNumber.replace(/\s/g, '')}@watsan.local`;
 
     const paystackRes = await fetch('https://api.paystack.co/charge', {
       method: 'POST',
@@ -40,7 +36,7 @@ export default createEndpoint({
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        email: context.user.email,
+        email: customerEmail,
         amount: Math.round(input.amount * 100),
         currency: 'GHS',
         reference,
@@ -57,8 +53,7 @@ export default createEndpoint({
       throw new ZiteError({ code: 'BAD_REQUEST', message: paystackData.message || 'Payment initiation failed' });
     }
 
-    // Get customer name for payment record
-    const customerName = reading.customerName || context.user.firstName || 'Customer';
+    const customerName = reading.customerName || 'Customer';
 
     await Payments.create({
       record: {

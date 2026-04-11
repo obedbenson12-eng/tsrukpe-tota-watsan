@@ -37,7 +37,6 @@ export default function PaymentSuccess() {
         <div className="w-full bg-card border border-border rounded-lg overflow-hidden" id="receipt">
           <div className="bg-primary px-6 py-3 flex items-center justify-between">
             <span className="text-primary-foreground font-semibold text-sm">Payment Receipt — Tsrukpe-Tota WATSAN</span>
-            <span className="text-primary-foreground/70 text-xs font-mono hidden sm:block">{reference}</span>
           </div>
           <div className="p-6 flex flex-col gap-3 text-sm">
             <ReceiptRow label="Customer" value={customer?.fullName} />

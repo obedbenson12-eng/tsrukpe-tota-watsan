@@ -80,7 +80,7 @@ function buildPrintHtml(data: BillSheetData, logoSrc: string): string {
   </style>
 </head>
 <body>
-  <div class="watermark">WATSAN</div>
+  <div class="watermark">WATSAN TOTA</div>
 
   <!-- BANNER HEADER: logo centered across full width -->
   <table width="100%" cellpadding="0" cellspacing="0" style="border-bottom:3px solid #1e3a8a;margin-bottom:16px;">

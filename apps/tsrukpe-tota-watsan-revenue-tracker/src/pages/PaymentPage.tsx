@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { CheckCircle, Printer, ClipboardList, Search, UserCheck, X, MapPin, Phone, Zap, MessageSquare, AlertCircle, UserPlus } from 'lucide-react';
+import { CheckCircle, Printer, ClipboardList, Search, UserCheck, X, MapPin, Phone, Zap, MessageSquare, AlertCircle, UserPlus, Download } from 'lucide-react';
 import { toast } from 'sonner';
 
 type Customer = GetCustomersOutputType['customers'][0];
@@ -18,10 +18,121 @@ type SuccessData = {
   billUpdated: boolean; billStatus?: string; billBalance?: number;
 };
 
+const LOGO_URL = 'https://images.fillout.com/orgid-650474/flowpublicid-6zxgdaf1kb/widgetid-default/4BU4NcVeHKG5hK2qTSGuf6/pasted-image-1776900516807.png';
+
+async function logoToBase64(url: string): Promise<string> {
+  try {
+    const res = await fetch(url);
+    const blob = await res.blob();
+    return await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
+    });
+  } catch {
+    return url;
+  }
+}
+
 const defaultForm = {
   amountPaid: '', paymentType: 'Monthly Water Bill', paymentMethod: 'Cash',
   paymentDate: new Date().toISOString().split('T')[0], collectedBy: '', notes: '',
 };
+
+async function printReceipt(s: SuccessData, formattedDateTime: string) {
+  const logoSrc = await logoToBase64(LOGO_URL);
+  const balanceRow = s.billUpdated && s.billBalance !== undefined && s.billBalance > 0
+    ? `<tr style="border-bottom:1px solid #e5e7eb;">
+        <td style="padding:7px 0;color:#666;font-size:12px;width:140px;">Balance Due</td>
+        <td style="padding:7px 0;font-weight:700;font-size:12px;color:#c0392b;">GHC ${s.billBalance.toFixed(2)}</td>
+       </tr>`
+    : '';
+
+  const html = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <title>Receipt #${s.receiptNumber}</title>
+  <style>
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family: Arial, Helvetica, sans-serif; background:#fff; color:#111; padding:32px 36px; max-width:480px; margin:0 auto; }
+    .watermark { color:#1e3a8a; opacity:0.04; font-size:80px; font-weight:900; position:fixed; top:45%; left:50%; transform:translate(-50%,-50%) rotate(-30deg); pointer-events:none; white-space:nowrap; }
+    @media print { .no-print { display:none !important; } }
+  </style>
+</head>
+<body>
+  <div class="watermark">WATSAN</div>
+
+  <!-- LOGO BANNER -->
+  <table width="100%" cellpadding="0" cellspacing="0" style="border-bottom:3px solid #1e3a8a;margin-bottom:14px;">
+    <tr>
+      <td align="center" style="padding-bottom:12px;">
+        <img src="${logoSrc}" width="100" height="100" style="display:block;margin:0 auto;object-fit:contain;" alt="WATSAN Logo"/>
+        <div style="font-size:18px;font-weight:900;color:#1e3a8a;margin-top:7px;letter-spacing:0.5px;">Tsrukpe-Tota WATSAN</div>
+        <div style="font-size:11px;color:#555;margin-top:3px;">Water &amp; Sanitation — Revenue Collection</div>
+        <div style="font-size:10px;color:#888;margin-top:2px;">Community Water &amp; Sanitation Agency</div>
+      </td>
+    </tr>
+  </table>
+
+  <!-- RECEIPT TITLE -->
+  <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:14px;">
+    <tr>
+      <td><div style="font-size:16px;font-weight:900;color:#1e3a8a;text-transform:uppercase;letter-spacing:1px;">Payment Receipt</div></td>
+      <td align="right" style="font-size:10px;color:#888;line-height:1.7;">
+        <div>Receipt #${s.receiptNumber}</div>
+        <div>${formattedDateTime}</div>
+      </td>
+    </tr>
+  </table>
+
+  <!-- RECEIPT ROWS -->
+  <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-bottom:18px;">
+    <tbody>
+      ${[
+        ['Customer', s.fullName],
+        ['Location', s.location || '—'],
+        ['Amount Paid', `GHC ${s.amount}`],
+        ['Payment Type', s.type],
+        ['Payment Method', s.method],
+        ['Collected By', s.collectedBy],
+        ['Date & Time', formattedDateTime],
+      ].map(([label, value]) => `
+        <tr style="border-bottom:1px solid #e5e7eb;">
+          <td style="padding:7px 0;color:#666;font-size:12px;width:140px;">${label}</td>
+          <td style="padding:7px 0;font-weight:600;font-size:12px;">${value}</td>
+        </tr>`).join('')}
+      ${balanceRow}
+    </tbody>
+  </table>
+
+  <!-- AMOUNT BOX -->
+  <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-bottom:18px;">
+    <tr>
+      <td style="background:#1e3a8a;padding:12px 16px;vertical-align:middle;border-radius:6px 0 0 6px;">
+        <div style="color:#fff;font-size:12px;opacity:0.85;">Total Amount Paid</div>
+      </td>
+      <td style="background:#1e3a8a;padding:12px 16px;text-align:right;vertical-align:middle;border-radius:0 6px 6px 0;white-space:nowrap;">
+        <span style="color:#fff;font-size:24px;font-weight:900;">GHC ${s.amount}</span>
+      </td>
+    </tr>
+  </table>
+
+  <!-- FOOTER -->
+  <div style="border-top:1px solid #e5e7eb;padding-top:10px;text-align:center;font-size:9.5px;color:#aaa;line-height:1.7;">
+    <p>Thank you for your payment.</p>
+    <p>This is an official receipt from Tsrukpe-Tota Water &amp; Sanitation (WATSAN).</p>
+  </div>
+</body>
+</html>`;
+
+  const win = window.open('', '_blank', 'width=600,height=800');
+  if (!win) return;
+  win.document.write(html);
+  win.document.close();
+  setTimeout(() => win.print(), 800);
+}
 
 export default function PaymentPage() {
   const navigate = useNavigate();
@@ -169,8 +280,11 @@ export default function PaymentPage() {
           </div>
 
           <div className="flex gap-3">
-            <Button variant="outline" className="flex-1" onClick={() => window.print()}>
-              <Printer size={15} className="mr-2" /> Print Receipt
+            <Button variant="outline" className="flex-1" onClick={() => printReceipt(success, formattedDateTime)}>
+              <Printer size={15} className="mr-2" /> Print
+            </Button>
+            <Button variant="outline" className="flex-1" onClick={() => printReceipt(success, formattedDateTime)}>
+              <Download size={15} className="mr-2" /> Download PDF
             </Button>
             <Button className="flex-1 bg-primary text-primary-foreground font-bold"
               onClick={() => { setSuccess(null); setSelectedCustomer(null); setForm(defaultForm); setPhoneNumber(''); }}>
@@ -182,43 +296,7 @@ export default function PaymentPage() {
           </button>
         </div>
 
-        {/* Print-only clean receipt */}
-        <div className="hidden print:block w-full max-w-sm mx-auto font-sans text-black">
-          <div className="text-center border-b-2 border-black pb-3 mb-4">
-            <h1 className="text-xl font-bold uppercase tracking-wide">Tsrukpe-Tota WATSAN</h1>
-            <p className="text-sm">Water & Sanitation Services</p>
-            <p className="text-xs mt-1">Official Payment Receipt</p>
-          </div>
-          <table className="w-full text-sm">
-            <tbody>
-              {[
-                { label: 'Receipt No.', value: `#${success.receiptNumber}` },
-                { label: 'Customer', value: success.fullName },
-                { label: 'Location', value: success.location || '—' },
-                { label: 'Amount Paid', value: `GHC ${success.amount}` },
-                { label: 'Payment Type', value: success.type },
-                { label: 'Payment Method', value: success.method },
-                { label: 'Collected By', value: success.collectedBy },
-                { label: 'Date & Time', value: formattedDateTime },
-              ].map(({ label, value }) => (
-                <tr key={label} className="border-b border-gray-300">
-                  <td className="py-2 pr-4 text-gray-600 font-medium w-36">{label}</td>
-                  <td className="py-2 font-semibold">{value}</td>
-                </tr>
-              ))}
-              {success.billUpdated && success.billBalance !== undefined && success.billBalance > 0 && (
-                <tr className="border-b border-gray-300">
-                  <td className="py-2 pr-4 text-gray-600 font-medium">Balance Due</td>
-                  <td className="py-2 font-bold">GHC {success.billBalance.toFixed(2)}</td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-          <div className="mt-6 text-center text-xs text-gray-500 border-t border-gray-300 pt-3">
-            <p>Thank you for your payment.</p>
-            <p className="mt-1">This is an official receipt from Tsrukpe-Tota WATSAN.</p>
-          </div>
-        </div>
+        {/* print-only section removed — handled via printReceipt() */}
       </div>
     );
   }

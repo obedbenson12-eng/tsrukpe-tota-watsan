@@ -1,8 +1,32 @@
 import { z } from 'zod';
-import { createEndpoint, Payments, WaterReadings } from 'zite-integrations-backend-sdk';
+import { createEndpoint, Customers, Payments, WaterReadings } from 'zite-integrations-backend-sdk';
+
+/** Check if a disconnected customer qualifies for auto-reactivation and do it */
+async function tryReactivate(customerName: string): Promise<boolean> {
+  const customer = await Customers.findOne({ filters: { fullName: customerName } });
+  if (!customer || customer.status !== 'Disconnected') return false;
+
+  const { records: bills } = await WaterReadings.findAll({
+    filters: { customerName },
+    limit: 100,
+  });
+  const hasOpenBills = bills.some(
+    (r) => r.billStatus === 'Unpaid' || r.billStatus === 'Partial'
+  );
+  if (hasOpenBills) return false;
+
+  const { records: reconPayments } = await Payments.findAll({
+    filters: { fullName: customerName, paymentType: 'Reconnection Fee' },
+    limit: 10,
+  });
+  if (reconPayments.length === 0) return false;
+
+  await Customers.update({ id: customer.id, record: { status: 'Active' } });
+  return true;
+}
 
 export default createEndpoint({
-  description: 'Verify a Paystack charge reference and save to DB if successful',
+  description: 'Verify a Paystack charge reference, save to DB if successful, and auto-reactivate if eligible',
   inputSchema: z.object({
     reference: z.string(),
     customerName: z.string(),
@@ -19,6 +43,7 @@ export default createEndpoint({
     billUpdated: z.boolean().optional(),
     billStatus: z.string().optional(),
     billBalance: z.number().optional(),
+    customerReactivated: z.boolean().optional(),
     timestamp: z.string().optional(),
   }),
   execute: async ({ input }) => {
@@ -32,7 +57,6 @@ export default createEndpoint({
     };
 
     if (!json.status || !json.data) return { verified: false, status: 'unknown' };
-
     const txStatus = json.data.status;
     if (txStatus !== 'success') return { verified: false, status: txStatus };
 
@@ -79,30 +103,24 @@ export default createEndpoint({
 
         for (const bill of openBills) {
           if (remaining <= 0) break;
-
           const prevPaid = bill.amountPaid ?? 0;
           const amountDue = bill.amountDue ?? 0;
           const billOwed = Math.max(0, amountDue - prevPaid);
-
           if (billOwed <= 0) continue;
 
           const applying = Math.min(remaining, billOwed);
           const newPaid = prevPaid + applying;
           remaining -= applying;
 
-          const newStatus: 'Paid' | 'Partial' =
-            newPaid >= amountDue ? 'Paid' : 'Partial';
-
+          const newStatus: 'Paid' | 'Partial' = newPaid >= amountDue ? 'Paid' : 'Partial';
           await WaterReadings.update({
             id: bill.id,
             record: { amountPaid: newPaid, billStatus: newStatus },
           });
-
           billUpdated = true;
           billStatus = newStatus;
         }
 
-        // Calculate total remaining balance after payment
         const updatedRecords = await WaterReadings.findAll({
           filters: { customerName: input.customerName },
           limit: 100,
@@ -110,14 +128,17 @@ export default createEndpoint({
         const stillOpen = updatedRecords.records.filter(
           r => r.billStatus === 'Unpaid' || r.billStatus === 'Partial'
         );
-        billBalance = stillOpen.reduce((sum, r) => {
-          return sum + Math.max(0, (r.amountDue ?? 0) - (r.amountPaid ?? 0));
-        }, 0);
-
+        billBalance = stillOpen.reduce(
+          (sum, r) => sum + Math.max(0, (r.amountDue ?? 0) - (r.amountPaid ?? 0)),
+          0
+        );
         if (billBalance === 0 && billUpdated) billStatus = 'Paid';
         else if (billBalance > 0 && billUpdated) billStatus = 'Partial';
       }
     }
+
+    // ── Auto-reactivation check ──────────────────────────────────────────
+    const customerReactivated = await tryReactivate(input.customerName);
 
     return {
       verified: true,
@@ -127,6 +148,7 @@ export default createEndpoint({
       billUpdated,
       billStatus,
       billBalance,
+      customerReactivated,
       timestamp,
     };
   },

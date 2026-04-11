@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { createEndpoint, Payments, WaterReadings } from 'zite-integrations-backend-sdk';
+import { createEndpoint, Customers, Payments, WaterReadings } from 'zite-integrations-backend-sdk';
 
 async function sendHubtelSms(to: string, message: string): Promise<{ sent: boolean; error?: string }> {
   const clientId = process.env.ZITE_HUBTEL_CLIENT_ID ?? '';
@@ -15,8 +15,6 @@ async function sendHubtelSms(to: string, message: string): Promise<{ sent: boole
   if (phone.startsWith('+233')) phone = phone.slice(1);
   else if (phone.startsWith('0')) phone = '233' + phone.slice(1);
   else if (!phone.startsWith('233')) phone = '233' + phone;
-
-  console.log(`[SMS] Sending to ${phone} via Hubtel sender "${senderId}"`);
 
   const url = new URL('https://smsc.hubtel.com/v1/messages/send');
   url.searchParams.set('clientid', clientId);
@@ -34,8 +32,6 @@ async function sendHubtelSms(to: string, message: string): Promise<{ sent: boole
   }
 
   const responseText = await response.text();
-  console.log(`[SMS] Hubtel response status: ${response.status}, body: ${responseText}`);
-
   if (!response.ok) {
     return { sent: false, error: `Hubtel error ${response.status}: ${responseText}` };
   }
@@ -43,8 +39,35 @@ async function sendHubtelSms(to: string, message: string): Promise<{ sent: boole
   return { sent: true };
 }
 
+/** Check if a disconnected customer qualifies for auto-reactivation and do it */
+async function tryReactivate(customerName: string): Promise<boolean> {
+  const customer = await Customers.findOne({ filters: { fullName: customerName } });
+  if (!customer || customer.status !== 'Disconnected') return false;
+
+  // All water bills must be cleared
+  const { records: bills } = await WaterReadings.findAll({
+    filters: { customerName },
+    limit: 100,
+  });
+  const hasOpenBills = bills.some(
+    (r) => r.billStatus === 'Unpaid' || r.billStatus === 'Partial'
+  );
+  if (hasOpenBills) return false;
+
+  // At least one Reconnection Fee payment must exist
+  const { records: reconPayments } = await Payments.findAll({
+    filters: { fullName: customerName, paymentType: 'Reconnection Fee' },
+    limit: 10,
+  });
+  if (reconPayments.length === 0) return false;
+
+  // Reactivate!
+  await Customers.update({ id: customer.id, record: { status: 'Active' } });
+  return true;
+}
+
 export default createEndpoint({
-  description: 'Submit a new payment record, apply to oldest bills first, and send SMS receipt',
+  description: 'Submit a new payment record, apply to oldest bills first, send SMS, and auto-reactivate if eligible',
   inputSchema: z.object({
     fullName: z.string(),
     housePlotNumber: z.string().optional(),
@@ -66,6 +89,7 @@ export default createEndpoint({
     billUpdated: z.boolean(),
     billStatus: z.string().optional(),
     billBalance: z.number().optional(),
+    customerReactivated: z.boolean().optional(),
   }),
   execute: async ({ input }) => {
     const year = new Date().getFullYear();
@@ -109,30 +133,25 @@ export default createEndpoint({
 
         for (const bill of openBills) {
           if (remaining <= 0) break;
-
           const prevPaid = bill.amountPaid ?? 0;
           const amountDue = bill.amountDue ?? 0;
           const billOwed = Math.max(0, amountDue - prevPaid);
-
           if (billOwed <= 0) continue;
 
           const applying = Math.min(remaining, billOwed);
           const newPaid = prevPaid + applying;
           remaining -= applying;
 
-          const newStatus: 'Paid' | 'Partial' =
-            newPaid >= amountDue ? 'Paid' : 'Partial';
-
+          const newStatus: 'Paid' | 'Partial' = newPaid >= amountDue ? 'Paid' : 'Partial';
           await WaterReadings.update({
             id: bill.id,
             record: { amountPaid: newPaid, billStatus: newStatus },
           });
-
           billUpdated = true;
           billStatus = newStatus;
         }
 
-        // Calculate total remaining balance across all open bills after payment
+        // Recalculate total remaining balance
         const updatedRecords = await WaterReadings.findAll({
           filters: { customerName: input.fullName },
           limit: 100,
@@ -140,16 +159,19 @@ export default createEndpoint({
         const stillOpen = updatedRecords.records.filter(
           r => r.billStatus === 'Unpaid' || r.billStatus === 'Partial'
         );
-        billBalance = stillOpen.reduce((sum, r) => {
-          return sum + Math.max(0, (r.amountDue ?? 0) - (r.amountPaid ?? 0));
-        }, 0);
-
+        billBalance = stillOpen.reduce(
+          (sum, r) => sum + Math.max(0, (r.amountDue ?? 0) - (r.amountPaid ?? 0)),
+          0
+        );
         if (billBalance === 0 && billUpdated) billStatus = 'Paid';
         else if (billBalance > 0 && billUpdated) billStatus = 'Partial';
       }
     }
 
-    // Send SMS if phone number is provided
+    // ── Auto-reactivation check ──────────────────────────────────────────
+    const customerReactivated = await tryReactivate(input.fullName);
+
+    // ── SMS ──────────────────────────────────────────────────────────────
     let smsSent = false;
     let smsError: string | undefined;
 
@@ -165,13 +187,12 @@ export default createEndpoint({
         `Receipt: #${receiptNum}. Date: ${formattedDate}. Method: ${input.paymentMethod}.`;
 
       if (billUpdated && billBalance !== undefined) {
-        if (billBalance > 0) {
-          smsMessage += ` Outstanding balance: GHC ${billBalance.toFixed(2)}.`;
-        } else {
-          smsMessage += ` Your bill is now fully PAID.`;
-        }
+        if (billBalance > 0) smsMessage += ` Outstanding balance: GHC ${billBalance.toFixed(2)}.`;
+        else smsMessage += ` Your bill is now fully PAID.`;
       }
-
+      if (customerReactivated) {
+        smsMessage += ` Your water connection has been REACTIVATED. Welcome back!`;
+      }
       smsMessage += ` Thank you - Tsrukpe-Tota WATSAN.`;
 
       const result = await sendHubtelSms(input.phoneNumber.trim(), smsMessage);
@@ -189,6 +210,7 @@ export default createEndpoint({
       billUpdated,
       billStatus,
       billBalance,
+      customerReactivated,
     };
   },
 });

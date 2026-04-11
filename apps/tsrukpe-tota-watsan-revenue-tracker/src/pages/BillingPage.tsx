@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import {
   getReadings, saveReading, deleteReading,
-  getCustomers,
+  getCustomers, checkDisconnect,
   GetReadingsOutputType, GetCustomersOutputType,
 } from 'zite-endpoints-sdk';
 import { Button } from '@/components/ui/button';
@@ -12,7 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { Gauge, Plus, Search, Trash2, CheckCircle, Clock, AlertCircle, X, UserCheck, Zap, MapPin, Wallet } from 'lucide-react';
+import { Gauge, Plus, Search, Trash2, CheckCircle, Clock, AlertCircle, X, UserCheck, Zap, MapPin, Wallet, WifiOff } from 'lucide-react';
 import { toast } from 'sonner';
 import BillSheet, { BillSheetData } from '@/components/BillSheet';
 
@@ -56,11 +56,26 @@ export default function BillingPage() {
   const units = Math.max(0, curr - prev);
   const billAmt = units * RATE + METER_FEE;
 
+  const isDisconnected = selectedCustomer?.status === 'Disconnected';
+
   const load = useCallback(async () => {
     try {
       const [r, c] = await Promise.all([getReadings({}), getCustomers({})]);
       setReadings(r.readings);
       setCustomers(c.customers);
+
+      // Background auto-disconnection check — runs silently after data loads
+      checkDisconnect({}).then(res => {
+        if (res.disconnected > 0) {
+          toast.warning(
+            `${res.disconnected} customer${res.disconnected > 1 ? 's' : ''} auto-disconnected due to 30+ day overdue bills: ${res.disconnectedNames.join(', ')}`,
+            { duration: 8000 }
+          );
+          // Reload customers so statuses are fresh
+          getCustomers({}).then(c2 => setCustomers(c2.customers));
+        }
+      }).catch(() => {/* silent */});
+
     } finally {
       setLoading(false);
     }
@@ -77,7 +92,10 @@ export default function BillingPage() {
   }, []);
 
   const filteredCustomers = custSearch.trim()
-    ? customers.filter(c => c.fullName?.toLowerCase().includes(custSearch.toLowerCase()) || c.meterNumber?.toLowerCase().includes(custSearch.toLowerCase()))
+    ? customers.filter(c =>
+        c.fullName?.toLowerCase().includes(custSearch.toLowerCase()) ||
+        c.meterNumber?.toLowerCase().includes(custSearch.toLowerCase())
+      )
     : [];
 
   const set = (k: string, v: string) => setForm(f => ({ ...f, [k]: v }));
@@ -98,6 +116,7 @@ export default function BillingPage() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isDisconnected) return;
     if (!form.customerName.trim()) { toast.error('Customer name is required.'); return; }
     if (!form.currentReading) { toast.error('Current reading is required.'); return; }
     if (curr < prev) { toast.error('Current reading cannot be less than previous reading.'); return; }
@@ -245,7 +264,6 @@ export default function BillingPage() {
                 <div key={r.id} className="bg-card rounded-2xl border border-border p-4 shadow-sm">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex-1 min-w-0">
-                      {/* Name + ref + status */}
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-bold text-foreground">{r.customerName || 'Unknown'}</span>
                         {r.readingId && <span className="text-xs font-mono bg-muted text-muted-foreground px-2 py-0.5 rounded-full">{r.readingId}</span>}
@@ -253,15 +271,11 @@ export default function BillingPage() {
                           {st.icon} {r.billStatus ?? 'Unpaid'}
                         </span>
                       </div>
-
-                      {/* Meter + month */}
                       <div className="flex gap-x-4 mt-1 text-xs text-muted-foreground flex-wrap">
                         {r.meterNumber && <span className="flex items-center gap-1"><Zap size={10} /> {r.meterNumber}</span>}
                         <span>{formatMonth(r.readingMonth)}</span>
                         {r.recordedBy && <span>By: {r.recordedBy}</span>}
                       </div>
-
-                      {/* Reading details */}
                       <div className="mt-3 grid grid-cols-4 gap-2 text-center">
                         {[
                           { label: 'Prev Reading', value: (r.previousReading ?? 0).toFixed(1) },
@@ -275,8 +289,6 @@ export default function BillingPage() {
                           </div>
                         ))}
                       </div>
-
-                      {/* Payment progress */}
                       {paid > 0 && (
                         <div className="mt-3 bg-muted rounded-xl p-3 space-y-1.5">
                           <div className="flex items-center justify-between text-xs">
@@ -290,16 +302,11 @@ export default function BillingPage() {
                             </div>
                           )}
                           <div className="w-full bg-border rounded-full h-1.5 mt-1">
-                            <div
-                              className="h-1.5 rounded-full bg-primary transition-all"
-                              style={{ width: `${Math.min(100, (paid / due) * 100)}%` }}
-                            />
+                            <div className="h-1.5 rounded-full bg-primary transition-all" style={{ width: `${Math.min(100, (paid / due) * 100)}%` }} />
                           </div>
                         </div>
                       )}
                     </div>
-
-                    {/* Delete action only */}
                     <button onClick={() => setDeleteTarget(r)} className="p-2 rounded-lg hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors flex-shrink-0" title="Delete">
                       <Trash2 size={14} />
                     </button>
@@ -323,20 +330,52 @@ export default function BillingPage() {
             <div>
               <Label className="text-sm font-medium mb-1 block">Customer <span className="text-destructive">*</span></Label>
               {selectedCustomer ? (
-                <div className="flex items-center justify-between gap-2 bg-primary/5 border border-primary/20 rounded-xl px-3 py-2.5">
-                  <div className="flex items-center gap-2">
-                    <UserCheck size={16} className="text-primary flex-shrink-0" />
-                    <div>
-                      <p className="text-sm font-semibold text-foreground">{selectedCustomer.fullName}</p>
-                      <div className="flex gap-2 text-xs text-muted-foreground">
-                        {selectedCustomer.meterNumber && <span className="flex items-center gap-1"><Zap size={9} />{selectedCustomer.meterNumber}</span>}
-                        {selectedCustomer.location && <span className="flex items-center gap-1"><MapPin size={9} />{selectedCustomer.location}</span>}
+                <div>
+                  <div className={`flex items-center justify-between gap-2 border rounded-xl px-3 py-2.5 ${isDisconnected ? 'bg-destructive/5 border-destructive/30' : 'bg-primary/5 border-primary/20'}`}>
+                    <div className="flex items-center gap-2">
+                      {isDisconnected
+                        ? <WifiOff size={16} className="text-destructive flex-shrink-0" />
+                        : <UserCheck size={16} className="text-primary flex-shrink-0" />
+                      }
+                      <div>
+                        <p className="text-sm font-semibold text-foreground">{selectedCustomer.fullName}</p>
+                        <div className="flex gap-2 text-xs text-muted-foreground">
+                          {selectedCustomer.meterNumber && <span className="flex items-center gap-1"><Zap size={9} />{selectedCustomer.meterNumber}</span>}
+                          {selectedCustomer.location && <span className="flex items-center gap-1"><MapPin size={9} />{selectedCustomer.location}</span>}
+                          {isDisconnected && <span className="font-semibold text-destructive">DISCONNECTED</span>}
+                        </div>
                       </div>
                     </div>
+                    <button type="button" onClick={() => { setSelectedCustomer(null); set('customerName', ''); set('meterNumber', ''); }} className="p-1 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive">
+                      <X size={14} />
+                    </button>
                   </div>
-                  <button type="button" onClick={() => { setSelectedCustomer(null); set('customerName', ''); set('meterNumber', ''); }} className="p-1 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive">
-                    <X size={14} />
-                  </button>
+
+                  {/* Disconnection block banner */}
+                  {isDisconnected && (
+                    <div className="mt-3 bg-destructive/10 border border-destructive/25 rounded-xl p-4 space-y-2">
+                      <div className="flex items-center gap-2">
+                        <WifiOff size={16} className="text-destructive flex-shrink-0" />
+                        <p className="text-sm font-bold text-destructive">Customer Disconnected — Cannot Record Bill</p>
+                      </div>
+                      <p className="text-xs text-destructive/80 leading-relaxed">
+                        This customer has been <strong>disconnected</strong> due to overdue unpaid bills (30+ days).
+                        New meter readings cannot be recorded until the account is reactivated.
+                      </p>
+                      <div className="bg-card border border-border rounded-lg px-3 py-2.5 text-xs space-y-1.5 mt-1">
+                        <p className="font-semibold text-foreground">To reactivate this customer:</p>
+                        <p className="text-muted-foreground flex items-start gap-1.5">
+                          <span className="bg-primary text-primary-foreground rounded-full w-4 h-4 flex-shrink-0 flex items-center justify-center font-bold text-[10px] mt-0.5">1</span>
+                          Pay all outstanding water bill balance
+                        </p>
+                        <p className="text-muted-foreground flex items-start gap-1.5">
+                          <span className="bg-primary text-primary-foreground rounded-full w-4 h-4 flex-shrink-0 flex items-center justify-center font-bold text-[10px] mt-0.5">2</span>
+                          Pay <strong className="text-foreground">GHC 50.00 Reconnection Fee</strong>
+                        </p>
+                        <p className="text-muted-foreground mt-1">Go to the <strong className="text-foreground">Collect Revenue</strong> page to process these payments.</p>
+                      </div>
+                    </div>
+                  )}
                 </div>
               ) : (
                 <div ref={custRef} className="relative">
@@ -354,8 +393,18 @@ export default function BillingPage() {
                           {filteredCustomers.map(c => (
                             <li key={c.id}>
                               <button type="button" onClick={() => selectCustomer(c)} className="w-full text-left px-4 py-3 hover:bg-primary/5 transition-colors border-b border-border last:border-0">
-                                <p className="font-semibold text-sm text-foreground">{c.fullName}</p>
-                                <p className="text-xs text-muted-foreground">{c.meterNumber ? `Meter: ${c.meterNumber}` : ''} {c.location ?? ''}</p>
+                                <div className="flex items-center justify-between gap-2">
+                                  <div>
+                                    <p className="font-semibold text-sm text-foreground flex items-center gap-1.5">
+                                      {c.status === 'Disconnected' && <WifiOff size={12} className="text-destructive flex-shrink-0" />}
+                                      {c.fullName}
+                                    </p>
+                                    <p className="text-xs text-muted-foreground">{c.meterNumber ? `Meter: ${c.meterNumber}` : ''} {c.location ?? ''}</p>
+                                  </div>
+                                  {c.status === 'Disconnected' && (
+                                    <span className="text-xs px-2 py-0.5 rounded-full bg-destructive/10 text-destructive font-medium flex-shrink-0">Disconnected</span>
+                                  )}
+                                </div>
                               </button>
                             </li>
                           ))}
@@ -372,67 +421,74 @@ export default function BillingPage() {
               )}
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label className="text-sm font-medium">Meter Number</Label>
-                <Input value={form.meterNumber} onChange={e => set('meterNumber', e.target.value)} placeholder="e.g. MT-001" className="mt-1" />
-              </div>
-              <div>
-                <Label className="text-sm font-medium">Billing Month</Label>
-                <Input type="month" value={form.readingMonth.slice(0, 7)} onChange={e => set('readingMonth', e.target.value + '-01')} className="mt-1" />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label className="text-sm font-medium">Previous Reading</Label>
-                <Input type="number" min="0" step="0.01" value={form.previousReading} onChange={e => set('previousReading', e.target.value)} placeholder="0.00" className="mt-1" />
-              </div>
-              <div>
-                <Label className="text-sm font-medium">Current Reading <span className="text-destructive">*</span></Label>
-                <Input type="number" min="0" step="0.01" value={form.currentReading} onChange={e => set('currentReading', e.target.value)} placeholder="0.00" className="mt-1" />
-              </div>
-            </div>
-
-            {(units > 0 || form.currentReading) && (
-              <div className="bg-primary/5 border border-primary/20 rounded-xl p-4 space-y-3">
-                <div className="grid grid-cols-3 gap-3 text-center">
+            {/* Rest of form — hidden/disabled when disconnected */}
+            {!isDisconnected && (
+              <>
+                <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <p className="text-xs text-muted-foreground">Units Consumed</p>
-                    <p className="text-xl font-bold text-foreground mt-0.5">{units.toFixed(1)}</p>
+                    <Label className="text-sm font-medium">Meter Number</Label>
+                    <Input value={form.meterNumber} onChange={e => set('meterNumber', e.target.value)} placeholder="e.g. MT-001" className="mt-1" />
                   </div>
                   <div>
-                    <p className="text-xs text-muted-foreground">Rate / Unit</p>
-                    <p className="text-xl font-bold text-foreground mt-0.5">GHC {RATE}</p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-muted-foreground">Meter Fee</p>
-                    <p className="text-xl font-bold text-foreground mt-0.5">GHC {METER_FEE}</p>
+                    <Label className="text-sm font-medium">Billing Month</Label>
+                    <Input type="month" value={form.readingMonth.slice(0, 7)} onChange={e => set('readingMonth', e.target.value + '-01')} className="mt-1" />
                   </div>
                 </div>
-                <div className="border-t border-primary/20 pt-2 flex items-center justify-between">
-                  <p className="text-xs text-muted-foreground">({units.toFixed(1)} units × GHC {RATE}) + GHC {METER_FEE} meter fee</p>
-                  <div className="bg-primary rounded-lg px-4 py-1.5">
-                    <p className="text-sm font-bold text-primary-foreground">GHC {billAmt.toFixed(2)}</p>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <Label className="text-sm font-medium">Previous Reading</Label>
+                    <Input type="number" min="0" step="0.01" value={form.previousReading} onChange={e => set('previousReading', e.target.value)} placeholder="0.00" className="mt-1" />
+                  </div>
+                  <div>
+                    <Label className="text-sm font-medium">Current Reading <span className="text-destructive">*</span></Label>
+                    <Input type="number" min="0" step="0.01" value={form.currentReading} onChange={e => set('currentReading', e.target.value)} placeholder="0.00" className="mt-1" />
                   </div>
                 </div>
-              </div>
+
+                {(units > 0 || form.currentReading) && (
+                  <div className="bg-primary/5 border border-primary/20 rounded-xl p-4 space-y-3">
+                    <div className="grid grid-cols-3 gap-3 text-center">
+                      <div>
+                        <p className="text-xs text-muted-foreground">Units Consumed</p>
+                        <p className="text-xl font-bold text-foreground mt-0.5">{units.toFixed(1)}</p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-muted-foreground">Rate / Unit</p>
+                        <p className="text-xl font-bold text-foreground mt-0.5">GHC {RATE}</p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-muted-foreground">Meter Fee</p>
+                        <p className="text-xl font-bold text-foreground mt-0.5">GHC {METER_FEE}</p>
+                      </div>
+                    </div>
+                    <div className="border-t border-primary/20 pt-2 flex items-center justify-between">
+                      <p className="text-xs text-muted-foreground">({units.toFixed(1)} units × GHC {RATE}) + GHC {METER_FEE} meter fee</p>
+                      <div className="bg-primary rounded-lg px-4 py-1.5">
+                        <p className="text-sm font-bold text-primary-foreground">GHC {billAmt.toFixed(2)}</p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                <div>
+                  <Label className="text-sm font-medium">Recorded By</Label>
+                  <Input value={form.recordedBy} onChange={e => set('recordedBy', e.target.value)} placeholder="Staff name" className="mt-1" />
+                </div>
+                <div>
+                  <Label className="text-sm font-medium">Notes</Label>
+                  <Textarea value={form.notes} onChange={e => set('notes', e.target.value)} placeholder="Optional remarks..." className="mt-1 resize-none" rows={2} />
+                </div>
+              </>
             )}
-
-            <div>
-              <Label className="text-sm font-medium">Recorded By</Label>
-              <Input value={form.recordedBy} onChange={e => set('recordedBy', e.target.value)} placeholder="Staff name" className="mt-1" />
-            </div>
-            <div>
-              <Label className="text-sm font-medium">Notes</Label>
-              <Textarea value={form.notes} onChange={e => set('notes', e.target.value)} placeholder="Optional remarks..." className="mt-1 resize-none" rows={2} />
-            </div>
 
             <div className="flex gap-3 pt-1">
               <Button type="button" variant="outline" className="flex-1" onClick={() => setFormOpen(false)} disabled={saving}>Cancel</Button>
-              <Button type="submit" disabled={saving} className="flex-1 bg-primary text-primary-foreground font-bold">
-                {saving ? 'Saving...' : 'Save & Generate Bill'}
-              </Button>
+              {!isDisconnected && (
+                <Button type="submit" disabled={saving} className="flex-1 bg-primary text-primary-foreground font-bold">
+                  {saving ? 'Saving...' : 'Save & Generate Bill'}
+                </Button>
+              )}
             </div>
           </form>
         </DialogContent>

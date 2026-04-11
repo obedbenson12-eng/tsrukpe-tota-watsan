@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { getCustomers, deleteCustomer, GetCustomersOutputType } from 'zite-endpoints-sdk';
+import { getCustomers, GetCustomersOutputType } from 'zite-endpoints-sdk';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -60,17 +60,8 @@ export default function CustomersPage() {
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
-    setDeleting(true);
-    try {
-      await deleteCustomer({ id: deleteTarget.id });
-      setCustomers((prev) => prev.filter((c) => c.id !== deleteTarget.id));
-      toast.success('Customer deleted.');
-    } catch {
-      toast.error('Failed to delete customer.');
-    } finally {
-      setDeleting(false);
-      setDeleteTarget(null);
-    }
+    toast.error('Delete is disabled. Please remove customers from the database directly.');
+    setDeleteTarget(null);
   };
 
   const filtered = customers.filter((c) => {

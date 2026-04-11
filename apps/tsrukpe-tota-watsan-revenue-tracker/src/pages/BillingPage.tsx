@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  getReadings, saveReading, deleteReading,
+  getReadings, saveReading,
   getCustomers, checkDisconnect, getCustomerBill, addOldDebt,
   GetReadingsOutputType, GetCustomersOutputType, GetCustomerBillOutputType,
 } from 'zite-endpoints-sdk';
@@ -232,17 +232,8 @@ export default function BillingPage() {
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
-    setDeleting(true);
-    try {
-      await deleteReading({ id: deleteTarget.id });
-      setReadings(prev => prev.filter(r => r.id !== deleteTarget.id));
-      toast.success('Reading deleted.');
-    } catch {
-      toast.error('Failed to delete.');
-    } finally {
-      setDeleting(false);
-      setDeleteTarget(null);
-    }
+    toast.error('Delete is disabled. Please remove readings from the database directly.');
+    setDeleteTarget(null);
   };
 
   const filtered = readings.filter(r => {

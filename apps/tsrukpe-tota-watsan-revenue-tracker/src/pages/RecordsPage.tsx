@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { getPayments, deletePayment, GetPaymentsOutputType } from 'zite-endpoints-sdk';
+import { getPayments, GetPaymentsOutputType } from 'zite-endpoints-sdk';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -158,17 +158,8 @@ export default function RecordsPage() {
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
-    setDeleting(true);
-    try {
-      await deletePayment({ id: deleteTarget.id });
-      setPayments((prev) => prev.filter((p) => p.id !== deleteTarget.id));
-      toast.success('Payment deleted successfully.');
-    } catch {
-      toast.error('Failed to delete payment.');
-    } finally {
-      setDeleting(false);
-      setDeleteTarget(null);
-    }
+    toast.error('Delete is disabled. Please remove payments from the database directly.');
+    setDeleteTarget(null);
   };
 
   const filtered = payments.filter((p) => {

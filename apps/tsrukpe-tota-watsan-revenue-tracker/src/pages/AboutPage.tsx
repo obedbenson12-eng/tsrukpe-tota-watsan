@@ -1,5 +1,6 @@
-import { Droplets, Users, Target, Phone, MapPin, CheckCircle, Mail } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { Droplets, Users, Target, Phone, MapPin, CheckCircle, Mail, X } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { useState } from 'react';
 
 const committeeGroups = [
   { role: 'Chairman', roleDesc: 'Committee Chairman', names: ['AMEWOTSE EDWIN'] },
@@ -20,26 +21,82 @@ function getInitials(name: string) {
 }
 
 function MemberCard({ name, roleDesc }: { name: string; roleDesc: string }) {
+  const [open, setOpen] = useState(false);
+
   return (
-    <motion.div
-      variants={fadeUp}
-      initial="hidden"
-      whileInView="show"
-      viewport={{ once: true }}
-      whileHover={{ scale: 1.05, y: -4 }}
-      className="flex flex-col items-center gap-2 bg-card border border-border rounded-xl px-3 py-3 shadow-sm hover:shadow-lg transition-shadow text-center cursor-default"
-    >
-      <div className="relative">
-        <div className="w-14 h-14 rounded-full bg-primary flex items-center justify-center shadow-md">
-          <span className="text-primary-foreground font-bold text-base">{getInitials(name)}</span>
+    <>
+      <motion.div
+        variants={fadeUp}
+        initial="hidden"
+        whileInView="show"
+        viewport={{ once: true }}
+        whileHover={{ scale: 1.07, y: -5 }}
+        whileTap={{ scale: 0.97 }}
+        onClick={() => setOpen(true)}
+        className="flex flex-col items-center gap-2 bg-card border border-border rounded-xl px-3 py-3 shadow-sm hover:shadow-lg hover:border-primary/40 transition-all text-center cursor-pointer"
+      >
+        <div className="relative">
+          <div className="w-14 h-14 rounded-full bg-primary flex items-center justify-center shadow-md">
+            <span className="text-primary-foreground font-bold text-base">{getInitials(name)}</span>
+          </div>
+          <span className="absolute -bottom-1 -right-1 w-4 h-4 bg-green-500 border-2 border-card rounded-full" />
         </div>
-        <span className="absolute -bottom-1 -right-1 w-4 h-4 bg-green-500 border-2 border-card rounded-full" />
-      </div>
-      <div>
-        <p className="font-semibold text-foreground text-sm leading-snug">{name}</p>
-        <p className="text-muted-foreground text-xs mt-0.5">{roleDesc}</p>
-      </div>
-    </motion.div>
+        <div>
+          <p className="font-semibold text-foreground text-sm leading-snug">{name}</p>
+          <p className="text-muted-foreground text-xs mt-0.5">{roleDesc}</p>
+        </div>
+      </motion.div>
+
+      {/* Pop-up modal */}
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            className="fixed inset-0 z-50 flex items-center justify-center p-4"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setOpen(false)}
+          >
+            {/* Backdrop */}
+            <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
+
+            {/* Card popup */}
+            <motion.div
+              initial={{ scale: 0.6, opacity: 0, y: 40 }}
+              animate={{ scale: 1, opacity: 1, y: 0, transition: { type: 'spring', stiffness: 300, damping: 22 } }}
+              exit={{ scale: 0.7, opacity: 0, y: 30, transition: { duration: 0.2 } }}
+              onClick={(e) => e.stopPropagation()}
+              className="relative bg-card border border-border rounded-2xl shadow-2xl p-8 flex flex-col items-center gap-4 w-64 z-10"
+            >
+              <button
+                onClick={() => setOpen(false)}
+                className="absolute top-3 right-3 text-muted-foreground hover:text-foreground transition-colors"
+              >
+                <X size={16} />
+              </button>
+
+              <div className="relative">
+                <div className="w-24 h-24 rounded-full bg-primary flex items-center justify-center shadow-xl">
+                  <span className="text-primary-foreground font-bold text-3xl">{getInitials(name)}</span>
+                </div>
+                <span className="absolute -bottom-1 -right-1 w-5 h-5 bg-green-500 border-2 border-card rounded-full" />
+              </div>
+
+              <div className="text-center">
+                <p className="font-bold text-foreground text-lg leading-snug">{name}</p>
+                <span className="inline-block mt-2 px-3 py-1 bg-primary/10 text-primary text-xs font-semibold rounded-full">
+                  {roleDesc}
+                </span>
+              </div>
+
+              <p className="text-muted-foreground text-xs text-center">
+                Tsrukpe-Tota WATSAN Committee Member
+              </p>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
   );
 }
 

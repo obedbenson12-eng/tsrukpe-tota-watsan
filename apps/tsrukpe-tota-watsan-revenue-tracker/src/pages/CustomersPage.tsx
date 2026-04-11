@@ -152,12 +152,12 @@ ${printBanner(logoSrc)}
             <h2 className="text-2xl font-bold text-foreground">Customers</h2>
             <p className="text-muted-foreground text-sm mt-0.5">{stats.total} registered · {stats.active} active · {stats.inactive} inactive</p>
           </div>
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={printCustomerList} className="flex items-center gap-2">
-              <Printer size={16} /> Print List
+          <div className="flex gap-1.5">
+            <Button variant="outline" size="sm" onClick={printCustomerList} className="flex items-center gap-1.5 text-xs px-3 h-8">
+              <Printer size={13} /> Print
             </Button>
-            <Button onClick={openAdd} className="bg-primary text-primary-foreground font-bold flex items-center gap-2">
-              <UserPlus size={16} /> Add Customer
+            <Button size="sm" onClick={openAdd} className="bg-primary text-primary-foreground font-semibold flex items-center gap-1.5 text-xs px-3 h-8">
+              <UserPlus size={13} /> Add
             </Button>
           </div>
         </div>

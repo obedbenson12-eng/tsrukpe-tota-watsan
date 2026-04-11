@@ -3,110 +3,204 @@ import { trackVisitor } from 'zite-endpoints-sdk';
 
 const SESSION_VISIT_KEY = 'watsan_visit_tracked';
 
+/**
+ * Extract the raw device model string from an Android User-Agent.
+ * Android UA pattern: (Linux; Android X.X; DEVICE_MODEL Build/...) or (Linux; Android X.X; DEVICE_MODEL)
+ * Example: "TECNO KG7h", "SM-A325F", "Infinix X6817", "Redmi Note 11"
+ */
+function extractAndroidModel(ua: string): string | null {
+  const m = ua.match(/\(Linux;\s*Android\s*[\d.]+;\s*([^;)]+?)(?:\s+Build\/|\))/i);
+  return m ? m[1].trim() : null;
+}
+
 function detectDevice(ua: string): {
   brand: string; model: string; type: string; os: string; browser: string;
 } {
-  const u = ua;
-
   // --- Device Type ---
-  const isMobile = /Mobi|Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(u);
-  const isTablet = /iPad|Tablet|PlayBook/i.test(u) || (isMobile && !/phone/i.test(u) && /Android/i.test(u) && !/Mobile/i.test(u));
+  const isTablet =
+    /iPad/i.test(ua) ||
+    (/Android/i.test(ua) && !/Mobile/i.test(ua)) ||
+    /Tablet|PlayBook|Kindle|Silk/i.test(ua);
+  const isMobile =
+    !isTablet &&
+    /Mobi|Android|iPhone|iPod|BlackBerry|IEMobile|Opera Mini|Windows Phone/i.test(ua);
   const type = isTablet ? 'Tablet' : isMobile ? 'Mobile Phone' : 'Desktop / Laptop';
 
-  // --- Brand ---
+  // --- Extract Android device identifier ---
+  const androidModel = extractAndroidModel(ua); // e.g. "TECNO KG7h", "SM-A325F"
+
   let brand = 'Unknown';
   let model = 'Unknown';
 
-  if (/iPhone/i.test(u)) { brand = 'Apple'; model = 'iPhone'; }
-  else if (/iPad/i.test(u)) { brand = 'Apple'; model = 'iPad'; }
-  else if (/Samsung|SM-|GT-/i.test(u)) {
+  // Helper: test a string against a pattern
+  const has = (pattern: RegExp, src?: string) => pattern.test(src ?? ua);
+
+  // iPhone / iPad (must check before Android brands)
+  if (has(/iPhone/i)) {
+    brand = 'Apple'; model = 'iPhone';
+  } else if (has(/iPad/i)) {
+    brand = 'Apple'; model = 'iPad';
+
+  // ---- Android brand detection (check androidModel first, fallback to full UA) ----
+  } else if (has(/^SM-|^GT-|Samsung/i, androidModel ?? ua)) {
     brand = 'Samsung';
-    const m = u.match(/(?:Samsung|SM-|GT-)([A-Z0-9]+)/i);
-    model = m ? `Samsung ${m[1]}` : 'Samsung Galaxy';
-  }
-  else if (/Tecno/i.test(u)) {
-    brand = 'Tecno';
-    const m = u.match(/Tecno[- ]?([A-Z0-9]+)/i);
-    model = m ? `Tecno ${m[1]}` : 'Tecno';
-  }
-  else if (/Infinix/i.test(u)) {
+    model = androidModel ? `Samsung ${androidModel}` : 'Samsung Galaxy';
+
+  } else if (has(/^TECNO|Tecno/i, androidModel ?? ua)) {
+    brand = 'Tecno (TECNO)';
+    model = androidModel ?? 'Tecno';
+
+  } else if (has(/^Infinix/i, androidModel ?? ua)) {
     brand = 'Infinix';
-    const m = u.match(/Infinix[- ]?([A-Z0-9]+)/i);
-    model = m ? `Infinix ${m[1]}` : 'Infinix';
-  }
-  else if (/Huawei|HUAWEI/i.test(u)) {
-    brand = 'Huawei';
-    const m = u.match(/(?:Huawei|HUAWEI)[- ]?([A-Z0-9-]+)/i);
-    model = m ? `Huawei ${m[1]}` : 'Huawei';
-  }
-  else if (/OPPO/i.test(u)) {
-    brand = 'OPPO';
-    const m = u.match(/OPPO[- ]?([A-Z0-9]+)/i);
-    model = m ? `OPPO ${m[1]}` : 'OPPO';
-  }
-  else if (/Realme/i.test(u)) {
-    brand = 'Realme';
-    const m = u.match(/Realme[- ]?([A-Z0-9]+)/i);
-    model = m ? `Realme ${m[1]}` : 'Realme';
-  }
-  else if (/Xiaomi|Redmi|POCO/i.test(u)) {
+    model = androidModel ?? 'Infinix';
+
+  } else if (has(/^itel|^Itel/i, androidModel ?? ua)) {
+    brand = 'Itel';
+    model = androidModel ?? 'Itel';
+
+  } else if (has(/^Redmi|Redmi/i, androidModel ?? ua)) {
+    brand = 'Xiaomi (Redmi)';
+    model = androidModel ?? 'Redmi';
+
+  } else if (has(/^POCO|POCO/i, androidModel ?? ua)) {
+    brand = 'Xiaomi (POCO)';
+    model = androidModel ?? 'POCO';
+
+  } else if (has(/^Xiaomi|Xiaomi/i, androidModel ?? ua)) {
     brand = 'Xiaomi';
-    const m = u.match(/(?:Xiaomi|Redmi|POCO)[- ]?([A-Z0-9]+)/i);
-    model = m ? `Xiaomi / ${m[0]}` : 'Xiaomi / Redmi';
-  }
-  else if (/Nokia/i.test(u)) {
-    brand = 'Nokia';
-    model = 'Nokia';
-  }
-  else if (/Motorola|Moto[- ]/i.test(u)) {
+    model = androidModel ?? 'Xiaomi';
+
+  } else if (has(/^HUAWEI|^Huawei|Huawei/i, androidModel ?? ua)) {
+    brand = 'Huawei';
+    model = androidModel ?? 'Huawei';
+
+  } else if (has(/^CPH|^OPPO|OPPO/i, androidModel ?? ua)) {
+    brand = 'OPPO';
+    model = androidModel ?? 'OPPO';
+
+  } else if (has(/^RMX|^Realme|Realme/i, androidModel ?? ua)) {
+    brand = 'Realme';
+    model = androidModel ?? 'Realme';
+
+  } else if (has(/^vivo|^V[0-9]|Vivo/i, androidModel ?? ua)) {
+    brand = 'Vivo';
+    model = androidModel ?? 'Vivo';
+
+  } else if (has(/OnePlus|^EB2|^IN2|^LE2/i, androidModel ?? ua)) {
+    brand = 'OnePlus';
+    model = androidModel ?? 'OnePlus';
+
+  } else if (has(/^Moto|Motorola/i, androidModel ?? ua)) {
     brand = 'Motorola';
-    const m = u.match(/Moto[- ]?([A-Z0-9]+)/i);
-    model = m ? `Moto ${m[1]}` : 'Motorola';
+    model = androidModel ?? 'Motorola';
+
+  } else if (has(/^Nokia|Nokia/i, androidModel ?? ua)) {
+    brand = 'Nokia';
+    model = androidModel ?? 'Nokia';
+
+  } else if (has(/^LG|LGE/i, androidModel ?? ua)) {
+    brand = 'LG';
+    model = androidModel ?? 'LG';
+
+  } else if (has(/^Sony|Xperia/i, androidModel ?? ua)) {
+    brand = 'Sony';
+    model = androidModel ?? 'Sony Xperia';
+
+  } else if (has(/^HMD/i, androidModel ?? ua)) {
+    brand = 'HMD (Nokia)';
+    model = androidModel ?? 'HMD';
+
+  } else if (has(/^Spark|^Hot|^Pop|Transsion/i, androidModel ?? ua)) {
+    // Transsion sub-brands
+    brand = 'Transsion (Tecno/Infinix/Itel)';
+    model = androidModel ?? 'Transsion';
+
+  // Generic Android (no brand detected but it's an Android device)
+  } else if (androidModel) {
+    brand = 'Android Device';
+    model = androidModel;
+
+  // ---- Desktop / non-Android ----
+  } else if (/Windows NT/i.test(ua)) {
+    brand = 'Windows PC'; model = 'Windows Computer';
+  } else if (/Macintosh/i.test(ua)) {
+    brand = 'Apple Mac'; model = 'Mac Computer';
+  } else if (/CrOS/i.test(ua)) {
+    brand = 'Chromebook'; model = 'ChromeOS';
+  } else if (/Linux/i.test(ua)) {
+    brand = 'Linux PC'; model = 'Linux Computer';
   }
-  else if (/LG[- /;]/i.test(u)) { brand = 'LG'; model = 'LG'; }
-  else if (/Sony/i.test(u)) { brand = 'Sony'; model = 'Sony Xperia'; }
-  else if (/OnePlus/i.test(u)) { brand = 'OnePlus'; model = 'OnePlus'; }
-  else if (/vivo/i.test(u)) { brand = 'Vivo'; model = 'Vivo'; }
-  else if (/Itel/i.test(u)) { brand = 'Itel'; model = 'Itel'; }
-  else if (/Windows NT/i.test(u)) { brand = 'Windows PC'; model = 'Windows Computer'; }
-  else if (/Macintosh/i.test(u)) { brand = 'Apple Mac'; model = 'Mac Computer'; }
-  else if (/Linux/i.test(u)) { brand = 'Linux PC'; model = 'Linux Computer'; }
 
   // --- OS ---
   let os = 'Unknown OS';
-  if (/Windows NT 10/i.test(u)) os = 'Windows 11/10';
-  else if (/Windows NT 6.3/i.test(u)) os = 'Windows 8.1';
-  else if (/Windows NT 6.1/i.test(u)) os = 'Windows 7';
-  else if (/iPhone OS ([0-9_]+)/i.test(u)) os = `iOS ${u.match(/iPhone OS ([0-9_]+)/i)![1].replace(/_/g, '.')}`;
-  else if (/iPad.*OS ([0-9_]+)/i.test(u)) os = `iPadOS ${u.match(/CPU OS ([0-9_]+)/i)![1].replace(/_/g, '.')}`;
-  else if (/Android ([0-9.]+)/i.test(u)) os = `Android ${u.match(/Android ([0-9.]+)/i)![1]}`;
-  else if (/Mac OS X ([0-9_.]+)/i.test(u)) os = `macOS ${u.match(/Mac OS X ([0-9_.]+)/i)![1].replace(/_/g, '.')}`;
-  else if (/Linux/i.test(u)) os = 'Linux';
+  const androidVer = ua.match(/Android\s*([\d.]+)/i);
+  const iosVer = ua.match(/(?:iPhone|CPU)\s+OS\s+([\d_]+)/i);
+  const ipadVer = ua.match(/CPU\s+OS\s+([\d_]+)/i);
+  const winVer = ua.match(/Windows NT\s*([\d.]+)/i);
+  const macVer = ua.match(/Mac OS X\s*([\d_.]+)/i);
+
+  if (iosVer && /iPhone/i.test(ua)) {
+    os = `iOS ${iosVer[1].replace(/_/g, '.')}`;
+  } else if (ipadVer && /iPad/i.test(ua)) {
+    os = `iPadOS ${ipadVer[1].replace(/_/g, '.')}`;
+  } else if (androidVer) {
+    os = `Android ${androidVer[1]}`;
+  } else if (winVer) {
+    const winMap: Record<string, string> = { '10.0': 'Windows 10/11', '6.3': 'Windows 8.1', '6.1': 'Windows 7', '6.0': 'Windows Vista' };
+    os = winMap[winVer[1]] ?? `Windows (NT ${winVer[1]})`;
+  } else if (macVer) {
+    os = `macOS ${macVer[1].replace(/_/g, '.')}`;
+  } else if (/CrOS/i.test(ua)) {
+    os = 'ChromeOS';
+  } else if (/Linux/i.test(ua)) {
+    os = 'Linux';
+  }
 
   // --- Browser ---
   let browser = 'Unknown Browser';
-  if (/Edg\//i.test(u)) browser = `Microsoft Edge ${u.match(/Edg\/([0-9.]+)/i)?.[1] ?? ''}`;
-  else if (/OPR\/|Opera/i.test(u)) browser = `Opera ${u.match(/(?:OPR|Opera)\/([0-9.]+)/i)?.[1] ?? ''}`;
-  else if (/SamsungBrowser/i.test(u)) browser = `Samsung Internet ${u.match(/SamsungBrowser\/([0-9.]+)/i)?.[1] ?? ''}`;
-  else if (/Chrome\/([0-9.]+)/i.test(u) && !/Chromium/i.test(u)) browser = `Google Chrome ${u.match(/Chrome\/([0-9.]+)/i)?.[1] ?? ''}`;
-  else if (/Firefox\/([0-9.]+)/i.test(u)) browser = `Mozilla Firefox ${u.match(/Firefox\/([0-9.]+)/i)?.[1] ?? ''}`;
-  else if (/Safari\/([0-9.]+)/i.test(u) && !/Chrome/i.test(u)) browser = `Apple Safari ${u.match(/Version\/([0-9.]+)/i)?.[1] ?? ''}`;
-  else if (/Chromium/i.test(u)) browser = 'Chromium';
-  else if (/MSIE|Trident/i.test(u)) browser = 'Internet Explorer';
+  const bMatch = (p: RegExp) => ua.match(p)?.[1] ?? '';
+
+  if (/Edg\//i.test(ua)) {
+    browser = `Microsoft Edge ${bMatch(/Edg\/([\d.]+)/i)}`;
+  } else if (/SamsungBrowser/i.test(ua)) {
+    browser = `Samsung Internet ${bMatch(/SamsungBrowser\/([\d.]+)/i)}`;
+  } else if (/OPR\//i.test(ua)) {
+    browser = `Opera ${bMatch(/OPR\/([\d.]+)/i)}`;
+  } else if (/Opera/i.test(ua)) {
+    browser = `Opera ${bMatch(/Opera\/([\d.]+)/i)}`;
+  } else if (/YaBrowser/i.test(ua)) {
+    browser = `Yandex Browser ${bMatch(/YaBrowser\/([\d.]+)/i)}`;
+  } else if (/UCBrowser/i.test(ua)) {
+    browser = `UC Browser ${bMatch(/UCBrowser\/([\d.]+)/i)}`;
+  } else if (/Firefox\//i.test(ua)) {
+    browser = `Mozilla Firefox ${bMatch(/Firefox\/([\d.]+)/i)}`;
+  } else if (/Chromium\//i.test(ua)) {
+    browser = `Chromium ${bMatch(/Chromium\/([\d.]+)/i)}`;
+  } else if (/Chrome\//i.test(ua)) {
+    browser = `Google Chrome ${bMatch(/Chrome\/([\d.]+)/i)}`;
+  } else if (/Version\//i.test(ua) && /Safari/i.test(ua)) {
+    browser = `Apple Safari ${bMatch(/Version\/([\d.]+)/i)}`;
+  } else if (/MSIE|Trident/i.test(ua)) {
+    browser = 'Internet Explorer';
+  }
 
   return { brand, model, type, os, browser };
 }
 
 async function getLocation() {
   try {
-    const res = await fetch('https://ipapi.co/json/', { signal: AbortSignal.timeout(5000) });
+    // Use AbortController with manual timeout for broader browser compatibility
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 6000);
+    const res = await fetch('https://ipapi.co/json/', { signal: controller.signal });
+    clearTimeout(timer);
     const data = await res.json();
     return {
-      ipAddress: data.ip as string,
-      city: data.city as string,
-      region: data.region as string,
-      country: data.country_name as string,
-      isp: data.org as string,
+      ipAddress: (data.ip as string) || '',
+      city: (data.city as string) || '',
+      region: (data.region as string) || '',
+      country: (data.country_name as string) || '',
+      isp: (data.org as string) || '',
     };
   } catch {
     return { ipAddress: '', city: '', region: '', country: '', isp: '' };
@@ -117,7 +211,6 @@ export function useVisitorTracking(username?: string) {
   const trackedRef = useRef(false);
 
   useEffect(() => {
-    // Only fire once per session for page visits
     if (sessionStorage.getItem(SESSION_VISIT_KEY)) return;
     if (trackedRef.current) return;
     trackedRef.current = true;

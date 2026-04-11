@@ -1,0 +1,26 @@
+{
+  "userSync": {
+    "enabled": true,
+    "integrationId": "watsan",
+    "usersTableId": "t7itXWstQAm",
+    "usersEmailFieldId": "ffeM4F5wkBQ",
+    "usersFirstNameFieldId": "f19uCM3SUaK",
+    "usersLastNameFieldId": "f559TG9ncY8"
+  },
+  "integrations": {
+    "watsan": {
+      "type": "databases",
+      "connectionId": null,
+      "base": "Watsan"
+    }
+  },
+  "authentication": {
+    "signup": "open",
+    "authenticationMethods": {
+      "magicLink": true,
+      "googleSignIn": true,
+      "sso": false
+    }
+  },
+  "id": "vxtqlaruc7"
+}

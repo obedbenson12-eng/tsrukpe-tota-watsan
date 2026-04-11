@@ -1,0 +1,53 @@
+{
+  "version": "1.0",
+  "generatedAt": "2026-05-16T09:49:09.143Z",
+  "integrations": {
+    "watsan": {
+      "idMappings": {
+        "base": "a9cf488cf2491459",
+        "tables": {
+          "Customers": "t7itXWstQAm",
+          "Bills": "tfY1q8jTJp1",
+          "Payments": "tvyDvuVCo7V"
+        },
+        "fields": {
+          "Customers": {
+            "accountNumber": "fjKg8h86aNU",
+            "email": "ffeM4F5wkBQ",
+            "firstName": "f19uCM3SUaK",
+            "lastName": "f559TG9ncY8",
+            "fullName": "fe1NThCs5yq",
+            "phoneNumber": "f4cLZnKk526",
+            "address": "fqcmgxNxgj3",
+            "meterNumber": "f9Q3A1rmftA",
+            "zone": "fgt994oXA2V",
+            "bills": "f5w8isvkRy9",
+            "payments": "fkMJZEAavJ5"
+          },
+          "Bills": {
+            "billReference": "fpMyeZpxKhT",
+            "customer": "fmCuD4GDuyw",
+            "billingPeriod": "f4VufJseDVt",
+            "consumptionM": "f5pq2jASRED",
+            "serviceChargeGhs": "fjhebSmemXf",
+            "arrearsGhs": "fgZTQfziMN3",
+            "totalDueGhs": "f81hLbaXhkd",
+            "dueDate": "fsMx2sMsFH2",
+            "status": "fsqv6ucgbZF",
+            "payments": "f3KA6G2rsMy"
+          },
+          "Payments": {
+            "transactionId": "fdMPbJ22QuF",
+            "bill": "f6kBSUnz2Lt",
+            "customer": "fwTanct3epD",
+            "amountPaidGhs": "fvY6koJSrW9",
+            "mobileNetwork": "fdP9NyYzGAJ",
+            "mobileNumber": "fkfmfqB3JVS",
+            "paymentDate": "faba2h25MbG",
+            "status": "fqvn5EAoXos"
+          }
+        }
+      }
+    }
+  }
+}

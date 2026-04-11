@@ -26,5 +26,17 @@
       "description": "Paystack secret key for processing mobile money payments"
     }
   },
+  "pwaSettings": {
+    "enabled": true,
+    "title": "Billpay",
+    "appIconUrl": "https://images.fillout.com/orgid-650474/flowpublicid-vxtqlaruc7/pwa/cd5952409da404bd/source-9315368dd1d071e7e4053fde47d0c2d8",
+    "icons": {
+      "icon192Url": "https://images.fillout.com/orgid-650474/flowpublicid-vxtqlaruc7/pwa/cd5952409da404bd/icon-192.png",
+      "icon512Url": "https://images.fillout.com/orgid-650474/flowpublicid-vxtqlaruc7/pwa/cd5952409da404bd/icon-512.png",
+      "appleTouchIconUrl": "https://images.fillout.com/orgid-650474/flowpublicid-vxtqlaruc7/pwa/cd5952409da404bd/apple-touch-icon.png",
+      "favicon32Url": "https://images.fillout.com/orgid-650474/flowpublicid-vxtqlaruc7/pwa/cd5952409da404bd/favicon-32.png"
+    },
+    "backgroundColor": "#0000ff"
+  },
   "id": "vxtqlaruc7"
 }

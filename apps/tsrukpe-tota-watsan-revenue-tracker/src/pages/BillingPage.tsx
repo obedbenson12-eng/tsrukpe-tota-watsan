@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import {
-  getReadings, saveReading, updateBillStatus, deleteReading,
+  getReadings, saveReading, deleteReading,
   getCustomers,
   GetReadingsOutputType, GetCustomersOutputType,
 } from 'zite-endpoints-sdk';
@@ -134,16 +134,6 @@ export default function BillingPage() {
       toast.error('Failed to save reading.');
     } finally {
       setSaving(false);
-    }
-  };
-
-  const handleStatusChange = async (id: string, status: string) => {
-    try {
-      await updateBillStatus({ id, billStatus: status });
-      setReadings(prev => prev.map(r => r.id === id ? { ...r, billStatus: status } : r));
-      toast.success(`Marked as ${status}`);
-    } catch {
-      toast.error('Failed to update status.');
     }
   };
 
@@ -309,19 +299,7 @@ export default function BillingPage() {
                         </div>
                       )}
 
-                      {/* Status change */}
-                      <div className="flex items-center gap-2 mt-3">
-                        <span className="text-xs text-muted-foreground">Mark as:</span>
-                        {['Unpaid', 'Partial', 'Paid'].map(s => (
-                          <button
-                            key={s}
-                            onClick={() => handleStatusChange(r.id, s)}
-                            className={`text-xs px-3 py-1 rounded-full border transition-colors font-medium ${r.billStatus === s ? `${statusStyle[s].bg} ${statusStyle[s].text} border-transparent` : 'border-border text-muted-foreground hover:border-primary hover:text-primary'}`}
-                          >
-                            {s}
-                          </button>
-                        ))}
-                      </div>
+
                     </div>
 
                     {/* Actions */}

@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Gauge, Plus, Search, Trash2, CheckCircle, Clock, AlertCircle, X, UserCheck, Zap, MapPin, Wallet, WifiOff, ArrowRight, Loader2, History, Bolt } from 'lucide-react';
+import { Gauge, Plus, Search, Trash2, CheckCircle, Clock, AlertCircle, X, UserCheck, Zap, MapPin, Wallet, WifiOff, ArrowRight, Loader2, History } from 'lucide-react';
 import { toast } from 'sonner';
 import BillSheet, { BillSheetData } from '@/components/BillSheet';
 
@@ -59,7 +59,6 @@ export default function BillingPage() {
   const [disconnectedBill, setDisconnectedBill] = useState<CustomerBill | null>(null);
   const [disconnectedBillLoading, setDisconnectedBillLoading] = useState(false);
   const [activeTab, setActiveTab] = useState<'new' | 'old'>('new');
-  const [generatingFees, setGeneratingFees] = useState(false);
   const [meterFeeAlreadyCharged, setMeterFeeAlreadyCharged] = useState(false);
   const [checkingMeterFee, setCheckingMeterFee] = useState(false);
 
@@ -71,25 +70,6 @@ export default function BillingPage() {
   const [showOldDebtDrop, setShowOldDebtDrop] = useState(false);
   const [savingOldDebt, setSavingOldDebt] = useState(false);
   const oldDebtCustRef = useRef<HTMLDivElement>(null);
-
-  const handleGenerateMeterFees = async () => {
-    setGeneratingFees(true);
-    try {
-      const res = await generateMeterFees({});
-      if (res.generated === 0 && res.skipped === 0) {
-        toast('No inactive customers found.');
-      } else if (res.generated === 0) {
-        toast(`All ${res.skipped} inactive customers already have bills this month.`);
-      } else {
-        toast.success(`Generated meter fee bills for ${res.generated} inactive customer${res.generated !== 1 ? 's' : ''}${res.skipped > 0 ? ` (${res.skipped} already had bills)` : ''}`);
-        load();
-      }
-    } catch {
-      toast.error('Failed to generate meter fees.');
-    } finally {
-      setGeneratingFees(false);
-    }
-  };
 
   const doCheckMeterFee = useCallback(async (customerName: string, readingMonth: string) => {
     if (!customerName.trim()) return;
@@ -129,6 +109,21 @@ export default function BillingPage() {
           getCustomers({}).then(c2 => setCustomers(c2.customers));
         }
       }).catch(() => {/* silent */});
+
+      // Auto-generate meter fees for inactive customers on/after the 25th
+      const today = new Date();
+      if (today.getDate() >= 25) {
+        generateMeterFees({}).then(res => {
+          if (res.generated > 0) {
+            toast.success(
+              `Auto-generated GHC 2.00 meter fee for ${res.generated} inactive customer${res.generated !== 1 ? 's' : ''}`,
+              { duration: 6000 }
+            );
+            // Reload readings to show the new bills
+            getReadings({}).then(r2 => setReadings(r2.readings));
+          }
+        }).catch(() => {/* silent */});
+      }
 
     } finally {
       setLoading(false);
@@ -307,9 +302,6 @@ export default function BillingPage() {
             <p className="text-muted-foreground text-sm mt-0.5">1 unit = GHC {RATE}.00 + GHC {METER_FEE}.00 meter fee · Track meter readings & bills</p>
           </div>
           <div className="flex gap-1.5 flex-wrap justify-end">
-            <Button onClick={handleGenerateMeterFees} disabled={generatingFees} variant="outline" size="sm" className="font-semibold flex items-center gap-1.5 text-xs">
-              {generatingFees ? <Loader2 size={13} className="animate-spin" /> : <Bolt size={13} />} Meter Fees
-            </Button>
             <Button onClick={() => openAdd('old')} variant="outline" size="sm" className="font-semibold flex items-center gap-1.5 border-amber-300 text-amber-700 hover:bg-amber-50 text-xs">
               <History size={13} /> Old Debt
             </Button>

@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   submitPayment, getCustomers, getCustomerBill,
-  initializeCharge, verifyPaystackPayment, submitOtp,
+  initializeCharge, verifyPaystackPayment,
   GetCustomersOutputType,
 } from 'zite-endpoints-sdk';
 import { Input } from '@/components/ui/input';
@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import {
   CheckCircle, Printer, ClipboardList, Search, UserCheck, X,
   MapPin, Phone, Zap, MessageSquare, AlertCircle, UserPlus,
-  Download, Receipt, Smartphone, Clock, RefreshCw,
+  Download, Receipt, ExternalLink, Loader2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { getLogoBase64, printBanner, printBaseStyle, openPrintWindow } from '@/utils/printUtils';
@@ -26,7 +26,8 @@ type SuccessData = {
   location: string; timestamp: string; smsSent: boolean;
   billUpdated: boolean; billStatus?: string; billBalance?: number;
 };
-type MoMoState = 'idle' | 'sending' | 'waiting' | 'otp' | 'submitting_otp' | 'timeout';
+
+const SESSION_KEY = 'watsan_pending_payment';
 
 const defaultForm = {
   amountPaid: '', paymentType: 'Monthly Water Bill', paymentMethod: 'Cash',
@@ -64,7 +65,9 @@ async function printReceipt(s: SuccessData, formattedDateTime: string) {
 
 export default function PaymentPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [loading, setLoading] = useState(false);
+  const [verifying, setVerifying] = useState(false);
   const [success, setSuccess] = useState<SuccessData | null>(null);
   const [form, setForm] = useState(defaultForm);
   const [customers, setCustomers] = useState<Customer[]>([]);
@@ -75,24 +78,17 @@ export default function PaymentPage() {
   const [phoneNumber, setPhoneNumber] = useState('');
   const [billInfo, setBillInfo] = useState<BillInfo | null>(null);
   const [billLoading, setBillLoading] = useState(false);
+  const [redirecting, setRedirecting] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
-
-  // MoMo state
-  const [momoPhone, setMomoPhone] = useState('');
-  const [momoProvider, setMomoProvider] = useState<'mtn' | 'vod' | 'tgo'>('mtn');
-  const [momoState, setMomoState] = useState<MoMoState>('idle');
-  const [momoRef, setMomoRef] = useState('');
-  const [momoHint, setMomoHint] = useState('');
-  const [otpValue, setOtpValue] = useState('');
-  const [pollCount, setPollCount] = useState(0);
-  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const isMoMo = form.paymentMethod === 'Mobile Money';
 
+  // Load customers
   useEffect(() => {
     getCustomers({}).then(r => { setCustomers(r.customers); setCustomersLoaded(true); });
   }, []);
 
+  // Close dropdown on outside click
   useEffect(() => {
     const h = (e: MouseEvent) => {
       if (searchRef.current && !searchRef.current.contains(e.target as Node)) setShowDropdown(false);
@@ -101,7 +97,58 @@ export default function PaymentPage() {
     return () => document.removeEventListener('mousedown', h);
   }, []);
 
-  useEffect(() => () => { if (pollRef.current) clearInterval(pollRef.current); }, []);
+  // Handle Paystack callback — check for ?ref= in URL
+  useEffect(() => {
+    const ref = searchParams.get('ref');
+    if (!ref) return;
+
+    // Restore session data
+    const raw = sessionStorage.getItem(SESSION_KEY);
+    if (!raw) {
+      toast.error('Could not restore payment session. Please try again.');
+      return;
+    }
+
+    let session: { customer: Customer; form: typeof defaultForm; phone: string };
+    try { session = JSON.parse(raw); }
+    catch { toast.error('Invalid session data.'); return; }
+
+    sessionStorage.removeItem(SESSION_KEY);
+
+    setVerifying(true);
+    verifyPaystackPayment({
+      reference: ref,
+      customerName: session.customer.fullName ?? '',
+      customerLocation: session.customer.location ?? '',
+      phoneNumber: session.phone,
+      paymentType: session.form.paymentType,
+      collectedBy: session.form.collectedBy,
+    }).then(res => {
+      if (res.verified) {
+        setSuccess({
+          id: ref,
+          receiptNumber: res.receiptNumber ?? '',
+          fullName: session.customer.fullName ?? '',
+          amount: (res.amount ?? 0).toLocaleString('en-GH', { minimumFractionDigits: 2 }),
+          type: session.form.paymentType,
+          date: (res.timestamp ?? new Date().toISOString()).split('T')[0],
+          collectedBy: session.form.collectedBy || 'Paystack',
+          method: 'Mobile Money (Paystack)',
+          location: session.customer.location ?? '',
+          timestamp: res.timestamp ?? new Date().toISOString(),
+          smsSent: false,
+          billUpdated: res.billUpdated ?? false,
+          billStatus: res.billStatus,
+          billBalance: res.billBalance,
+        });
+      } else {
+        toast.error(`Payment not confirmed. Status: ${res.status}. Please try again.`, { duration: 8000 });
+      }
+    }).catch(() => {
+      toast.error('Could not verify payment. Please contact support with your reference: ' + ref, { duration: 10000 });
+    }).finally(() => setVerifying(false));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const filteredCustomers = searchQuery.trim().length > 0
     ? customers.filter(c => {
@@ -115,7 +162,6 @@ export default function PaymentPage() {
   const selectCustomer = (c: Customer) => {
     setSelectedCustomer(c);
     setPhoneNumber(c.phoneNumber ?? '');
-    setMomoPhone(c.phoneNumber ?? '');
     setSearchQuery('');
     setShowDropdown(false);
     if (c.fullName) {
@@ -130,123 +176,45 @@ export default function PaymentPage() {
   };
 
   const clearCustomer = () => {
-    setSelectedCustomer(null); setPhoneNumber(''); setMomoPhone('');
-    setBillInfo(null); setForm(defaultForm); resetMoMo();
+    setSelectedCustomer(null); setPhoneNumber('');
+    setBillInfo(null); setForm(defaultForm);
   };
 
   const set = (k: string, v: string) => setForm(f => ({ ...f, [k]: v }));
 
-  const resetMoMo = () => {
-    if (pollRef.current) clearInterval(pollRef.current);
-    setMomoState('idle'); setMomoRef(''); setMomoHint(''); setPollCount(0); setOtpValue('');
-  };
-
-  const recordMoMoSuccess = (ref: string, amount: number, timestamp: string, billUpdated: boolean, billStatus?: string, billBalance?: number, receiptNumber?: string) => {
-    setMomoState('idle');
-    setSuccess({
-      id: ref,
-      receiptNumber: receiptNumber ?? '',
-      fullName: selectedCustomer?.fullName ?? '',
-      amount: amount.toLocaleString('en-GH', { minimumFractionDigits: 2 }),
-      type: form.paymentType,
-      date: timestamp.split('T')[0],
-      collectedBy: form.collectedBy || 'Paystack',
-      method: 'Mobile Money (Paystack)',
-      location: selectedCustomer?.location ?? '',
-      timestamp,
-      smsSent: false,
-      billUpdated,
-      billStatus,
-      billBalance,
-    });
-  };
-
-  const startPolling = (ref: string) => {
-    let attempts = 0;
-    pollRef.current = setInterval(async () => {
-      attempts++;
-      setPollCount(attempts);
-      try {
-        const res = await verifyPaystackPayment({
-          reference: ref,
-          customerName: selectedCustomer?.fullName ?? '',
-          customerLocation: selectedCustomer?.location ?? '',
-          phoneNumber: momoPhone,
-          paymentType: form.paymentType,
-          collectedBy: form.collectedBy,
-        });
-        if (res.verified) {
-          clearInterval(pollRef.current!);
-          recordMoMoSuccess(ref, res.amount ?? 0, res.timestamp ?? new Date().toISOString(), res.billUpdated ?? false, res.billStatus, res.billBalance, res.receiptNumber);
-        } else if (attempts >= 12) {
-          clearInterval(pollRef.current!);
-          setMomoState('timeout');
-        }
-      } catch {
-        if (attempts >= 12) { clearInterval(pollRef.current!); setMomoState('timeout'); }
-      }
-    }, 5000);
-  };
-
-  const handleSubmitOtp = async () => {
-    if (!otpValue.trim()) { toast.error('Please enter the OTP code.'); return; }
-    setMomoState('submitting_otp');
-    try {
-      const res = await submitOtp({ otp: otpValue.trim(), reference: momoRef });
-      if (!res.success) {
-        toast.error(res.error ?? 'Invalid OTP. Please try again.');
-        setMomoState('otp');
-        return;
-      }
-      // OTP accepted — now poll for final confirmation
-      setMomoHint('OTP accepted. Waiting for payment confirmation…');
-      setMomoState('waiting');
-      startPolling(momoRef);
-    } catch {
-      toast.error('Network error. Could not submit OTP. Please try again.');
-      setMomoState('otp');
-    }
-  };
-
-  const handleSendMoMoPrompt = async () => {
+  const handlePayWithPaystack = async () => {
     if (!selectedCustomer) { toast.error('Please select a customer.'); return; }
     if (!form.amountPaid || parseFloat(form.amountPaid) <= 0) { toast.error('Enter a valid amount.'); return; }
-    if (!momoPhone.trim()) { toast.error('Enter the customer MoMo phone number.'); return; }
     if (!form.collectedBy.trim()) { toast.error('Collected By is required.'); return; }
 
-    setMomoState('sending');
+    // Save session before redirect
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify({
+      customer: selectedCustomer,
+      form,
+      phone: phoneNumber,
+    }));
+
+    setRedirecting(true);
     try {
       const res = await initializeCharge({
         amount: parseFloat(form.amountPaid),
-        phone: momoPhone,
-        provider: momoProvider,
         customerName: selectedCustomer.fullName ?? '',
         paymentType: form.paymentType,
+        phone: phoneNumber,
+        collectedBy: form.collectedBy,
       });
 
-      if (!res.success || !res.reference) {
-        toast.error(res.error ?? 'Failed to send prompt. Please try again.', { duration: 8000 });
-        setMomoState('idle');
+      if (!res.success || !res.authorizationUrl) {
+        toast.error(res.error ?? 'Failed to initialize payment. Please try again.', { duration: 8000 });
+        setRedirecting(false);
         return;
       }
 
-      setMomoRef(res.reference);
-      // send_otp = Paystack sent a code to the customer's phone — we must collect and submit it
-      if (res.status === 'send_otp') {
-        setMomoHint(res.displayText || 'A code was sent to the customer\'s phone. Ask them for the code and enter it below.');
-        setMomoState('otp');
-      } else if (res.status === 'pay_offline') {
-        setMomoHint(res.displayText || (momoProvider === 'mtn' ? 'Ask customer to dial *170# → My Approvals → Approve' : momoProvider === 'vod' ? 'Ask customer to dial *110# → Pay Bill → Approve' : 'Ask customer to dial *110# → Approve'));
-        setMomoState('waiting');
-        startPolling(res.reference);
-      } else {
-        setMomoHint(res.displayText || 'Customer will receive a prompt — ask them to enter their MoMo PIN to approve.');
-        setMomoState('waiting');
-        startPolling(res.reference);
-      }
+      // Redirect to Paystack hosted page
+      window.location.href = res.authorizationUrl;
     } catch {
       toast.error('Network error. Could not reach payment server. Please try again.', { duration: 8000 });
-      setMomoState('idle');
+      setRedirecting(false);
     }
   };
 
@@ -281,6 +249,23 @@ export default function PaymentPage() {
     } catch { toast.error('Failed to submit payment. Please try again.'); }
     finally { setLoading(false); }
   };
+
+  // ── Verifying (after Paystack redirect back) ───────────────────────────────
+  if (verifying) {
+    return (
+      <div className="min-h-screen bg-muted flex items-center justify-center px-4">
+        <div className="bg-card rounded-2xl shadow-lg p-8 max-w-sm w-full text-center border border-border space-y-4">
+          <div className="flex justify-center">
+            <div className="bg-primary/10 rounded-full p-4">
+              <Loader2 size={36} className="text-primary animate-spin" />
+            </div>
+          </div>
+          <h2 className="text-lg font-bold text-foreground">Verifying Payment…</h2>
+          <p className="text-sm text-muted-foreground">Please wait while we confirm your payment with Paystack.</p>
+        </div>
+      </div>
+    );
+  }
 
   // ── Success ────────────────────────────────────────────────────────────────
   if (success) {
@@ -330,7 +315,7 @@ export default function PaymentPage() {
             </Button>
           </div>
           <Button className="w-full bg-primary text-primary-foreground font-bold"
-            onClick={() => { setSuccess(null); setSelectedCustomer(null); setForm(defaultForm); setPhoneNumber(''); setBillInfo(null); resetMoMo(); }}>
+            onClick={() => { setSuccess(null); setSelectedCustomer(null); setForm(defaultForm); setPhoneNumber(''); setBillInfo(null); }}>
             New Payment
           </Button>
           <button onClick={() => navigate('/records')} className="mt-3 text-sm text-primary hover:underline flex items-center gap-1 mx-auto">
@@ -477,7 +462,7 @@ export default function PaymentPage() {
 
               <div>
                 <Label className="text-sm font-medium">Payment Method <span className="text-destructive">*</span></Label>
-                <Select value={form.paymentMethod} onValueChange={v => { set('paymentMethod', v); resetMoMo(); }}>
+                <Select value={form.paymentMethod} onValueChange={v => set('paymentMethod', v)}>
                   <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="Cash">Cash</SelectItem>
@@ -487,31 +472,19 @@ export default function PaymentPage() {
                 </Select>
               </div>
 
-              {/* MoMo fields */}
-              {isMoMo ? (
-                <div className="bg-muted/60 border border-border rounded-xl p-4 space-y-3">
-                  <p className="text-xs font-bold text-primary uppercase tracking-wide flex items-center gap-1.5">
-                    <Smartphone size={12} /> Paystack MoMo — customer gets a PIN prompt on their phone
+              {/* MoMo info banner */}
+              {isMoMo && (
+                <div className="bg-primary/5 border border-primary/20 rounded-xl p-4 space-y-1.5">
+                  <p className="text-sm font-semibold text-primary flex items-center gap-1.5">
+                    <ExternalLink size={14} /> Paystack Hosted Payment
                   </p>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <Label className="text-sm font-medium">Network</Label>
-                      <Select value={momoProvider} onValueChange={v => setMomoProvider(v as 'mtn' | 'vod' | 'tgo')}>
-                        <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="mtn">MTN</SelectItem>
-                          <SelectItem value="vod">Vodafone</SelectItem>
-                          <SelectItem value="tgo">AirtelTigo</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div>
-                      <Label className="text-sm font-medium">MoMo Number</Label>
-                      <Input value={momoPhone} onChange={e => setMomoPhone(e.target.value)} placeholder="0XX XXX XXXX" className="mt-1 font-mono" />
-                    </div>
-                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Clicking "Pay with Paystack" will open Paystack's secure payment page where the customer can complete payment via Mobile Money, card, or other methods.
+                  </p>
                 </div>
-              ) : (
+              )}
+
+              {!isMoMo && (
                 <div>
                   <Label className="text-sm font-medium">Payment Date <span className="text-destructive">*</span></Label>
                   <Input type="date" value={form.paymentDate} onChange={e => set('paymentDate', e.target.value)} className="mt-1" />
@@ -532,99 +505,13 @@ export default function PaymentPage() {
             </div>
           )}
 
-          {/* MoMo — OTP required */}
-          {selectedCustomer && isMoMo && (momoState === 'otp' || momoState === 'submitting_otp') && (
-            <div className="bg-card border border-primary/30 rounded-2xl p-5 space-y-4">
-              <div className="flex items-start gap-3">
-                <div className="bg-primary/10 rounded-full p-2.5 flex-shrink-0">
-                  <MessageSquare size={18} className="text-primary" />
-                </div>
-                <div>
-                  <p className="font-bold text-foreground text-sm">Enter the OTP code</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">{momoHint}</p>
-                </div>
-              </div>
-              <div className="space-y-2">
-                <Label className="text-sm font-medium">OTP / Code from customer's phone <span className="text-destructive">*</span></Label>
-                <Input
-                  value={otpValue}
-                  onChange={e => setOtpValue(e.target.value)}
-                  placeholder="e.g. 574199"
-                  className="text-xl font-mono tracking-widest text-center"
-                  maxLength={8}
-                  inputMode="numeric"
-                  autoFocus
-                  disabled={momoState === 'submitting_otp'}
-                  onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleSubmitOtp(); } }}
-                />
-              </div>
-              <div className="flex gap-2">
-                <Button type="button" variant="outline" size="sm" onClick={resetMoMo} className="flex-shrink-0" disabled={momoState === 'submitting_otp'}>
-                  Cancel
-                </Button>
-                <Button type="button" size="sm" onClick={handleSubmitOtp} disabled={momoState === 'submitting_otp' || !otpValue.trim()}
-                  className="flex-1 bg-primary text-primary-foreground font-semibold text-xs flex items-center justify-center gap-1.5">
-                  {momoState === 'submitting_otp'
-                    ? <><RefreshCw size={12} className="animate-spin" /> Verifying…</>
-                    : <><CheckCircle size={12} /> Submit OTP</>}
-                </Button>
-              </div>
-              <p className="text-xs text-muted-foreground font-mono">Ref: {momoRef}</p>
-            </div>
-          )}
-
-          {/* MoMo — waiting for customer PIN */}
-          {selectedCustomer && isMoMo && momoState === 'waiting' && (
-            <div className="bg-card border border-primary/25 rounded-2xl p-5 space-y-3">
-              <div className="flex items-center gap-3">
-                <div className="relative flex-shrink-0">
-                  <div className="w-11 h-11 rounded-full bg-primary/10 flex items-center justify-center">
-                    <Smartphone size={20} className="text-primary" />
-                  </div>
-                  <span className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 bg-green-500 rounded-full animate-ping" />
-                </div>
-                <div>
-                  <p className="font-bold text-foreground text-sm">Prompt sent! Waiting for customer…</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">{momoHint}</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                <Clock size={11} className="animate-pulse" />
-                <span>Waiting for customer to enter PIN… ({pollCount * 5}s / 60s)</span>
-              </div>
-              <div className="w-full bg-muted rounded-full h-1.5 overflow-hidden">
-                <div className="h-full bg-primary rounded-full transition-all duration-500" style={{ width: `${Math.min((pollCount / 12) * 100, 100)}%` }} />
-              </div>
-              <p className="text-xs text-muted-foreground font-mono">Ref: {momoRef}</p>
-            </div>
-          )}
-
-          {/* MoMo — timeout */}
-          {selectedCustomer && isMoMo && momoState === 'timeout' && (
-            <div className="bg-card border border-destructive/25 rounded-2xl p-5 space-y-3">
-              <div className="flex items-start gap-3">
-                <AlertCircle size={20} className="text-destructive flex-shrink-0 mt-0.5" />
-                <div>
-                  <p className="font-bold text-foreground text-sm">Payment not confirmed</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">The customer did not enter their PIN in time. Try again or collect payment manually.</p>
-                </div>
-              </div>
-              <Button type="button" size="sm" variant="outline" onClick={resetMoMo} className="flex items-center gap-1.5">
-                <RefreshCw size={13} /> Try Again
-              </Button>
-            </div>
-          )}
-
           {/* Action buttons */}
-          {selectedCustomer && isMoMo && momoState === 'idle' && (
-            <Button type="button" onClick={handleSendMoMoPrompt}
+          {selectedCustomer && isMoMo && (
+            <Button type="button" onClick={handlePayWithPaystack} disabled={redirecting}
               className="w-full bg-primary text-primary-foreground font-bold py-4 rounded-xl text-base flex items-center justify-center gap-2">
-              <Smartphone size={18} /> Send MoMo Prompt to Customer
-            </Button>
-          )}
-          {selectedCustomer && isMoMo && momoState === 'sending' && (
-            <Button disabled className="w-full py-4 rounded-xl text-base flex items-center justify-center gap-2">
-              <RefreshCw size={16} className="animate-spin" /> Sending prompt…
+              {redirecting
+                ? <><Loader2 size={18} className="animate-spin" /> Opening Paystack…</>
+                : <><ExternalLink size={18} /> Pay with Paystack</>}
             </Button>
           )}
           {selectedCustomer && !isMoMo && (

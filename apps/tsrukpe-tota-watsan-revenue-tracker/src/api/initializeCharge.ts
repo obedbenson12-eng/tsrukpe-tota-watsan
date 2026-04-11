@@ -2,41 +2,45 @@ import { z } from 'zod';
 import { createEndpoint } from 'zite-integrations-backend-sdk';
 
 export default createEndpoint({
-  description: 'Initialize a Paystack MoMo charge — sends a prompt/OTP to the customer phone',
+  description: 'Initialize a Paystack transaction and return the hosted payment page URL',
   inputSchema: z.object({
     amount: z.number(),
-    phone: z.string(),
-    provider: z.enum(['mtn', 'vod', 'tgo']),
     customerName: z.string(),
     paymentType: z.string(),
+    phone: z.string().optional(),
+    collectedBy: z.string().optional(),
   }),
   outputSchema: z.object({
     success: z.boolean(),
+    authorizationUrl: z.string().optional(),
     reference: z.string().optional(),
-    status: z.string().optional(),
-    displayText: z.string().optional(),
     error: z.string().optional(),
   }),
   execute: async ({ input }) => {
-    let phone = input.phone.replace(/[\s\-()]/g, '');
-    if (phone.startsWith('+233')) phone = '0' + phone.slice(4);
-    else if (phone.startsWith('233')) phone = '0' + phone.slice(3);
-    if (!phone.startsWith('0')) phone = '0' + phone;
-
     const pesewas = Math.round(input.amount * 100);
+    const reference = `WATSAN-${Date.now()}-${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
+    const callbackUrl = `${process.env.ZITE_APP_URL}/pay?ref=${reference}`;
 
     const body = {
       amount: pesewas,
       email: 'payments@tsrukpetota-watsan.com',
+      reference,
       currency: 'GHS',
-      mobile_money: { phone, provider: input.provider },
+      callback_url: callbackUrl,
+      metadata: {
+        customerName: input.customerName,
+        paymentType: input.paymentType,
+        phone: input.phone ?? '',
+        collectedBy: input.collectedBy ?? '',
+        cancel_action: `${process.env.ZITE_APP_URL}/pay`,
+      },
     };
 
-    console.log('[Paystack] Charge request:', JSON.stringify({ ...body, key: '***' }));
+    console.log('[Paystack] Initialize transaction:', JSON.stringify({ ...body, email: '***' }));
 
     let res: Response;
     try {
-      res = await fetch('https://api.paystack.co/charge', {
+      res = await fetch('https://api.paystack.co/transaction/initialize', {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${process.env.ZITE_PAYSTACK_SECRET_KEY}`,
@@ -44,41 +48,25 @@ export default createEndpoint({
         },
         body: JSON.stringify(body),
       });
-    } catch (err) {
+    } catch {
       return { success: false, error: 'Network error reaching Paystack. Please try again.' };
     }
 
     const rawText = await res.text();
-    console.log('[Paystack] Response:', rawText);
+    console.log('[Paystack] Initialize response:', rawText);
 
-    let json: { status: boolean; message: string; data?: { reference: string; status: string; display_text?: string; message?: string } };
+    let json: { status: boolean; message: string; data?: { authorization_url: string; reference: string } };
     try { json = JSON.parse(rawText); }
     catch { return { success: false, error: 'Unexpected response from Paystack.' }; }
 
-    const innerMessage = json.data?.message;
-
-    if (!json.status) {
-      const errorMsg = innerMessage || json.message || 'Paystack error. Please try again.';
-      console.error('[Paystack] Error:', errorMsg);
-      return { success: false, error: errorMsg };
-    }
-    if (!json.data) {
-      return { success: false, error: json.message ?? 'No data from Paystack.' };
-    }
-
-    const { reference, status, display_text } = json.data;
-    console.log('[Paystack] Charge — ref:', reference, 'status:', status, 'display_text:', display_text ?? '(none)');
-
-    const acceptedStatuses = ['pending', 'pay_offline', 'send_pin', 'send_otp', 'success'];
-    if (!acceptedStatuses.includes(status)) {
-      return { success: false, error: innerMessage || display_text || `Unexpected status: "${status}"` };
+    if (!json.status || !json.data) {
+      return { success: false, error: json.message ?? 'Failed to initialize payment.' };
     }
 
     return {
       success: true,
-      reference,
-      status,
-      displayText: display_text ?? 'Prompt sent — please check your phone.',
+      authorizationUrl: json.data.authorization_url,
+      reference: json.data.reference,
     };
   },
 });

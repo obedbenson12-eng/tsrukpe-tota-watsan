@@ -16,6 +16,7 @@ const CustomersPage       = lazy(() => import('./pages/CustomersPage'));
 const BillingPage         = lazy(() => import('./pages/BillingPage'));
 const CustomerHistoryPage = lazy(() => import('./pages/CustomerHistoryPage'));
 const AboutPage           = lazy(() => import('./pages/AboutPage'));
+const BillSheetsPage      = lazy(() => import('./pages/BillSheetsPage'));
 
 function PageSpinner() {
   return (
@@ -44,6 +45,7 @@ function ProtectedLayout() {
               <Route path="/customers" element={<CustomersPage />} />
               <Route path="/billing" element={<BillingPage />} />
               <Route path="/history" element={<CustomerHistoryPage />} />
+              <Route path="/bill-sheets" element={<BillSheetsPage />} />
               <Route path="/about"   element={<AboutPage />} />
               <Route path="*"        element={<Navigate to="/" replace />} />
             </Routes>

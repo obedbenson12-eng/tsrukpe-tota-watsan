@@ -1,0 +1,245 @@
+import { useState, useEffect, useCallback } from 'react';
+import { getCustomers, GetCustomersOutputType } from 'zite-endpoints-sdk';
+import { getCustomerBillSheets, GetCustomerBillSheetsOutputType } from 'zite-endpoints-sdk';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Search, FileText, Printer, ChevronRight, Droplets, User } from 'lucide-react';
+import BillSheet, { BillSheetData } from '@/components/BillSheet';
+
+type Customer = GetCustomersOutputType['customers'][0];
+type Bill = GetCustomerBillSheetsOutputType['bills'][0];
+
+function formatMonth(d?: string) {
+  if (!d) return '—';
+  const date = new Date(d.includes('T') ? d : d + 'T00:00:00');
+  if (isNaN(date.getTime())) return d;
+  return date.toLocaleDateString('en-GH', { month: 'long', year: 'numeric' });
+}
+
+function statusColor(s?: string) {
+  if (s === 'Paid') return 'bg-emerald-100 text-emerald-700 border-emerald-200';
+  if (s === 'Partial') return 'bg-amber-100 text-amber-700 border-amber-200';
+  return 'bg-red-100 text-red-700 border-red-200';
+}
+
+export default function BillSheetsPage() {
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [loadingCustomers, setLoadingCustomers] = useState(true);
+  const [search, setSearch] = useState('');
+  const [selectedCustomer, setSelectedCustomer] = useState<string | null>(null);
+
+  const [bills, setBills] = useState<Bill[]>([]);
+  const [customerInfo, setCustomerInfo] = useState<GetCustomerBillSheetsOutputType['customer']>();
+  const [loadingBills, setLoadingBills] = useState(false);
+
+  const [billSheet, setBillSheet] = useState<BillSheetData | null>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
+
+  useEffect(() => {
+    getCustomers({}).then(r => {
+      setCustomers(r.customers.sort((a, b) => (a.fullName ?? '').localeCompare(b.fullName ?? '')));
+      setLoadingCustomers(false);
+    });
+  }, []);
+
+  const selectCustomer = useCallback((name: string) => {
+    setSelectedCustomer(name);
+    setLoadingBills(true);
+    setBills([]);
+    getCustomerBillSheets({ customerName: name }).then(r => {
+      setBills(r.bills);
+      setCustomerInfo(r.customer);
+      setLoadingBills(false);
+    });
+  }, []);
+
+  const openBillSheet = (bill: Bill) => {
+    setBillSheet({
+      readingId: bill.readingId,
+      customerName: selectedCustomer ?? '',
+      meterNumber: customerInfo?.meterNumber,
+      location: customerInfo?.location,
+      readingMonth: bill.readingMonth,
+      previousReading: bill.previousReading ?? 0,
+      currentReading: bill.currentReading ?? 0,
+      unitsConsumed: bill.unitsConsumed ?? 0,
+      amountDue: bill.amountDue ?? 0,
+      recordedBy: bill.recordedBy,
+      notes: bill.notes,
+      generatedAt: new Date().toLocaleDateString('en-GH', { day: 'numeric', month: 'long', year: 'numeric' }),
+    });
+    setSheetOpen(true);
+  };
+
+  const filtered = customers.filter(c =>
+    (c.fullName ?? '').toLowerCase().includes(search.toLowerCase()) ||
+    (c.meterNumber ?? '').toLowerCase().includes(search.toLowerCase()) ||
+    (c.location ?? '').toLowerCase().includes(search.toLowerCase())
+  );
+
+  return (
+    <div className="container mx-auto px-4 py-6 max-w-5xl">
+      {/* Page header */}
+      <div className="mb-6">
+        <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
+          <FileText className="text-primary" size={24} />
+          Bill Sheets
+        </h1>
+        <p className="text-sm text-muted-foreground mt-1">
+          Search for a customer to view and print their monthly bill sheets
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
+        {/* Left panel — customer list */}
+        <div className="lg:col-span-2">
+          <div className="rounded-xl border border-border bg-card shadow-sm overflow-hidden">
+            <div className="p-3 border-b border-border bg-muted/40">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={15} />
+                <Input
+                  placeholder="Search by name, meter or location…"
+                  value={search}
+                  onChange={e => setSearch(e.target.value)}
+                  className="pl-9 h-9 text-sm"
+                />
+              </div>
+            </div>
+
+            <div className="max-h-[65vh] overflow-y-auto divide-y divide-border">
+              {loadingCustomers ? (
+                Array.from({ length: 6 }).map((_, i) => (
+                  <div key={i} className="p-3 flex items-center gap-3">
+                    <Skeleton className="h-9 w-9 rounded-full shrink-0" />
+                    <div className="flex-1 space-y-1.5">
+                      <Skeleton className="h-3.5 w-32" />
+                      <Skeleton className="h-3 w-20" />
+                    </div>
+                  </div>
+                ))
+              ) : filtered.length === 0 ? (
+                <div className="p-8 text-center text-sm text-muted-foreground">No customers found</div>
+              ) : (
+                filtered.map(c => (
+                  <button
+                    key={c.id}
+                    onClick={() => selectCustomer(c.fullName ?? '')}
+                    className={`w-full text-left p-3 flex items-center gap-3 hover:bg-muted/60 transition-colors ${
+                      selectedCustomer === c.fullName ? 'bg-primary/8 border-l-[3px] border-l-primary' : ''
+                    }`}
+                  >
+                    <div className="h-9 w-9 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                      <User size={15} className="text-primary" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-foreground truncate">{c.fullName}</p>
+                      <p className="text-xs text-muted-foreground truncate">
+                        {c.meterNumber ?? '—'} · {c.location ?? '—'}
+                      </p>
+                    </div>
+                    <ChevronRight size={14} className="text-muted-foreground shrink-0" />
+                  </button>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Right panel — bills */}
+        <div className="lg:col-span-3">
+          {!selectedCustomer ? (
+            <div className="rounded-xl border border-dashed border-border bg-muted/30 flex flex-col items-center justify-center py-24 text-center">
+              <Droplets size={40} className="text-muted-foreground/40 mb-3" />
+              <p className="text-sm font-medium text-muted-foreground">Select a customer</p>
+              <p className="text-xs text-muted-foreground mt-1">Their bill history will appear here</p>
+            </div>
+          ) : (
+            <div className="rounded-xl border border-border bg-card shadow-sm overflow-hidden">
+              {/* Customer header */}
+              <div className="p-4 border-b border-border bg-muted/40">
+                <div className="flex items-center gap-3">
+                  <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                    <User size={18} className="text-primary" />
+                  </div>
+                  <div className="min-w-0">
+                    <h2 className="text-base font-semibold text-foreground truncate">{selectedCustomer}</h2>
+                    <p className="text-xs text-muted-foreground">
+                      {customerInfo?.meterNumber ?? '—'} · {customerInfo?.location ?? '—'}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Bills list */}
+              <div className="max-h-[60vh] overflow-y-auto">
+                {loadingBills ? (
+                  <div className="p-4 space-y-3">
+                    {Array.from({ length: 4 }).map((_, i) => (
+                      <Skeleton key={i} className="h-16 w-full rounded-lg" />
+                    ))}
+                  </div>
+                ) : bills.length === 0 ? (
+                  <div className="p-12 text-center text-sm text-muted-foreground">
+                    No bill records found for this customer
+                  </div>
+                ) : (
+                  <div className="divide-y divide-border">
+                    {bills.map(bill => {
+                      const isMeterFee = (bill.notes ?? '').toLowerCase().includes('meter fee') ||
+                        ((bill.previousReading ?? 0) === 0 && (bill.currentReading ?? 0) === 0 && (bill.unitsConsumed ?? 0) === 0 && (bill.amountDue ?? 0) <= 2);
+
+                      return (
+                        <div
+                          key={bill.id}
+                          className="p-4 flex items-center gap-4 hover:bg-muted/40 transition-colors"
+                        >
+                          <div className="h-10 w-10 rounded-lg bg-primary/8 flex items-center justify-center shrink-0">
+                            <FileText size={17} className="text-primary" />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2">
+                              <p className="text-sm font-medium text-foreground">
+                                {formatMonth(bill.readingMonth)}
+                              </p>
+                              <Badge variant="outline" className={`text-[10px] px-1.5 py-0 ${statusColor(bill.billStatus)}`}>
+                                {bill.billStatus ?? 'Unpaid'}
+                              </Badge>
+                              {isMeterFee && (
+                                <Badge variant="outline" className="text-[10px] px-1.5 py-0 bg-blue-50 text-blue-600 border-blue-200">
+                                  Meter Fee
+                                </Badge>
+                              )}
+                            </div>
+                            <p className="text-xs text-muted-foreground mt-0.5">
+                              {isMeterFee
+                                ? 'GHC 2.00 meter fee'
+                                : `${bill.unitsConsumed ?? 0} units · GHC ${(bill.amountDue ?? 0).toFixed(2)}`}
+                            </p>
+                          </div>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => openBillSheet(bill)}
+                            className="shrink-0 flex items-center gap-1.5 text-xs"
+                            disabled={isMeterFee}
+                          >
+                            <Printer size={13} />
+                            View Bill
+                          </Button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <BillSheet open={sheetOpen} onClose={() => setSheetOpen(false)} data={billSheet} />
+    </div>
+  );
+}

@@ -32,12 +32,23 @@ export async function sendSms(to: string, message: string): Promise<{ sent: bool
   }
 
   const responseText = await response.text();
+  console.log('[SMS] mNotify response:', responseText);
 
-  // mNotify returns "1000" for success
-  if (responseText.trim() === '1000' || response.ok) {
-    return { sent: true };
+  // mNotify returns JSON: {"status":"success","code":"1000"} or {"status":"error","code":"1004","message":"..."}
+  // Parse the response to check the actual status
+  try {
+    const parsed = JSON.parse(responseText);
+    if (parsed.code === '1000' || parsed.status === 'success') {
+      return { sent: true };
+    }
+    console.error('[SMS] mNotify error:', parsed.message || parsed.code);
+    return { sent: false, error: `mNotify: ${parsed.message || 'Error code ' + parsed.code}` };
+  } catch {
+    // If response is not JSON, check for plain text "1000"
+    if (responseText.trim() === '1000') {
+      return { sent: true };
+    }
+    console.error('[SMS] mNotify unexpected response:', responseText);
+    return { sent: false, error: `mNotify unexpected response: ${responseText.slice(0, 200)}` };
   }
-
-  console.error('[SMS] mNotify error:', responseText);
-  return { sent: false, error: `mNotify error: ${responseText}` };
 }

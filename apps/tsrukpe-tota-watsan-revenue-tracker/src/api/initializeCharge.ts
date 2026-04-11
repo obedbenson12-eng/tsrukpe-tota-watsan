@@ -9,6 +9,8 @@ export default createEndpoint({
     paymentType: z.string(),
     phone: z.string().optional(),
     collectedBy: z.string().optional(),
+    callbackUrl: z.string().optional(),
+    callbackBase: z.string().optional(),
   }),
   outputSchema: z.object({
     success: z.boolean(),
@@ -19,7 +21,9 @@ export default createEndpoint({
   execute: async ({ input }) => {
     const pesewas = Math.round(input.amount * 100);
     const reference = `WATSAN-${Date.now()}-${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
-    const callbackUrl = `${process.env.ZITE_APP_URL}/pay?ref=${reference}`;
+    const callbackUrl = input.callbackBase
+      ? `${input.callbackBase}${reference}`
+      : (input.callbackUrl ?? `${process.env.ZITE_APP_URL}/pay?ref=${reference}`);
 
     const body = {
       amount: pesewas,

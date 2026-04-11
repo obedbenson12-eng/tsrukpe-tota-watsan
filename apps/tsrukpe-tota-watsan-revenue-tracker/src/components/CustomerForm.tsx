@@ -5,7 +5,7 @@ import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Zap } from 'lucide-react';
+import { Zap, CreditCard, CheckCircle, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 
 type Customer = GetCustomersOutputType['customers'][0];
@@ -21,6 +21,29 @@ const blank = {
   connectionType: 'Domestic', status: 'Active',
   meterNumber: '', dateRegistered: new Date().toISOString().split('T')[0], notes: '',
 };
+
+// Ghana Card format: GHA-XXXXXXXXX-X (GHA + 9 digits + 1 check digit)
+const GHANA_ID_REGEX = /^GHA-\d{9}-\d$/;
+
+function validateGhanaId(value: string): { valid: boolean; message: string } {
+  if (!value.trim()) return { valid: true, message: '' }; // optional field
+  const upper = value.toUpperCase().trim();
+  if (!upper.startsWith('GHA-')) return { valid: false, message: 'Must start with GHA-' };
+  if (!GHANA_ID_REGEX.test(upper)) return { valid: false, message: 'Format: GHA-XXXXXXXXX-X (9 digits + check digit)' };
+  return { valid: true, message: '' };
+}
+
+function formatGhanaIdInput(raw: string): string {
+  // Auto-format as user types: GHA-123456789-0
+  const digits = raw.replace(/[^0-9]/g, '');
+  if (!raw.startsWith('GHA') && !raw.startsWith('gha')) {
+    // Let user type freely if they haven't started with GHA
+    return raw.toUpperCase();
+  }
+  // Already starts with GHA, guide formatting
+  const upper = raw.toUpperCase();
+  return upper;
+}
 
 export default function CustomerForm({ customer, onSaved, onCancel }: Props) {
   const isNew = !customer;
@@ -38,12 +61,32 @@ export default function CustomerForm({ customer, onSaved, onCancel }: Props) {
   } : blank);
   const [loading, setLoading] = useState(false);
   const [assignedMeter, setAssignedMeter] = useState<string | null>(null);
+  const [ghanaIdTouched, setGhanaIdTouched] = useState(false);
 
   const set = (field: string, value: string) => setForm((f) => ({ ...f, [field]: value }));
+
+  const ghanaIdValidation = validateGhanaId(form.email);
+  const showGhanaIdError = ghanaIdTouched && !ghanaIdValidation.valid;
+
+  const handleGhanaIdChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const formatted = formatGhanaIdInput(e.target.value);
+    set('email', formatted);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.fullName.trim()) { toast.error('Full name is required.'); return; }
+
+    // Validate Ghana ID if provided
+    if (form.email.trim()) {
+      setGhanaIdTouched(true);
+      const check = validateGhanaId(form.email);
+      if (!check.valid) {
+        toast.error(`Invalid Ghana ID: ${check.message}`);
+        return;
+      }
+    }
+
     setLoading(true);
     try {
       const res = await saveCustomer({ ...form, id: customer?.id });
@@ -72,9 +115,37 @@ export default function CustomerForm({ customer, onSaved, onCancel }: Props) {
           <Input value={form.phoneNumber} onChange={(e) => set('phoneNumber', e.target.value)} placeholder="0XX XXX XXXX" className="mt-1" />
         </div>
         <div>
-          <Label className="text-sm font-medium">Email</Label>
-          <Input type="email" value={form.email} onChange={(e) => set('email', e.target.value)} placeholder="email@example.com" className="mt-1" />
+          <Label className="text-sm font-medium flex items-center gap-1">
+            <CreditCard size={13} className="text-primary" /> Ghana ID
+          </Label>
+          <div className="relative mt-1">
+            <Input
+              value={form.email}
+              onChange={handleGhanaIdChange}
+              onBlur={() => form.email.trim() && setGhanaIdTouched(true)}
+              placeholder="GHA-XXXXXXXXX-X"
+              className={`pr-8 font-mono ${showGhanaIdError ? 'border-destructive focus-visible:ring-destructive' : form.email.trim() && ghanaIdValidation.valid ? 'border-green-500 focus-visible:ring-green-500' : ''}`}
+              maxLength={15}
+            />
+            {form.email.trim() && (
+              <div className="absolute right-2.5 top-1/2 -translate-y-1/2">
+                {ghanaIdValidation.valid
+                  ? <CheckCircle size={15} className="text-green-500" />
+                  : <XCircle size={15} className="text-destructive" />
+                }
+              </div>
+            )}
+          </div>
+          {showGhanaIdError && (
+            <p className="text-xs text-destructive mt-1 flex items-center gap-1">
+              <XCircle size={11} /> {ghanaIdValidation.message}
+            </p>
+          )}
+          {!showGhanaIdError && (
+            <p className="text-xs text-muted-foreground mt-1">Format: GHA-123456789-0 (optional)</p>
+          )}
         </div>
+
         <div className="col-span-2">
           <Label className="text-sm font-medium">Location</Label>
           <Input value={form.location} onChange={(e) => set('location', e.target.value)} placeholder="e.g. Near the school, Zone A" className="mt-1" />

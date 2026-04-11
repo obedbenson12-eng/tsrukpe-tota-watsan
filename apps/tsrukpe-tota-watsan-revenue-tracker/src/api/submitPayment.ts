@@ -44,7 +44,7 @@ async function sendHubtelSms(to: string, message: string): Promise<{ sent: boole
 }
 
 export default createEndpoint({
-  description: 'Submit a new payment record, auto-update matching bill, and send SMS receipt',
+  description: 'Submit a new payment record, apply to oldest bills first, and send SMS receipt',
   inputSchema: z.object({
     fullName: z.string(),
     housePlotNumber: z.string().optional(),
@@ -90,7 +90,6 @@ export default createEndpoint({
       },
     });
 
-    // Auto-update bill: find the most recent Unpaid or Partial bill for this customer
     let billUpdated = false;
     let billStatus: string | undefined;
     let billBalance: number | undefined;
@@ -101,41 +100,52 @@ export default createEndpoint({
         limit: 100,
       });
 
-      // Find unpaid/partial bills, pick most recent
+      // Sort ascending — oldest bill first
       const openBills = records.filter(r => r.billStatus === 'Unpaid' || r.billStatus === 'Partial');
-      openBills.sort((a, b) => {
-        const da = a.readingMonth ?? '';
-        const db = b.readingMonth ?? '';
-        return db.localeCompare(da);
-      });
+      openBills.sort((a, b) => (a.readingMonth ?? '').localeCompare(b.readingMonth ?? ''));
 
       if (openBills.length > 0) {
-        const bill = openBills[0];
-        const prevPaid = bill.amountPaid ?? 0;
-        const totalPaid = prevPaid + input.amountPaid;
-        const amountDue = bill.amountDue ?? 0;
-        const balance = Math.max(0, amountDue - totalPaid);
+        let remaining = input.amountPaid;
 
-        let newStatus: 'Paid' | 'Partial' | 'Unpaid';
-        if (totalPaid >= amountDue) {
-          newStatus = 'Paid';
-        } else if (totalPaid > 0) {
-          newStatus = 'Partial';
-        } else {
-          newStatus = 'Unpaid';
+        for (const bill of openBills) {
+          if (remaining <= 0) break;
+
+          const prevPaid = bill.amountPaid ?? 0;
+          const amountDue = bill.amountDue ?? 0;
+          const billOwed = Math.max(0, amountDue - prevPaid);
+
+          if (billOwed <= 0) continue;
+
+          const applying = Math.min(remaining, billOwed);
+          const newPaid = prevPaid + applying;
+          remaining -= applying;
+
+          const newStatus: 'Paid' | 'Partial' =
+            newPaid >= amountDue ? 'Paid' : 'Partial';
+
+          await WaterReadings.update({
+            id: bill.id,
+            record: { amountPaid: newPaid, billStatus: newStatus },
+          });
+
+          billUpdated = true;
+          billStatus = newStatus;
         }
 
-        await WaterReadings.update({
-          id: bill.id,
-          record: {
-            amountPaid: totalPaid,
-            billStatus: newStatus,
-          },
+        // Calculate total remaining balance across all open bills after payment
+        const updatedRecords = await WaterReadings.findAll({
+          filters: { customerName: input.fullName },
+          limit: 100,
         });
+        const stillOpen = updatedRecords.records.filter(
+          r => r.billStatus === 'Unpaid' || r.billStatus === 'Partial'
+        );
+        billBalance = stillOpen.reduce((sum, r) => {
+          return sum + Math.max(0, (r.amountDue ?? 0) - (r.amountPaid ?? 0));
+        }, 0);
 
-        billUpdated = true;
-        billStatus = newStatus;
-        billBalance = balance;
+        if (billBalance === 0 && billUpdated) billStatus = 'Paid';
+        else if (billBalance > 0 && billUpdated) billStatus = 'Partial';
       }
     }
 

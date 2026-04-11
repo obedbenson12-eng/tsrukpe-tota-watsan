@@ -69,23 +69,65 @@ export default createEndpoint({
         filters: { customerName: input.customerName },
         limit: 100,
       });
+
+      // Sort ascending — oldest bill first
       const openBills = records.filter(r => r.billStatus === 'Unpaid' || r.billStatus === 'Partial');
-      openBills.sort((a, b) => (b.readingMonth ?? '').localeCompare(a.readingMonth ?? ''));
+      openBills.sort((a, b) => (a.readingMonth ?? '').localeCompare(b.readingMonth ?? ''));
 
       if (openBills.length > 0) {
-        const bill = openBills[0];
-        const totalPaid = (bill.amountPaid ?? 0) + amountGHS;
-        const amountDue = bill.amountDue ?? 0;
-        const balance = Math.max(0, amountDue - totalPaid);
-        const newStatus: 'Paid' | 'Partial' | 'Unpaid' =
-          totalPaid >= amountDue ? 'Paid' : totalPaid > 0 ? 'Partial' : 'Unpaid';
-        await WaterReadings.update({ id: bill.id, record: { amountPaid: totalPaid, billStatus: newStatus } });
-        billUpdated = true;
-        billStatus = newStatus;
-        billBalance = balance;
+        let remaining = amountGHS;
+
+        for (const bill of openBills) {
+          if (remaining <= 0) break;
+
+          const prevPaid = bill.amountPaid ?? 0;
+          const amountDue = bill.amountDue ?? 0;
+          const billOwed = Math.max(0, amountDue - prevPaid);
+
+          if (billOwed <= 0) continue;
+
+          const applying = Math.min(remaining, billOwed);
+          const newPaid = prevPaid + applying;
+          remaining -= applying;
+
+          const newStatus: 'Paid' | 'Partial' =
+            newPaid >= amountDue ? 'Paid' : 'Partial';
+
+          await WaterReadings.update({
+            id: bill.id,
+            record: { amountPaid: newPaid, billStatus: newStatus },
+          });
+
+          billUpdated = true;
+          billStatus = newStatus;
+        }
+
+        // Calculate total remaining balance after payment
+        const updatedRecords = await WaterReadings.findAll({
+          filters: { customerName: input.customerName },
+          limit: 100,
+        });
+        const stillOpen = updatedRecords.records.filter(
+          r => r.billStatus === 'Unpaid' || r.billStatus === 'Partial'
+        );
+        billBalance = stillOpen.reduce((sum, r) => {
+          return sum + Math.max(0, (r.amountDue ?? 0) - (r.amountPaid ?? 0));
+        }, 0);
+
+        if (billBalance === 0 && billUpdated) billStatus = 'Paid';
+        else if (billBalance > 0 && billUpdated) billStatus = 'Partial';
       }
     }
 
-    return { verified: true, status: 'success', receiptNumber: receiptNum, amount: amountGHS, billUpdated, billStatus, billBalance, timestamp };
+    return {
+      verified: true,
+      status: 'success',
+      receiptNumber: receiptNum,
+      amount: amountGHS,
+      billUpdated,
+      billStatus,
+      billBalance,
+      timestamp,
+    };
   },
 });

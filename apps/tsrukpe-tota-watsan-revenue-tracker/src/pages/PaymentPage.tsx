@@ -19,7 +19,7 @@ import { toast } from 'sonner';
 import { getLogoBase64, printBanner, printBaseStyle, openPrintWindow } from '@/utils/printUtils';
 
 type Customer = GetCustomersOutputType['customers'][0];
-type BillInfo = { hasBill: boolean; amountDue?: number; balance?: number; billStatus?: string; readingMonth?: string; };
+type BillInfo = { hasBill: boolean; amountDue?: number; balance?: number; billStatus?: string; readingMonth?: string; billCount?: number; oldestMonth?: string; };
 type SuccessData = {
   id: string; receiptNumber: string; fullName: string; amount: string;
   type: string; date: string; collectedBy: string; method: string;
@@ -370,8 +370,16 @@ export default function PaymentPage() {
                     <div className="flex items-start gap-2">
                       <AlertCircle size={16} className="text-amber-600 flex-shrink-0 mt-0.5" />
                       <div>
-                        <p className="text-sm font-semibold text-amber-800">Outstanding Balance</p>
-                        <p className="text-xs text-amber-700 mt-0.5">{billInfo.billStatus === 'Partial' ? 'Partial payment — remaining:' : 'Unpaid bill — amount due:'}</p>
+                        <p className="text-sm font-semibold text-amber-800">
+                          {billInfo.billCount && billInfo.billCount > 1
+                            ? `Outstanding Balance (${billInfo.billCount} bills)`
+                            : 'Outstanding Balance'}
+                        </p>
+                        <p className="text-xs text-amber-700 mt-0.5">
+                          {billInfo.oldestMonth
+                            ? `From ${billInfo.oldestMonth} onwards`
+                            : billInfo.billStatus === 'Partial' ? 'Partial payment — remaining:' : 'Unpaid bill — amount due:'}
+                        </p>
                       </div>
                     </div>
                     <p className="text-lg font-black text-amber-800 flex-shrink-0">GHC {billInfo.balance.toFixed(2)}</p>
@@ -440,7 +448,11 @@ export default function PaymentPage() {
                 <Label className="text-sm font-medium">
                   Amount (GHC) <span className="text-destructive">*</span>
                   {billInfo?.hasBill && billInfo.balance && billInfo.balance > 0 && (
-                    <span className="ml-2 text-xs text-amber-600 font-normal">(Balance: GHC {billInfo.balance.toFixed(2)})</span>
+                    <span className="ml-2 text-xs text-amber-600 font-normal">
+                      {billInfo.billCount && billInfo.billCount > 1
+                        ? `(${billInfo.billCount} bills, GHC ${billInfo.balance.toFixed(2)} total)`
+                        : `(Balance: GHC ${billInfo.balance.toFixed(2)})`}
+                    </span>
                   )}
                 </Label>
                 <Input type="number" min="0" step="0.01" value={form.amountPaid} onChange={e => set('amountPaid', e.target.value)} placeholder="0.00" className="mt-1 text-lg font-semibold" />

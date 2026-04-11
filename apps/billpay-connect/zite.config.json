@@ -27,16 +27,22 @@
     }
   },
   "pwaSettings": {
-    "enabled": true,
-    "title": "Billpay",
-    "appIconUrl": "https://images.fillout.com/orgid-650474/flowpublicid-vxtqlaruc7/pwa/cd5952409da404bd/source-9315368dd1d071e7e4053fde47d0c2d8",
     "icons": {
       "icon192Url": "https://images.fillout.com/orgid-650474/flowpublicid-vxtqlaruc7/pwa/cd5952409da404bd/icon-192.png",
       "icon512Url": "https://images.fillout.com/orgid-650474/flowpublicid-vxtqlaruc7/pwa/cd5952409da404bd/icon-512.png",
-      "appleTouchIconUrl": "https://images.fillout.com/orgid-650474/flowpublicid-vxtqlaruc7/pwa/cd5952409da404bd/apple-touch-icon.png",
-      "favicon32Url": "https://images.fillout.com/orgid-650474/flowpublicid-vxtqlaruc7/pwa/cd5952409da404bd/favicon-32.png"
+      "favicon32Url": "https://images.fillout.com/orgid-650474/flowpublicid-vxtqlaruc7/pwa/cd5952409da404bd/favicon-32.png",
+      "appleTouchIconUrl": "https://images.fillout.com/orgid-650474/flowpublicid-vxtqlaruc7/pwa/cd5952409da404bd/apple-touch-icon.png"
     },
+    "title": "Billpay",
+    "enabled": true,
+    "appIconUrl": "https://images.fillout.com/orgid-650474/flowpublicid-vxtqlaruc7/pwa/cd5952409da404bd/source-9315368dd1d071e7e4053fde47d0c2d8",
     "backgroundColor": "#0000ff"
+  },
+  "seoSettings": {
+    "title": "Billpay WATSAN ",
+    "description": "",
+    "thumbnailUrl": "https://images.fillout.com/orgid-650474/flowpublicid-vxtqlaruc7/widgetid-default/focQbXCCZdv5Kr2vaxwasn/tsrukpe_logo_1024.png",
+    "faviconUrl": "https://images.fillout.com/orgid-650474/flowpublicid-vxtqlaruc7/widgetid-default/nQNXpYTSHZxTYKW844F9bi/file_0000000050d0722f9b6648763aaba678.png"
   },
   "id": "vxtqlaruc7"
 }

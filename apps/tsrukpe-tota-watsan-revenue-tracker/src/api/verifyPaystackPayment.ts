@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { createEndpoint, Customers, Payments, WaterReadings } from 'zite-integrations-backend-sdk';
+import { sendSms } from '../utils/sms';
 
 const RECONNECTION_FEE = 50;
 
@@ -233,6 +234,20 @@ export default createEndpoint({
 
     // ── Auto-reactivation check ──────────────────────────────────────────────
     const customerReactivated = await tryReactivate(input.customerName);
+
+    // ── Send reconnection SMS if reactivated ────────────────────────────────
+    if (customerReactivated) {
+      let smsPhone = input.phoneNumber?.trim() ?? '';
+      if (smsPhone.length < 9) {
+        const cust = await Customers.findOne({ filters: { fullName: input.customerName } });
+        smsPhone = cust?.phoneNumber?.trim() ?? '';
+      }
+      if (smsPhone.length >= 9) {
+        await sendSms(smsPhone,
+          `${input.customerName}, your water connection has been RECONNECTED. Your account is now active. Thank you for your payment, WATSAN.`
+        );
+      }
+    }
 
     return {
       verified: true,

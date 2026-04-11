@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { createEndpoint, Customers, WaterReadings } from 'zite-integrations-backend-sdk';
+import { sendSms } from '../utils/sms';
 
 const DAYS_BEFORE_DISCONNECT = 30;
 
@@ -77,6 +78,18 @@ export default createEndpoint({
       if (daysDiff >= DAYS_BEFORE_DISCONNECT) {
         await Customers.update({ id: customer.id, record: { status: 'Disconnected' } });
         disconnectedNames.push(customer.fullName);
+
+        // Send disconnection SMS
+        if (customer.phoneNumber && customer.phoneNumber.trim().length >= 9) {
+          const totalOwed = openBills.reduce(
+            (sum, b) => sum + Math.max(0, (b.amountDue ?? 0) - (b.amountPaid ?? 0)), 0
+          );
+          await sendSms(
+            customer.phoneNumber.trim(),
+            `${customer.fullName}, your water connection has been DISCONNECTED due to unpaid bills of GHC ${totalOwed.toFixed(2)}. ` +
+            `Please pay your outstanding balance and reconnection fee (GHC 50) to restore service. Thank you, WATSAN.`
+          );
+        }
       }
     }
 

@@ -9,6 +9,7 @@ export default createEndpoint({
     paymentType: z.string(),
     phone: z.string().optional(),
     collectedBy: z.string().optional(),
+    customerLocation: z.string().optional(),
     callbackUrl: z.string().optional(),
     callbackBase: z.string().optional(),
   }),
@@ -21,9 +22,19 @@ export default createEndpoint({
   execute: async ({ input }) => {
     const pesewas = Math.round(input.amount * 100);
     const reference = `WATSAN-${Date.now()}-${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
+    // Encode session data in callback URL so it works even in Chrome Custom Tabs (PWA)
+    const sessionParam = encodeURIComponent(
+      Buffer.from(JSON.stringify({
+        cn: input.customerName,
+        cl: input.customerLocation ?? '',
+        pt: input.paymentType,
+        ph: input.phone ?? '',
+        cb: input.collectedBy ?? '',
+      })).toString('base64')
+    );
     const callbackUrl = input.callbackBase
       ? `${input.callbackBase}${reference}`
-      : (input.callbackUrl ?? `${process.env.ZITE_APP_URL}/pay?ref=${reference}`);
+      : `${process.env.ZITE_APP_URL}/pay?ref=${reference}&s=${sessionParam}`;
 
     const body = {
       amount: pesewas,

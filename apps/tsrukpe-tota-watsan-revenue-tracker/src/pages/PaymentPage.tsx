@@ -119,39 +119,68 @@ export default function PaymentPage() {
     const ref = searchParams.get('ref');
     if (!ref) return;
 
-    // Restore session data
-    const raw = localStorage.getItem(SESSION_KEY);
-    if (!raw) {
+    // Try to restore session from URL params first (works across browser contexts / PWA Chrome Custom Tabs)
+    let customerName = '';
+    let customerLocation = '';
+    let phone = '';
+    let paymentType = '';
+    let collectedBy = '';
+
+    const urlSession = searchParams.get('s');
+    if (urlSession) {
+      try {
+        const decoded = JSON.parse(atob(decodeURIComponent(urlSession)));
+        customerName = decoded.cn ?? '';
+        customerLocation = decoded.cl ?? '';
+        paymentType = decoded.pt ?? '';
+        phone = decoded.ph ?? '';
+        collectedBy = decoded.cb ?? '';
+      } catch { /* fall through to localStorage */ }
+    }
+
+    // Fallback: try localStorage (works when same browser context)
+    if (!customerName) {
+      const raw = localStorage.getItem(SESSION_KEY);
+      if (raw) {
+        try {
+          const session = JSON.parse(raw);
+          customerName = session.customer?.fullName ?? '';
+          customerLocation = session.customer?.location ?? '';
+          phone = session.phone ?? '';
+          paymentType = session.form?.paymentType ?? '';
+          collectedBy = session.form?.collectedBy ?? '';
+        } catch { /* ignore */ }
+      }
+    }
+
+    // Clean up stored session
+    localStorage.removeItem(SESSION_KEY);
+
+    if (!customerName) {
       toast.error('Could not restore payment session. Please try again.');
       return;
     }
 
-    let session: { customer: Customer; form: typeof defaultForm; phone: string };
-    try { session = JSON.parse(raw); }
-    catch { toast.error('Invalid session data.'); return; }
-
-    localStorage.removeItem(SESSION_KEY);
-
     setVerifying(true);
     verifyPaystackPayment({
       reference: ref,
-      customerName: session.customer.fullName ?? '',
-      customerLocation: session.customer.location ?? '',
-      phoneNumber: session.phone,
-      paymentType: session.form.paymentType,
-      collectedBy: session.form.collectedBy,
+      customerName,
+      customerLocation,
+      phoneNumber: phone,
+      paymentType: paymentType || 'Monthly Water Bill',
+      collectedBy,
     }).then(res => {
       if (res.verified) {
         setSuccess({
           id: ref,
           receiptNumber: res.receiptNumber ?? '',
-          fullName: session.customer.fullName ?? '',
+          fullName: customerName,
           amount: (res.amount ?? 0).toLocaleString('en-GH', { minimumFractionDigits: 2 }),
-          type: session.form.paymentType,
+          type: paymentType || 'Monthly Water Bill',
           date: (res.timestamp ?? new Date().toISOString()).split('T')[0],
-          collectedBy: session.form.collectedBy || 'Paystack',
+          collectedBy: collectedBy || 'Paystack',
           method: 'Mobile Money (Paystack)',
-          location: session.customer.location ?? '',
+          location: customerLocation,
           timestamp: res.timestamp ?? new Date().toISOString(),
           smsSent: false,
           billUpdated: res.billUpdated ?? false,
@@ -246,6 +275,7 @@ export default function PaymentPage() {
         paymentType: form.paymentType,
         phone: phoneNumber,
         collectedBy: form.collectedBy,
+        customerLocation: selectedCustomer.location ?? '',
       });
 
       if (!res.success || !res.authorizationUrl) {

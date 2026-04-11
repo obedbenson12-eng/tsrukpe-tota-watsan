@@ -27,6 +27,7 @@ type SuccessData = {
   location: string; timestamp: string; smsSent: boolean;
   billUpdated: boolean; billStatus?: string; billBalance?: number;
   customerReactivated?: boolean;
+  debtPaid?: number; reconnectionFeePaid?: number; reconnectionReceiptNumber?: string;
 };
 
 const SESSION_KEY = 'watsan_pending_payment';
@@ -40,6 +41,9 @@ async function printReceipt(s: SuccessData, formattedDateTime: string) {
   const logoSrc = await getLogoBase64();
   const balanceRow = s.billUpdated && s.billBalance !== undefined && s.billBalance > 0
     ? `<tr style="border-bottom:1px solid #e5e7eb;"><td style="padding:8px 0;color:#666;font-size:13px;width:150px;">Balance Due</td><td style="padding:8px 0;font-weight:700;font-size:13px;color:#c0392b;">GHC ${s.billBalance.toFixed(2)}</td></tr>`
+    : '';
+  const breakdownSection = s.debtPaid !== undefined && s.reconnectionFeePaid !== undefined && s.debtPaid > 0
+    ? `<div style="background:#fff8f8;border:1px solid #fde8e8;border-radius:6px;padding:10px 14px;margin-bottom:14px;"><div style="font-size:10px;font-weight:700;color:#999;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">Payment Breakdown</div><table width="100%" cellpadding="0" cellspacing="0"><tr><td style="font-size:12px;color:#666;padding:2px 0;">Outstanding Bill Debt Cleared</td><td style="font-size:12px;font-weight:700;text-align:right;color:#c0392b;">GHC ${s.debtPaid.toFixed(2)}</td></tr><tr><td style="font-size:12px;color:#666;padding:5px 0 2px;border-top:1px dashed #fde8e8;">Reconnection Fee</td><td style="font-size:12px;font-weight:700;text-align:right;color:#c0392b;padding-top:5px;border-top:1px dashed #fde8e8;">GHC ${s.reconnectionFeePaid!.toFixed(2)}</td></tr></table></div>`
     : '';
   const rows = [
     ['Customer', s.fullName, false], ['Location', s.location || '—', false],
@@ -55,7 +59,7 @@ async function printReceipt(s: SuccessData, formattedDateTime: string) {
   <td align="right" style="font-size:10px;color:#888;line-height:1.8;vertical-align:top;"><div style="font-weight:600;">Receipt #${s.receiptNumber}</div><div>${formattedDateTime}</div></td>
 </tr></table>
 <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-bottom:20px;"><tbody>${rows}${balanceRow}</tbody></table>
-<table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-bottom:20px;border-radius:6px;overflow:hidden;"><tr>
+${breakdownSection}<table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-bottom:20px;border-radius:6px;overflow:hidden;"><tr>
   <td style="background:#1e3a8a;padding:14px 16px;vertical-align:middle;border-radius:6px 0 0 6px;"><div style="color:#fff;font-size:12px;opacity:0.85;font-weight:500;">Total Amount Paid</div></td>
   <td style="background:#1e3a8a;padding:14px 18px;text-align:right;vertical-align:middle;border-radius:0 6px 6px 0;white-space:nowrap;"><span style="color:#fff;font-size:22px;font-weight:900;">GHC ${s.amount}</span></td>
 </tr></table>
@@ -154,6 +158,9 @@ export default function PaymentPage() {
           billStatus: res.billStatus,
           billBalance: res.billBalance,
           customerReactivated: res.customerReactivated,
+          debtPaid: res.debtPaid,
+          reconnectionFeePaid: res.reconnectionFeePaid,
+          reconnectionReceiptNumber: res.reconnectionReceiptNumber,
         });
       } else {
         toast.error(`Payment not confirmed. Status: ${res.status}. Please try again.`, { duration: 8000 });
@@ -189,8 +196,8 @@ export default function PaymentPage() {
             const outstandingDebt = res.hasBill && res.balance && res.balance > 0 ? res.balance : 0;
             setForm(f => ({
               ...f,
-              paymentType: outstandingDebt > 0 ? 'Monthly Water Bill' : 'Reconnection Fee',
-              amountPaid: outstandingDebt > 0 ? outstandingDebt.toFixed(2) : String(RECONNECTION_FEE),
+              paymentType: 'Reconnection Payment',
+              amountPaid: (outstandingDebt + RECONNECTION_FEE).toFixed(2),
             }));
           } else if (res.hasBill && res.balance && res.balance > 0) {
             setForm(f => ({ ...f, amountPaid: res.balance!.toFixed(2) }));
@@ -317,6 +324,19 @@ export default function PaymentPage() {
               <span>Partial payment. Balance: <strong>GHC {success.billBalance.toFixed(2)}</strong></span>
             </div>
           )}
+          {success.debtPaid !== undefined && success.reconnectionFeePaid !== undefined && (
+            <div className="bg-muted border border-border rounded-xl px-4 py-3 mb-3 text-left space-y-1.5">
+              <p className="text-xs font-bold text-foreground uppercase tracking-wide">Payment Breakdown</p>
+              <div className="flex justify-between text-xs">
+                <span className="text-muted-foreground">Outstanding Bill Debt Cleared</span>
+                <span className="font-semibold text-destructive">GHC {success.debtPaid.toFixed(2)}</span>
+              </div>
+              <div className="flex justify-between text-xs border-t border-border pt-1.5">
+                <span className="text-muted-foreground">Reconnection Fee</span>
+                <span className="font-semibold text-destructive">GHC {success.reconnectionFeePaid.toFixed(2)}</span>
+              </div>
+            </div>
+          )}
           {success.customerReactivated && (
             <div className="flex items-center gap-2 bg-primary/10 border border-primary/20 rounded-xl px-4 py-2.5 mb-3 text-sm text-primary text-left">
               <RefreshCw size={14} className="flex-shrink-0" />
@@ -398,11 +418,11 @@ export default function PaymentPage() {
                   <div className="mt-3 bg-destructive/5 border border-destructive/30 rounded-xl overflow-hidden">
                     <div className="flex items-center gap-2 px-4 py-3 bg-destructive/10 border-b border-destructive/20">
                       <WifiOff size={15} className="text-destructive flex-shrink-0" />
-                      <p className="text-sm font-bold text-destructive">Account Disconnected — Reconnection Payment</p>
+                      <p className="text-sm font-bold text-destructive">Account Disconnected — Pay Everything At Once</p>
                     </div>
                     <div className="p-4 space-y-3">
                       <p className="text-xs text-muted-foreground leading-relaxed">
-                        The amount below has been <strong>automatically calculated</strong>. Paying the full amount will clear all outstanding debt and reconnect this customer.
+                        One payment covers both the outstanding debt <strong>and</strong> the reconnection fee. The system automatically splits and records them separately.
                       </p>
                       {/* Auto-calculated breakdown */}
                       <div className="bg-card border border-border rounded-lg overflow-hidden">
@@ -427,7 +447,7 @@ export default function PaymentPage() {
                             <span className="font-bold text-destructive">GHC {RECONNECTION_FEE}.00</span>
                           </div>
                           <div className="flex items-center justify-between px-3 py-3 bg-destructive/5">
-                            <span className="font-bold text-foreground text-sm">Total Pre-filled Below</span>
+                            <span className="font-bold text-foreground text-sm">Total (Pre-filled in Form)</span>
                             <span className="text-base font-black text-destructive">
                               GHC {((billInfo?.balance ?? 0) + RECONNECTION_FEE).toFixed(2)}
                             </span>
@@ -529,9 +549,9 @@ export default function PaymentPage() {
               <div>
                 <Label className="text-sm font-medium">
                   Amount (GHC) <span className="text-destructive">*</span>
-                  {selectedCustomer?.status === 'Disconnected' && billInfo && (
+                  {selectedCustomer?.status === 'Disconnected' && (
                     <span className="ml-2 text-xs text-destructive font-normal">
-                      Step {billInfo.hasBill && billInfo.balance && billInfo.balance > 0 ? '1: Clear bill debt, then pay reconnection fee' : '2: Pay GHC 50 reconnection fee to reactivate'}
+                      (includes GHC {RECONNECTION_FEE}.00 reconnection fee)
                     </span>
                   )}
                   {selectedCustomer?.status !== 'Disconnected' && billInfo?.hasBill && billInfo.balance && billInfo.balance > 0 && (
@@ -551,6 +571,7 @@ export default function PaymentPage() {
                   <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="Monthly Water Bill">Water Bill</SelectItem>
+                    <SelectItem value="Reconnection Payment">Reconnection Payment</SelectItem>
                     <SelectItem value="New Connection Fee">New Connection Fee</SelectItem>
                     <SelectItem value="Reconnection Fee">Reconnection Fee</SelectItem>
                     <SelectItem value="Sanitation Levy">Sanitation Levy</SelectItem>

@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { createEndpoint, Customers, Payments, WaterReadings } from 'zite-integrations-backend-sdk';
 
+const RECONNECTION_FEE = 50;
+
 /** Check if a disconnected customer qualifies for auto-reactivation and do it */
 async function tryReactivate(customerName: string): Promise<boolean> {
   const customer = await Customers.findOne({ filters: { fullName: customerName } });
@@ -45,6 +47,9 @@ export default createEndpoint({
     billBalance: z.number().optional(),
     customerReactivated: z.boolean().optional(),
     timestamp: z.string().optional(),
+    debtPaid: z.number().optional(),
+    reconnectionFeePaid: z.number().optional(),
+    reconnectionReceiptNumber: z.string().optional(),
   }),
   execute: async ({ input }) => {
     const res = await fetch(
@@ -67,77 +72,160 @@ export default createEndpoint({
     const receiptNum = `CWSA-${year}-${seq}`;
     const paymentDate = timestamp.split('T')[0];
 
-    await Payments.create({
-      record: {
-        fullName: input.customerName,
-        housePlotNumber: input.customerLocation,
-        phoneNumber: input.phoneNumber,
-        amountPaid: amountGHS,
-        paymentType: input.paymentType,
-        paymentMethod: 'Mobile Money',
-        paymentDate,
-        receiptNumber: receiptNum,
-        collectedBy: input.collectedBy ?? 'Customer (Online)',
-        status: 'Confirmed',
-        notes: `Paystack ref: ${input.reference}`,
-        paymentTimestamp: timestamp,
-      },
-    });
-
     let billUpdated = false;
     let billStatus: string | undefined;
     let billBalance: number | undefined;
+    let debtPaid: number | undefined;
+    let reconnectionFeePaid: number | undefined;
+    let reconnectionReceiptNumber: string | undefined;
 
-    if (input.paymentType === 'Monthly Water Bill') {
+    if (input.paymentType === 'Reconnection Payment') {
+      // ── Combined reconnection: split into bill debt + GHC 50 fee ──────────
       const { records } = await WaterReadings.findAll({
         filters: { customerName: input.customerName },
         limit: 100,
       });
 
-      // Sort ascending — oldest bill first
       const openBills = records.filter(r => r.billStatus === 'Unpaid' || r.billStatus === 'Partial');
       openBills.sort((a, b) => (a.readingMonth ?? '').localeCompare(b.readingMonth ?? ''));
 
-      if (openBills.length > 0) {
-        let remaining = amountGHS;
+      const actualDebt = Math.max(0, Math.round((amountGHS - RECONNECTION_FEE) * 100) / 100);
 
+      // Apply debt portion to bills
+      if (actualDebt > 0) {
+        let remaining = actualDebt;
         for (const bill of openBills) {
           if (remaining <= 0) break;
           const prevPaid = bill.amountPaid ?? 0;
           const amountDue = bill.amountDue ?? 0;
           const billOwed = Math.max(0, amountDue - prevPaid);
           if (billOwed <= 0) continue;
-
           const applying = Math.min(remaining, billOwed);
           const newPaid = prevPaid + applying;
           remaining -= applying;
-
           const newStatus: 'Paid' | 'Partial' = newPaid >= amountDue ? 'Paid' : 'Partial';
-          await WaterReadings.update({
-            id: bill.id,
-            record: { amountPaid: newPaid, billStatus: newStatus },
-          });
+          await WaterReadings.update({ id: bill.id, record: { amountPaid: newPaid, billStatus: newStatus } });
           billUpdated = true;
-          billStatus = newStatus;
         }
 
-        const updatedRecords = await WaterReadings.findAll({
+        // Record 1: bill debt payment
+        await Payments.create({
+          record: {
+            fullName: input.customerName,
+            housePlotNumber: input.customerLocation,
+            phoneNumber: input.phoneNumber,
+            amountPaid: actualDebt,
+            paymentType: 'Monthly Water Bill',
+            paymentMethod: 'Mobile Money',
+            paymentDate,
+            receiptNumber: receiptNum,
+            collectedBy: input.collectedBy ?? 'Customer (Online)',
+            status: 'Confirmed',
+            notes: `Reconnection payment (bill debt) — Paystack ref: ${input.reference}`,
+            paymentTimestamp: timestamp,
+          },
+        });
+      }
+
+      // Record 2: reconnection fee
+      const reconSeq = String(Date.now() + 1).slice(-4).padStart(4, '0');
+      const reconReceiptNum = `CWSA-${year}-${reconSeq}-R`;
+      await Payments.create({
+        record: {
+          fullName: input.customerName,
+          housePlotNumber: input.customerLocation,
+          phoneNumber: input.phoneNumber,
+          amountPaid: RECONNECTION_FEE,
+          paymentType: 'Reconnection Fee',
+          paymentMethod: 'Mobile Money',
+          paymentDate,
+          receiptNumber: reconReceiptNum,
+          collectedBy: input.collectedBy ?? 'Customer (Online)',
+          status: 'Confirmed',
+          notes: `Reconnection payment (fee) — Paystack ref: ${input.reference}`,
+          paymentTimestamp: timestamp,
+        },
+      });
+
+      debtPaid = actualDebt;
+      reconnectionFeePaid = RECONNECTION_FEE;
+      reconnectionReceiptNumber = reconReceiptNum;
+
+      const updated = await WaterReadings.findAll({ filters: { customerName: input.customerName }, limit: 100 });
+      const stillOpen = updated.records.filter(r => r.billStatus === 'Unpaid' || r.billStatus === 'Partial');
+      billBalance = stillOpen.reduce((sum, r) => sum + Math.max(0, (r.amountDue ?? 0) - (r.amountPaid ?? 0)), 0);
+      billStatus = billBalance === 0 ? 'Paid' : 'Partial';
+      if (billBalance === 0) billUpdated = true;
+
+    } else {
+      // ── Standard payment ─────────────────────────────────────────────────
+      await Payments.create({
+        record: {
+          fullName: input.customerName,
+          housePlotNumber: input.customerLocation,
+          phoneNumber: input.phoneNumber,
+          amountPaid: amountGHS,
+          paymentType: input.paymentType,
+          paymentMethod: 'Mobile Money',
+          paymentDate,
+          receiptNumber: receiptNum,
+          collectedBy: input.collectedBy ?? 'Customer (Online)',
+          status: 'Confirmed',
+          notes: `Paystack ref: ${input.reference}`,
+          paymentTimestamp: timestamp,
+        },
+      });
+
+      if (input.paymentType === 'Monthly Water Bill') {
+        const { records } = await WaterReadings.findAll({
           filters: { customerName: input.customerName },
           limit: 100,
         });
-        const stillOpen = updatedRecords.records.filter(
-          r => r.billStatus === 'Unpaid' || r.billStatus === 'Partial'
-        );
-        billBalance = stillOpen.reduce(
-          (sum, r) => sum + Math.max(0, (r.amountDue ?? 0) - (r.amountPaid ?? 0)),
-          0
-        );
-        if (billBalance === 0 && billUpdated) billStatus = 'Paid';
-        else if (billBalance > 0 && billUpdated) billStatus = 'Partial';
+
+        const openBills = records.filter(r => r.billStatus === 'Unpaid' || r.billStatus === 'Partial');
+        openBills.sort((a, b) => (a.readingMonth ?? '').localeCompare(b.readingMonth ?? ''));
+
+        if (openBills.length > 0) {
+          let remaining = amountGHS;
+
+          for (const bill of openBills) {
+            if (remaining <= 0) break;
+            const prevPaid = bill.amountPaid ?? 0;
+            const amountDue = bill.amountDue ?? 0;
+            const billOwed = Math.max(0, amountDue - prevPaid);
+            if (billOwed <= 0) continue;
+
+            const applying = Math.min(remaining, billOwed);
+            const newPaid = prevPaid + applying;
+            remaining -= applying;
+
+            const newStatus: 'Paid' | 'Partial' = newPaid >= amountDue ? 'Paid' : 'Partial';
+            await WaterReadings.update({
+              id: bill.id,
+              record: { amountPaid: newPaid, billStatus: newStatus },
+            });
+            billUpdated = true;
+            billStatus = newStatus;
+          }
+
+          const updatedRecords = await WaterReadings.findAll({
+            filters: { customerName: input.customerName },
+            limit: 100,
+          });
+          const stillOpen = updatedRecords.records.filter(
+            r => r.billStatus === 'Unpaid' || r.billStatus === 'Partial'
+          );
+          billBalance = stillOpen.reduce(
+            (sum, r) => sum + Math.max(0, (r.amountDue ?? 0) - (r.amountPaid ?? 0)),
+            0
+          );
+          if (billBalance === 0 && billUpdated) billStatus = 'Paid';
+          else if (billBalance > 0 && billUpdated) billStatus = 'Partial';
+        }
       }
     }
 
-    // ── Auto-reactivation check ──────────────────────────────────────────
+    // ── Auto-reactivation check ──────────────────────────────────────────────
     const customerReactivated = await tryReactivate(input.customerName);
 
     return {
@@ -150,6 +238,9 @@ export default createEndpoint({
       billBalance,
       customerReactivated,
       timestamp,
+      debtPaid,
+      reconnectionFeePaid,
+      reconnectionReceiptNumber,
     };
   },
 });

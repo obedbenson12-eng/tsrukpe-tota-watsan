@@ -140,12 +140,13 @@ export default createEndpoint({
         let msg = `Dear ${customer.name}, you have an outstanding water bill of GHC ${customer.totalOwed.toFixed(2)}.`;
 
         if (oldDebtTotal > 0 && currentTotal > 0) {
+          // Both old debt and current bill — show breakdown
           msg += ` Old debt: GHC ${oldDebtTotal.toFixed(2)}. Current bill: GHC ${currentTotal.toFixed(2)}.`;
         } else if (oldDebtTotal > 0) {
-          msg += ` Old debt: GHC ${oldDebtTotal.toFixed(2)}.`;
-        } else {
-          msg += ` Current bill: GHC ${currentTotal.toFixed(2)}.`;
+          // Only old debt, no current bill
+          msg += ` This is from previous unpaid bills.`;
         }
+        // If only current bill (no old debt), just show the total — no extra breakdown needed
 
         msg += ` Please pay within 30 days to avoid disconnection. For enquiries call +233591189163. Thank you, WATSAN.`;
 

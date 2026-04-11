@@ -1,6 +1,7 @@
 import { Link, useLocation } from 'react-router-dom';
-import { Droplets, Menu, X } from 'lucide-react';
+import { Droplets, Menu, X, LogOut } from 'lucide-react';
 import { useState } from 'react';
+import { useAuth } from '../contexts/AuthContext';
 
 const navLinks = [
   { href: '/', label: 'Home' },
@@ -14,6 +15,7 @@ const navLinks = [
 export default function Header() {
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
+  const { logout } = useAuth();
 
   return (
     <header className="bg-[#003580] text-white shadow-lg print:hidden">
@@ -49,13 +51,22 @@ export default function Header() {
             ))}
           </nav>
 
-          {/* Mobile hamburger */}
-          <button
-            className="md:hidden p-2"
-            onClick={() => setMenuOpen(!menuOpen)}
-          >
-            {menuOpen ? <X size={24} /> : <Menu size={24} />}
-          </button>
+          {/* Logout + Mobile hamburger */}
+          <div className="flex items-center gap-2">
+            <button
+              onClick={logout}
+              className="hidden md:flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors font-medium"
+              title="Sign out"
+            >
+              <LogOut size={13} /> Sign Out
+            </button>
+            <button
+              className="md:hidden p-2"
+              onClick={() => setMenuOpen(!menuOpen)}
+            >
+              {menuOpen ? <X size={24} /> : <Menu size={24} />}
+            </button>
+          </div>
         </div>
 
         {/* Mobile Nav */}
@@ -75,6 +86,12 @@ export default function Header() {
                 {link.label}
               </Link>
             ))}
+            <button
+              onClick={logout}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-md text-sm font-medium text-red-300 hover:bg-red-900/30 transition-colors mt-1"
+            >
+              <LogOut size={14} /> Sign Out
+            </button>
           </nav>
         )}
       </div>

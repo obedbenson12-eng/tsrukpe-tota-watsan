@@ -1,7 +1,9 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { Toaster } from '@/components/ui/sonner';
+import { AuthProvider, useAuth } from './contexts/AuthContext';
 import Header from './components/Header';
 import Footer from './components/Footer';
+import LoginPage from './pages/LoginPage';
 import HomePage from './pages/HomePage';
 import PaymentPage from './pages/PaymentPage';
 import RecordsPage from './pages/RecordsPage';
@@ -9,7 +11,13 @@ import AboutPage from './pages/AboutPage';
 import CustomersPage from './pages/CustomersPage';
 import BillingPage from './pages/BillingPage';
 
-export default function App() {
+function AppContent() {
+  const { isAuthenticated } = useAuth();
+
+  if (!isAuthenticated) {
+    return <LoginPage />;
+  }
+
   return (
     <BrowserRouter>
       <div className="flex flex-col min-h-screen">
@@ -28,5 +36,13 @@ export default function App() {
       </div>
       <Toaster position="top-right" />
     </BrowserRouter>
+  );
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <AppContent />
+    </AuthProvider>
   );
 }

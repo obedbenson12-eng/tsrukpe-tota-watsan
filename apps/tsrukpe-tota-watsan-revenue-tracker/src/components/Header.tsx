@@ -9,6 +9,7 @@ const navLinks = [
   { href: '/billing', label: 'Water Billing' },
   { href: '/pay', label: 'Collect Revenue' },
   { href: '/records', label: 'Payment Records' },
+  { href: '/history', label: 'Customer History' },
   { href: '/about', label: 'About Us' },
 ];
 

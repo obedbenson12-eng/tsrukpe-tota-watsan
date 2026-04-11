@@ -10,6 +10,7 @@ import RecordsPage from './pages/RecordsPage';
 import AboutPage from './pages/AboutPage';
 import CustomersPage from './pages/CustomersPage';
 import BillingPage from './pages/BillingPage';
+import CustomerHistoryPage from './pages/CustomerHistoryPage';
 
 function AppContent() {
   const { isAuthenticated } = useAuth();
@@ -29,6 +30,7 @@ function AppContent() {
             <Route path="/records" element={<RecordsPage />} />
             <Route path="/customers" element={<CustomersPage />} />
             <Route path="/billing" element={<BillingPage />} />
+            <Route path="/history" element={<CustomerHistoryPage />} />
             <Route path="/about" element={<AboutPage />} />
           </Routes>
         </main>

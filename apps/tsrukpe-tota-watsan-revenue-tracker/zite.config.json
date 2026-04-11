@@ -23,7 +23,7 @@
       "description": "Hubtel SMS Sender ID - the name shown to customers when they receive the SMS (e.g. WATSAN)"
     },
     "ZITE_PAYSTACK_SECRET_KEY": {
-      "description": "Paystack API Secret Key for processing MoMo, bank transfer, and card payments from customers"
+      "description": "Paystack Secret Key for processing MoMo payments and sending prompts to customer phones"
     }
   },
   "id": "6zxgdaf1kb"

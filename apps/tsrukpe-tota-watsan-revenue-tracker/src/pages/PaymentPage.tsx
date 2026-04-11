@@ -562,11 +562,11 @@ export default function PaymentPage() {
                 <Button type="button" variant="outline" size="sm" onClick={resetMoMo} className="flex-shrink-0" disabled={momoState === 'submitting_otp'}>
                   Cancel
                 </Button>
-                <Button type="button" onClick={handleSubmitOtp} disabled={momoState === 'submitting_otp' || !otpValue.trim()}
-                  className="flex-1 bg-primary text-primary-foreground font-bold flex items-center justify-center gap-2">
+                <Button type="button" size="sm" onClick={handleSubmitOtp} disabled={momoState === 'submitting_otp' || !otpValue.trim()}
+                  className="flex-1 bg-primary text-primary-foreground font-semibold text-xs flex items-center justify-center gap-1.5">
                   {momoState === 'submitting_otp'
-                    ? <><RefreshCw size={14} className="animate-spin" /> Verifying…</>
-                    : <><CheckCircle size={14} /> Submit OTP & Confirm Payment</>}
+                    ? <><RefreshCw size={12} className="animate-spin" /> Verifying…</>
+                    : <><CheckCircle size={12} /> Submit OTP</>}
                 </Button>
               </div>
               <p className="text-xs text-muted-foreground font-mono">Ref: {momoRef}</p>

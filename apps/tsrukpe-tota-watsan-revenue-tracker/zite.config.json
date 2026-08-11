@@ -1,11 +1,6 @@
 {
   "accessMode": "external",
   "integrations": {
-    "tsrukpe-tota-watsan": {
-      "type": "databases",
-      "connectionId": null,
-      "base": "TsrukpeTotaWatsan"
-    },
     "email": {
       "type": "email",
       "connectionId": "svc_425828",
@@ -13,15 +8,6 @@
     }
   },
   "envVars": {
-    "ZITE_HUBTEL_CLIENT_ID": {
-      "description": "Hubtel SMS API Client ID for sending SMS receipts to customers"
-    },
-    "ZITE_HUBTEL_CLIENT_SECRET": {
-      "description": "Hubtel SMS API Client Secret for sending SMS receipts to customers"
-    },
-    "ZITE_HUBTEL_SENDER_ID": {
-      "description": "Hubtel SMS Sender ID - the name shown to customers when they receive the SMS (e.g. WATSAN)"
-    },
     "ZITE_PAYSTACK_SECRET_KEY": {
       "description": "Paystack Secret Key for processing MoMo payments and sending prompts to customer phones"
     },

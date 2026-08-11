@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint, Customers, WaterReadings } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 
 export default createEndpoint({
   description: 'Get staff alert data: disconnected customers, overdue warnings, and outstanding balance',
@@ -22,8 +23,8 @@ export default createEndpoint({
   execute: async () => {
     // Fetch disconnected customers and all unpaid/partial readings in parallel
     const [disconnectedResult, readingsResult] = await Promise.all([
-      Customers.findAll({ filters: { status: 'Disconnected' }, limit: 500 }),
-      WaterReadings.findAll({ limit: 1000 }),
+      zite.customers.findAll({ filters: { status: 'Disconnected' }, limit: 500 }),
+      zite.waterReadings.findAll({ limit: 1000 }),
     ]);
 
     const disconnectedCustomers = disconnectedResult.records

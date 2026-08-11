@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint, Email } from 'zite-integrations-backend-sdk';
+import { createEndpoint } from 'zitejs/backend';
+import { Email } from 'zitejs/email';
 
 const LOGO_URL = 'https://images.fillout.com/orgid-650474/flowpublicid-6zxgdaf1kb/widgetid-default/4BU4NcVeHKG5hK2qTSGuf6/pasted-image-1776900516807.png';
 const NOTIFY_EMAIL = 'watsancommitteetsrukpetota@gmail.com';

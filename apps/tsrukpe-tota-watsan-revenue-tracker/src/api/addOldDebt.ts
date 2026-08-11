@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint, WaterReadings } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 
 export default createEndpoint({
   description: 'Add an old/existing debt as an unpaid water reading record',
@@ -16,7 +17,7 @@ export default createEndpoint({
     success: z.boolean(),
   }),
   execute: async ({ input }) => {
-    const record = await WaterReadings.create({
+    const record = await zite.waterReadings.create({
       record: {
         customerName: input.customerName,
         meterNumber: input.meterNumber ?? '',

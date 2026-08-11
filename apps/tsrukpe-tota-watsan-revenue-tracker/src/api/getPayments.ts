@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint, Payments } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 
 export default createEndpoint({
   description: 'Get all payment records',
@@ -26,7 +27,7 @@ export default createEndpoint({
     hasMore: z.boolean(),
   }),
   execute: async ({ input }) => {
-    const result = await Payments.findAll({
+    const result = await zite.payments.findAll({
       offset: input.offset ?? 0,
       limit: input.limit ?? 200,
     });

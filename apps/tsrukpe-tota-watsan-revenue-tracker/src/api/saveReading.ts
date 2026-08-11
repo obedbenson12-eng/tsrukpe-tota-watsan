@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint, WaterReadings, Customers } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 import { sendSms } from '../utils/sms';
 
 const RATE_PER_UNIT = 5;
@@ -30,7 +31,7 @@ export default createEndpoint({
     const units = Math.max(0, input.currentReading - input.previousReading);
 
     // Check if a meter fee bill already exists for this customer + month
-    const { records: existing } = await WaterReadings.findAll({
+    const { records: existing } = await zite.waterReadings.findAll({
       filters: {
         customerName: input.customerName,
         readingMonth: input.readingMonth,
@@ -46,7 +47,7 @@ export default createEndpoint({
     const amount = units * RATE_PER_UNIT + (meterFeeIncluded ? METER_FEE : 0);
 
     if (input.id) {
-      await WaterReadings.update({
+      await zite.waterReadings.update({
         id: input.id,
         record: {
           customerName: input.customerName,
@@ -64,7 +65,7 @@ export default createEndpoint({
       return { success: true, id: input.id, unitsConsumed: units, amountDue: amount, meterFeeIncluded };
     }
 
-    const record = await WaterReadings.create({
+    const record = await zite.waterReadings.create({
       record: {
         customerName: input.customerName,
         meterNumber: input.meterNumber,
@@ -85,7 +86,7 @@ export default createEndpoint({
     let smsError: string | undefined;
 
     // Look up the customer's phone number from the database
-    const customer = await Customers.findOne({ filters: { fullName: input.customerName } });
+    const customer = await zite.customers.findOne({ filters: { fullName: input.customerName } });
 
     if (customer?.phoneNumber && customer.phoneNumber.trim().length >= 9) {
       // Format the bill date as the 25th of the reading month

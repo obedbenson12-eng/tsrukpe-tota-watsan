@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint, Payments } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 
 export default createEndpoint({
   description: 'Get revenue statistics',
@@ -26,7 +27,7 @@ export default createEndpoint({
     let totalPayments = 0;
 
     while (true) {
-      const result = await Payments.findAll({ limit: batchSize, offset });
+      const result = await zite.payments.findAll({ limit: batchSize, offset });
       const records = result.records;
       if (records.length === 0) break;
 

@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint, Customers } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 import { sendSms } from '../utils/sms';
 
 export default createEndpoint({
@@ -15,7 +16,7 @@ export default createEndpoint({
   }),
   execute: async ({ input }) => {
     // Fetch all customers with phone numbers
-    const { records } = await Customers.findAll({ limit: 2000 });
+    const { records } = await zite.customers.findAll({ limit: 2000 });
 
     const withPhone = records.filter(
       (c) => c.phoneNumber && c.phoneNumber.trim().length >= 9

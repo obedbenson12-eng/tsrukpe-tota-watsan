@@ -4,12 +4,12 @@ import {
   submitPayment, getCustomers, getCustomerBill,
   initializeCharge, verifyPaystackPayment,
   GetCustomersOutputType,
-} from 'zite-endpoints-sdk';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+} from 'zitejs/api';
+import { Input } from '@project/components/ui/input';
+import { Label } from '@project/components/ui/label';
+import { Button } from '@project/components/ui/button';
+import { Textarea } from '@project/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@project/components/ui/select';
 import {
   CheckCircle, Printer, ClipboardList, Search, UserCheck, X,
   MapPin, Phone, Zap, MessageSquare, AlertCircle, UserPlus,

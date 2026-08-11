@@ -1,10 +1,10 @@
 import { useState, useEffect, useCallback } from 'react';
-import { getCustomers, GetCustomersOutputType } from 'zite-endpoints-sdk';
-import { getCustomerBillSheets, GetCustomerBillSheetsOutputType } from 'zite-endpoints-sdk';
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Skeleton } from '@/components/ui/skeleton';
+import { getCustomers, GetCustomersOutputType } from 'zitejs/api';
+import { getCustomerBillSheets, GetCustomerBillSheetsOutputType } from 'zitejs/api';
+import { Input } from '@project/components/ui/input';
+import { Button } from '@project/components/ui/button';
+import { Badge } from '@project/components/ui/badge';
+import { Skeleton } from '@project/components/ui/skeleton';
 import { Search, FileText, Printer, ChevronRight, Droplets, User } from 'lucide-react';
 import BillSheet, { BillSheetData } from '@/components/BillSheet';
 

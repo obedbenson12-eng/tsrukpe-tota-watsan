@@ -1,10 +1,10 @@
 import { useState, useCallback } from 'react';
-import { saveCustomer, checkGpsAddress, GetCustomersOutputType } from 'zite-endpoints-sdk';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { saveCustomer, checkGpsAddress, GetCustomersOutputType } from 'zitejs/api';
+import { Input } from '@project/components/ui/input';
+import { Label } from '@project/components/ui/label';
+import { Button } from '@project/components/ui/button';
+import { Textarea } from '@project/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@project/components/ui/select';
 import { Zap, CreditCard, XCircle, ShieldCheck, ShieldAlert, MapPin, Loader2, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useDebouncedCallback } from 'use-debounce';

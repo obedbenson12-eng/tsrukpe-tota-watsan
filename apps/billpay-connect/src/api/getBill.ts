@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint, WaterReadings, Customers } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 
 export default createEndpoint({
   description: 'Get a single water reading/bill by ID',
@@ -30,12 +31,12 @@ export default createEndpoint({
     }).nullable(),
   }),
   execute: async ({ input }) => {
-    const reading = await WaterReadings.findOne({ id: input.billId });
+    const reading = await zite.waterReadings.findOne({ id: input.billId });
     if (!reading) return { bill: null, customer: null };
 
     let customer: { id: string; fullName?: string; meterNumber?: string; location?: string; phoneNumber?: string; connectionType?: string; status?: string } | null = null;
     if (reading.meterNumber) {
-      const result = await Customers.findAll({
+      const result = await zite.customers.findAll({
         filters: { meterNumber: reading.meterNumber },
         limit: 1,
       });

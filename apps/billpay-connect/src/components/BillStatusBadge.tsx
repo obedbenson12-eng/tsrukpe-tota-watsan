@@ -1,4 +1,4 @@
-import { Badge } from '@/components/ui/badge';
+import { Badge } from '@project/components/ui/badge';
 
 export function BillStatusBadge({ status }: { status?: string }) {
   if (!status) return null;

@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint, Customers } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 
 export default createEndpoint({
   description: 'Check if a GPS address is already registered to another customer',
@@ -14,7 +15,7 @@ export default createEndpoint({
   execute: async ({ input }) => {
     if (!input.gpsAddress.trim()) return { exists: false };
 
-    const { records } = await Customers.findAll({
+    const { records } = await zite.customers.findAll({
       filters: { houseNumber: input.gpsAddress.trim().toUpperCase() },
       limit: 5,
     });

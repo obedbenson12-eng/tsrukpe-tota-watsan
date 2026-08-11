@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint, WaterReadings } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 
 export default createEndpoint({
   description: 'Update bill status and optional amount paid',
@@ -12,7 +13,7 @@ export default createEndpoint({
   execute: async ({ input }) => {
     const update: { billStatus: string; amountPaid?: number } = { billStatus: input.billStatus };
     if (input.amountPaid !== undefined) update.amountPaid = input.amountPaid;
-    await WaterReadings.update({ id: input.id, record: update });
+    await zite.waterReadings.update({ id: input.id, record: update });
     return { success: true };
   },
 });

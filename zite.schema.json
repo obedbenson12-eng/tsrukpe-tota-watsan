@@ -1,0 +1,512 @@
+{
+  "tables": [
+    {
+      "id": "thZZWHkgM6C",
+      "sdkName": "customers",
+      "primaryFieldId": "fbrw5RXDxkU",
+      "fields": [
+        {
+          "id": "fbrw5RXDxkU",
+          "sdkName": "fullName",
+          "definition": {
+            "name": "Full Name",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fv34NL9e8qz",
+          "sdkName": "location",
+          "definition": {
+            "name": "Location",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fnosAmT4NVU",
+          "sdkName": "phoneNumber",
+          "definition": {
+            "name": "Phone Number",
+            "type": "phone_number",
+            "template": {}
+          }
+        },
+        {
+          "id": "fpmjN9AwtsN",
+          "sdkName": "email",
+          "definition": {
+            "name": "Email",
+            "type": "email",
+            "template": {}
+          }
+        },
+        {
+          "id": "foTVag7ZdwR",
+          "sdkName": "connectionType",
+          "definition": {
+            "name": "Connection Type",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "5Cdy",
+                  "label": "Domestic",
+                  "color": "blue"
+                },
+                {
+                  "value": "f7EL",
+                  "label": "Commercial",
+                  "color": "orange"
+                },
+                {
+                  "value": "gnZ3",
+                  "label": "Institutional",
+                  "color": "purple"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fscShDp6Mz3",
+          "sdkName": "status",
+          "definition": {
+            "name": "Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "hiUy",
+                  "label": "Active",
+                  "color": "green"
+                },
+                {
+                  "value": "2SoN",
+                  "label": "Inactive",
+                  "color": "gray"
+                },
+                {
+                  "value": "rfGC",
+                  "label": "Disconnected",
+                  "color": "red"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fdiEbz2MXWC",
+          "sdkName": "meterNumber",
+          "definition": {
+            "name": "Meter Number",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "femt7iSmXpw",
+          "sdkName": "dateRegistered",
+          "definition": {
+            "name": "Date Registered",
+            "type": "date",
+            "template": {
+              "dateFormat": "local"
+            }
+          }
+        },
+        {
+          "id": "foucbTEP67U",
+          "sdkName": "notes",
+          "definition": {
+            "name": "Notes",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fb1L9n8sKoi",
+          "sdkName": "postalAddress",
+          "definition": {
+            "name": "Postal Address",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fo96vgninwb",
+          "sdkName": "houseNumber",
+          "definition": {
+            "name": "House Number",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fpGchLq8v7F",
+          "sdkName": "areaCode",
+          "definition": {
+            "name": "Area Code",
+            "type": "single_line_text",
+            "template": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "tbywv2Sp1Gk",
+      "sdkName": "payments",
+      "primaryFieldId": "fcTGzhSRNdX",
+      "fields": [
+        {
+          "id": "fcTGzhSRNdX",
+          "sdkName": "fullName",
+          "definition": {
+            "name": "Full Name",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fh3nMt1kyHF",
+          "sdkName": "housePlotNumber",
+          "definition": {
+            "name": "Location",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fsXGx1RmTgg",
+          "sdkName": "phoneNumber",
+          "definition": {
+            "name": "Phone Number",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f136EaYEXuQ",
+          "sdkName": "amountPaid",
+          "definition": {
+            "name": "Amount Paid",
+            "type": "currency",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 2,
+              "currencySymbol": "₵"
+            }
+          }
+        },
+        {
+          "id": "fpyZX8LGWr3",
+          "sdkName": "paymentType",
+          "definition": {
+            "name": "Payment Type",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "6YGp",
+                  "label": "Monthly Water Bill",
+                  "color": "blue"
+                },
+                {
+                  "value": "5Lf1",
+                  "label": "New Connection Fee",
+                  "color": "green"
+                },
+                {
+                  "value": "5REU",
+                  "label": "Reconnection Fee",
+                  "color": "orange"
+                },
+                {
+                  "value": "5RR3",
+                  "label": "Sanitation Levy",
+                  "color": "teal"
+                },
+                {
+                  "value": "1HmJ",
+                  "label": "Other",
+                  "color": "gray"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "ffWo3G7uraH",
+          "sdkName": "paymentMethod",
+          "definition": {
+            "name": "Payment Method",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "9Fkj",
+                  "label": "Cash",
+                  "color": "green"
+                },
+                {
+                  "value": "6sM4",
+                  "label": "Mobile Money",
+                  "color": "blue"
+                },
+                {
+                  "value": "77mx",
+                  "label": "Bank Transfer",
+                  "color": "purple"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "f9SyjVVDtQa",
+          "sdkName": "paymentDate",
+          "definition": {
+            "name": "Payment Date",
+            "type": "date",
+            "template": {
+              "dateFormat": "local"
+            }
+          }
+        },
+        {
+          "id": "f9uv6iG52T5",
+          "sdkName": "receiptNumber",
+          "definition": {
+            "name": "Receipt Number",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fcZ6atKE5pe",
+          "sdkName": "status",
+          "definition": {
+            "name": "Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "uXN7",
+                  "label": "Confirmed",
+                  "color": "green"
+                },
+                {
+                  "value": "eQsx",
+                  "label": "Pending",
+                  "color": "yellow"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "f66xua75mhP",
+          "sdkName": "notes",
+          "definition": {
+            "name": "Notes",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fuyL9y3FspK",
+          "sdkName": "collectedBy",
+          "definition": {
+            "name": "Collected By",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fx8mRt1YHV6",
+          "sdkName": "paymentTimestamp",
+          "definition": {
+            "name": "Payment Timestamp",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "tcnjc3ukuLz",
+      "sdkName": "waterReadings",
+      "primaryFieldId": "fgzHYKdzPfT",
+      "fields": [
+        {
+          "id": "fgzHYKdzPfT",
+          "sdkName": "readingId",
+          "definition": {
+            "name": "Reading ID",
+            "type": "autonumber",
+            "template": {}
+          }
+        },
+        {
+          "id": "fpQywhmAsfr",
+          "sdkName": "customerName",
+          "definition": {
+            "name": "Customer Name",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fbs24BosHiy",
+          "sdkName": "meterNumber",
+          "definition": {
+            "name": "Meter Number",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fdXXesxn6K1",
+          "sdkName": "readingMonth",
+          "definition": {
+            "name": "Reading Month",
+            "type": "date",
+            "template": {
+              "dateFormat": "local"
+            }
+          }
+        },
+        {
+          "id": "f9saVEh8Jps",
+          "sdkName": "previousReading",
+          "definition": {
+            "name": "Previous Reading",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 2
+            }
+          }
+        },
+        {
+          "id": "f8NKZ4E812F",
+          "sdkName": "currentReading",
+          "definition": {
+            "name": "Current Reading",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 2
+            }
+          }
+        },
+        {
+          "id": "fi4iuNE2SGr",
+          "sdkName": "unitsConsumed",
+          "definition": {
+            "name": "Units Consumed",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 2
+            }
+          }
+        },
+        {
+          "id": "fsby3Zf5CVi",
+          "sdkName": "ratePerUnit",
+          "definition": {
+            "name": "Rate Per Unit",
+            "type": "currency",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 2,
+              "currencySymbol": "GHC"
+            }
+          }
+        },
+        {
+          "id": "fjuBp9kWCMP",
+          "sdkName": "amountDue",
+          "definition": {
+            "name": "Amount Due",
+            "type": "currency",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 2,
+              "currencySymbol": "GHC"
+            }
+          }
+        },
+        {
+          "id": "frA83gBqdSS",
+          "sdkName": "billStatus",
+          "definition": {
+            "name": "Bill Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "uLyh",
+                  "label": "Unpaid",
+                  "color": "red"
+                },
+                {
+                  "value": "3QPL",
+                  "label": "Paid",
+                  "color": "green"
+                },
+                {
+                  "value": "xsMd",
+                  "label": "Partial",
+                  "color": "orange"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fgu4LPxJfMD",
+          "sdkName": "recordedBy",
+          "definition": {
+            "name": "Recorded By",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fct2jw8V2Vb",
+          "sdkName": "notes",
+          "definition": {
+            "name": "Notes",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fkS7aHMFN17",
+          "sdkName": "amountPaid",
+          "definition": {
+            "name": "Amount Paid",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 2
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

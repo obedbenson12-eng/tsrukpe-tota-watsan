@@ -1,18 +1,4 @@
 {
-  "userSync": {
-    "enabled": true,
-    "usersTableId": "thZZWHkgM6C",
-    "integrationId": "watsan",
-    "usersEmailFieldId": "fpmjN9AwtsN",
-    "usersFirstNameFieldId": "fbrw5RXDxkU"
-  },
-  "integrations": {
-    "watsan": {
-      "type": "databases",
-      "connectionId": null,
-      "base": "Watsan"
-    }
-  },
   "authentication": {
     "signup": "open",
     "authenticationMethods": {
@@ -27,15 +13,15 @@
     }
   },
   "pwaSettings": {
-    "enabled": true,
-    "title": "Billpay",
-    "appIconUrl": "https://images.fillout.com/orgid-650474/flowpublicid-vxtqlaruc7/pwa/cd5952409da404bd/source-9315368dd1d071e7e4053fde47d0c2d8",
     "icons": {
       "icon192Url": "https://images.fillout.com/orgid-650474/flowpublicid-vxtqlaruc7/pwa/cd5952409da404bd/icon-192.png",
       "icon512Url": "https://images.fillout.com/orgid-650474/flowpublicid-vxtqlaruc7/pwa/cd5952409da404bd/icon-512.png",
       "favicon32Url": "https://images.fillout.com/orgid-650474/flowpublicid-vxtqlaruc7/pwa/cd5952409da404bd/favicon-32.png",
       "appleTouchIconUrl": "https://images.fillout.com/orgid-650474/flowpublicid-vxtqlaruc7/pwa/cd5952409da404bd/apple-touch-icon.png"
     },
+    "title": "Billpay",
+    "enabled": true,
+    "appIconUrl": "https://images.fillout.com/orgid-650474/flowpublicid-vxtqlaruc7/pwa/cd5952409da404bd/source-9315368dd1d071e7e4053fde47d0c2d8",
     "backgroundColor": "#ffffff"
   },
   "seoSettings": {

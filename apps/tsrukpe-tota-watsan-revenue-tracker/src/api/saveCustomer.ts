@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint, Customers } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 import { sendSms } from '../utils/sms';
 
 function generateMeterNumber(): string {
@@ -34,7 +35,7 @@ export default createEndpoint({
   }),
   execute: async ({ input }) => {
     if (input.id) {
-      const updated = await Customers.update({
+      const updated = await zite.customers.update({
         id: input.id,
         record: {
           fullName: input.fullName,
@@ -56,7 +57,7 @@ export default createEndpoint({
 
     const meterNumber = input.meterNumber?.trim() || generateMeterNumber();
 
-    const created = await Customers.create({
+    const created = await zite.customers.create({
       record: {
         fullName: input.fullName,
         location: input.location,

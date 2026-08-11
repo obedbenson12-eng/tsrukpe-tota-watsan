@@ -1,9 +1,9 @@
 import { useEffect, useState, useCallback } from 'react';
-import { getPayments, GetPaymentsOutputType } from 'zite-endpoints-sdk';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { getPayments, GetPaymentsOutputType } from 'zitejs/api';
+import { Skeleton } from '@project/components/ui/skeleton';
+import { Input } from '@project/components/ui/input';
+import { Button } from '@project/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@project/components/ui/select';
 import { RefreshCw, Search, Printer, Download } from 'lucide-react';
 import { toast } from 'sonner';
 import { getLogoBase64, printBanner, openPrintWindow } from '@/utils/printUtils';

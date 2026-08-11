@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { trackVisitor } from 'zite-endpoints-sdk';
+import { trackVisitor } from 'zitejs/api';
 
 const SESSION_VISIT_KEY = 'watsan_visit_tracked';
 

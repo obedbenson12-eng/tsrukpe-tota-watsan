@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
-import { checkPayment } from 'zite-endpoints-sdk';
+import { checkPayment } from 'zitejs/api';
 import { Loader2, CheckCircle2, XCircle } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@project/components/ui/button';
 
 export default function PaymentCallback() {
   const [searchParams] = useSearchParams();

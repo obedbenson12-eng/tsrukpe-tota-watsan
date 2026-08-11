@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Eye, EyeOff, LogIn, Lock, User, Droplets } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
+import { Input } from '@project/components/ui/input';
+import { Button } from '@project/components/ui/button';
+import { Label } from '@project/components/ui/label';
 
 export default function LoginPage() {
   const { login } = useAuth();

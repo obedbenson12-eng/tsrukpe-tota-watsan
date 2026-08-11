@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { createEndpoint } from 'zite-integrations-backend-sdk';
+import { createEndpoint } from 'zitejs/backend';
 
 export default createEndpoint({
   description: 'Initialize a Paystack transaction and return the hosted payment page URL',

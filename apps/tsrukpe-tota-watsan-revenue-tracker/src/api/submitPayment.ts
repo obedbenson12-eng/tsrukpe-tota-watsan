@@ -1,16 +1,17 @@
 import { z } from 'zod';
-import { createEndpoint, Customers, Payments, WaterReadings } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 import { sendSms } from '../utils/sms';
 
 const RECONNECTION_FEE = 50;
 
 /** Check if a disconnected customer qualifies for auto-reactivation and do it */
 async function tryReactivate(customerName: string): Promise<boolean> {
-  const customer = await Customers.findOne({ filters: { fullName: customerName } });
+  const customer = await zite.customers.findOne({ filters: { fullName: customerName } });
   if (!customer || customer.status !== 'Disconnected') return false;
 
   // All water bills must be cleared
-  const { records: bills } = await WaterReadings.findAll({
+  const { records: bills } = await zite.waterReadings.findAll({
     filters: { customerName },
     limit: 100,
   });
@@ -27,7 +28,7 @@ async function tryReactivate(customerName: string): Promise<boolean> {
 
   if (hasRealUsageBills) {
     // Had actual water usage bills → system-disconnected, requires reconnection fee
-    const { records: reconPayments } = await Payments.findAll({
+    const { records: reconPayments } = await zite.payments.findAll({
       filters: { fullName: customerName, paymentType: 'Reconnection Fee' },
       limit: 10,
     });
@@ -35,7 +36,7 @@ async function tryReactivate(customerName: string): Promise<boolean> {
   }
   // Only meter fee bills or no bills = no reconnection fee required
 
-  await Customers.update({ id: customer.id, record: { status: 'Active' } });
+  await zite.customers.update({ id: customer.id, record: { status: 'Active' } });
   return true;
 }
 
@@ -83,7 +84,7 @@ export default createEndpoint({
 
     if (input.paymentType === 'Reconnection Payment') {
       // ── Combined reconnection: split into bill debt + GHC 50 fee ──────────
-      const { records } = await WaterReadings.findAll({
+      const { records } = await zite.waterReadings.findAll({
         filters: { customerName: input.fullName },
         limit: 100,
       });
@@ -106,12 +107,12 @@ export default createEndpoint({
           const newPaid = prevPaid + applying;
           remaining -= applying;
           const newStatus: 'Paid' | 'Partial' = newPaid >= amountDue ? 'Paid' : 'Partial';
-          await WaterReadings.update({ id: bill.id, record: { amountPaid: newPaid, billStatus: newStatus } });
+          await zite.waterReadings.update({ id: bill.id, record: { amountPaid: newPaid, billStatus: newStatus } });
           billUpdated = true;
         }
 
         // Record 1: bill debt payment
-        const billRecord = await Payments.create({
+        const billRecord = await zite.payments.create({
           record: {
             fullName: input.fullName,
             housePlotNumber: input.housePlotNumber,
@@ -133,7 +134,7 @@ export default createEndpoint({
       // Record 2: reconnection fee (separate entry for clean accounting)
       const reconSeq = String(Date.now() + 1).slice(-4).padStart(4, '0');
       const reconReceiptNum = `CWSA-${year}-${reconSeq}-R`;
-      const reconRecord = await Payments.create({
+      const reconRecord = await zite.payments.create({
         record: {
           fullName: input.fullName,
           housePlotNumber: input.housePlotNumber,
@@ -156,7 +157,7 @@ export default createEndpoint({
       reconnectionReceiptNumber = reconReceiptNum;
 
       // Recalculate remaining balance
-      const updated = await WaterReadings.findAll({ filters: { customerName: input.fullName }, limit: 100 });
+      const updated = await zite.waterReadings.findAll({ filters: { customerName: input.fullName }, limit: 100 });
       const stillOpen = updated.records.filter(r => r.billStatus === 'Unpaid' || r.billStatus === 'Partial');
       billBalance = stillOpen.reduce((sum, r) => sum + Math.max(0, (r.amountDue ?? 0) - (r.amountPaid ?? 0)), 0);
       billStatus = billBalance === 0 ? 'Paid' : 'Partial';
@@ -164,7 +165,7 @@ export default createEndpoint({
 
     } else {
       // ── Standard single payment ───────────────────────────────────────────
-      const record = await Payments.create({
+      const record = await zite.payments.create({
         record: {
           fullName: input.fullName,
           housePlotNumber: input.housePlotNumber,
@@ -183,7 +184,7 @@ export default createEndpoint({
       primaryId = record.id;
 
       if (input.paymentType === 'Monthly Water Bill') {
-        const { records } = await WaterReadings.findAll({
+        const { records } = await zite.waterReadings.findAll({
           filters: { customerName: input.fullName },
           limit: 100,
         });
@@ -206,7 +207,7 @@ export default createEndpoint({
             remaining -= applying;
 
             const newStatus: 'Paid' | 'Partial' = newPaid >= amountDue ? 'Paid' : 'Partial';
-            await WaterReadings.update({
+            await zite.waterReadings.update({
               id: bill.id,
               record: { amountPaid: newPaid, billStatus: newStatus },
             });
@@ -214,7 +215,7 @@ export default createEndpoint({
             billStatus = newStatus;
           }
 
-          const updatedRecords = await WaterReadings.findAll({
+          const updatedRecords = await zite.waterReadings.findAll({
             filters: { customerName: input.fullName },
             limit: 100,
           });
@@ -241,7 +242,7 @@ export default createEndpoint({
     // Use input phone number, or look it up from the customer record
     let smsPhone = input.phoneNumber?.trim() ?? '';
     if (smsPhone.length < 9) {
-      const cust = await Customers.findOne({ filters: { fullName: input.fullName } });
+      const cust = await zite.customers.findOne({ filters: { fullName: input.fullName } });
       smsPhone = cust?.phoneNumber?.trim() ?? '';
     }
 

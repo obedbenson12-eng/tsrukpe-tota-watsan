@@ -1,8 +1,8 @@
 import { useEffect, useState, useMemo } from 'react';
-import { getOwingCustomers, GetOwingCustomersOutputType } from 'zite-endpoints-sdk';
+import { getOwingCustomers, GetOwingCustomersOutputType } from 'zitejs/api';
 import { Search, Send, RefreshCw, ChevronDown, ChevronUp, Phone, MapPin, Loader2, CheckSquare, Square, Users, Banknote, WifiOff, PhoneCall, FileText } from 'lucide-react';
-import { Input } from '@/components/ui/input';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Input } from '@project/components/ui/input';
+import { Skeleton } from '@project/components/ui/skeleton';
 import { toast } from 'sonner';
 
 type OwingCustomer = GetOwingCustomersOutputType['customers'][0];

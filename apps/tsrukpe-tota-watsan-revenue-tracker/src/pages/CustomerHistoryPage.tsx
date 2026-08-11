@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
-import { getPayments, getCustomers, GetCustomersOutputType, GetPaymentsOutputType } from 'zite-endpoints-sdk';
-import { Input } from '@/components/ui/input';
+import { getPayments, getCustomers, GetCustomersOutputType, GetPaymentsOutputType } from 'zitejs/api';
+import { Input } from '@project/components/ui/input';
 import {
   Search, User, Phone, MapPin, Zap, Calendar,
   X, Printer, Loader2, ChevronLeft, ChevronRight,

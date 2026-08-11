@@ -1,6 +1,6 @@
 import { useRef } from 'react';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent } from '@project/components/ui/dialog';
+import { Button } from '@project/components/ui/button';
 import { Printer, Download, X } from 'lucide-react';
 
 const LOGO_URL = 'https://images.fillout.com/orgid-650474/flowpublicid-6zxgdaf1kb/widgetid-default/4BU4NcVeHKG5hK2qTSGuf6/pasted-image-1776900516807.png';

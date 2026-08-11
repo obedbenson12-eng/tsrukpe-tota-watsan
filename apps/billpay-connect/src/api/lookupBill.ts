@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint, Customers, WaterReadings } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 
 const readingSchema = z.object({
   id: z.string(),
@@ -35,7 +36,7 @@ export default createEndpoint({
     bills: z.array(readingSchema),
   }),
   execute: async ({ input }) => {
-    const result = await Customers.findAll({
+    const result = await zite.customers.findAll({
       filters: { meterNumber: input.meterNumber.trim() },
       limit: 1,
     });
@@ -45,7 +46,7 @@ export default createEndpoint({
       return { found: false, customer: null, bills: [] };
     }
 
-    const readings = await WaterReadings.findAll({
+    const readings = await zite.waterReadings.findAll({
       filters: { meterNumber: input.meterNumber.trim() },
       limit: 100,
     });

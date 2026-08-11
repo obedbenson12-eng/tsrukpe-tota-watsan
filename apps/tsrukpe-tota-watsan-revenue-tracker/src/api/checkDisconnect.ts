@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint, Customers, WaterReadings } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 import { sendSms } from '../utils/sms';
 
 const DAYS_BEFORE_DISCONNECT = 30;
@@ -18,10 +19,10 @@ export default createEndpoint({
     // Fetch customers to check
     let customersToCheck;
     if (input.customerName) {
-      const c = await Customers.findOne({ filters: { fullName: input.customerName } });
+      const c = await zite.customers.findOne({ filters: { fullName: input.customerName } });
       customersToCheck = c ? [c] : [];
     } else {
-      const result = await Customers.findAll({ filters: { status: 'Active' }, limit: 500 });
+      const result = await zite.customers.findAll({ filters: { status: 'Active' }, limit: 500 });
       customersToCheck = result.records;
     }
 
@@ -32,7 +33,7 @@ export default createEndpoint({
       if (customer.status !== 'Active') continue;
       if (!customer.fullName) continue;
 
-      const { records } = await WaterReadings.findAll({
+      const { records } = await zite.waterReadings.findAll({
         filters: { customerName: customer.fullName },
         limit: 100,
       });
@@ -76,7 +77,7 @@ export default createEndpoint({
       const daysDiff = (now.getTime() - disconnectStart.getTime()) / (1000 * 60 * 60 * 24);
 
       if (daysDiff >= DAYS_BEFORE_DISCONNECT) {
-        await Customers.update({ id: customer.id, record: { status: 'Disconnected' } });
+        await zite.customers.update({ id: customer.id, record: { status: 'Disconnected' } });
         disconnectedNames.push(customer.fullName);
 
         // Send disconnection SMS

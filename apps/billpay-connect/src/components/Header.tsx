@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Sheet, SheetContent, SheetTrigger, SheetTitle, SheetDescription } from '@/components/ui/sheet';
+import { Button } from '@project/components/ui/button';
+import { Input } from '@project/components/ui/input';
+import { Sheet, SheetContent, SheetTrigger, SheetTitle, SheetDescription } from '@project/components/ui/sheet';
 import { Menu, Search, Loader2, Droplets, X } from 'lucide-react';
-import { lookupBill } from 'zite-endpoints-sdk';
-import type { LookupBillOutputType } from 'zite-endpoints-sdk';
+import { lookupBill } from 'zitejs/api';
+import type { LookupBillOutputType } from 'zitejs/api';
 import { toast } from 'sonner';
 import BillCard from './BillCard';
 

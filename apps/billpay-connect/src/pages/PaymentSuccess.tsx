@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
-import { Button } from '@/components/ui/button';
+import { Button } from '@project/components/ui/button';
 import { CheckCircle2, Printer, Home } from 'lucide-react';
 import { format } from 'date-fns';
 

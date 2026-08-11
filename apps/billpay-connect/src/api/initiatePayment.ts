@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint, WaterReadings, Payments, ZiteError } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint, ZiteError } from 'zitejs/backend';
 
 export default createEndpoint({
   description: 'Initialize a Paystack transaction and return the hosted payment page URL',
@@ -15,7 +16,7 @@ export default createEndpoint({
     message: z.string(),
   }),
   execute: async ({ input }) => {
-    const reading = await WaterReadings.findOne({ id: input.billId });
+    const reading = await zite.waterReadings.findOne({ id: input.billId });
     if (!reading) throw new ZiteError({ code: 'NOT_FOUND', message: 'Water reading not found' });
 
     const reference = `WATSAN-${Date.now()}-${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
@@ -51,7 +52,7 @@ export default createEndpoint({
 
     const customerName = reading.customerName || input.customerName || 'Customer';
 
-    await Payments.create({
+    await zite.payments.create({
       record: {
         fullName: customerName,
         phoneNumber: input.mobileNumber || '',

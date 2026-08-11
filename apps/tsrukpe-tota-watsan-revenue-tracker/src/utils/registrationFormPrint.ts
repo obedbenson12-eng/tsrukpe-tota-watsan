@@ -1,4 +1,4 @@
-import { GetCustomersOutputType } from 'zite-endpoints-sdk';
+import { GetCustomersOutputType } from 'zitejs/api';
 import { getLogoBase64, openPrintWindow } from './printUtils';
 
 type Customer = GetCustomersOutputType['customers'][0];

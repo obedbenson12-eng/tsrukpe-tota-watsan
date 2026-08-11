@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint, WaterReadings } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 
 export default createEndpoint({
   description: 'Get all water readings',
@@ -23,7 +24,7 @@ export default createEndpoint({
     })),
   }),
   execute: async () => {
-    const result = await WaterReadings.findAll({ limit: 500 });
+    const result = await zite.waterReadings.findAll({ limit: 500 });
     return {
       readings: result.records.map((r) => ({
         id: r.id,

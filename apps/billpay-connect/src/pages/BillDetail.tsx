@@ -5,9 +5,9 @@ import Footer from '@/components/Footer';
 import AccountInfoCard from '@/components/AccountInfoCard';
 import BillBreakdownCard from '@/components/BillBreakdownCard';
 import PaymentForm from '@/components/PaymentForm';
-import { Skeleton } from '@/components/ui/skeleton';
-import { getBill, initiatePayment } from 'zite-endpoints-sdk';
-import type { GetBillOutputType } from 'zite-endpoints-sdk';
+import { Skeleton } from '@project/components/ui/skeleton';
+import { getBill, initiatePayment } from 'zitejs/api';
+import type { GetBillOutputType } from 'zitejs/api';
 import { ChevronLeft, CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
 

@@ -1,5 +1,5 @@
 import { BillStatusBadge } from './BillStatusBadge';
-import { Button } from '@/components/ui/button';
+import { Button } from '@project/components/ui/button';
 import { Receipt, Calendar, ChevronRight } from 'lucide-react';
 import { format } from 'date-fns';
 

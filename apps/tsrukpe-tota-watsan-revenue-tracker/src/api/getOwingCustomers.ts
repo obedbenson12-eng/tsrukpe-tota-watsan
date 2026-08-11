@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint, Customers, WaterReadings } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 import { sendSms } from '../utils/sms';
 
 export default createEndpoint({
@@ -42,7 +43,7 @@ export default createEndpoint({
     let offset = 0;
     let hasMore = true;
     while (hasMore) {
-      const batch = await WaterReadings.findAll({
+      const batch = await zite.waterReadings.findAll({
         filters: { billStatus: { in: ['Unpaid', 'Partial'] } },
         limit: 500,
         offset,
@@ -70,7 +71,7 @@ export default createEndpoint({
     }
 
     // Get customer details
-    const { records: allCustomers } = await Customers.findAll({ limit: 2000 });
+    const { records: allCustomers } = await zite.customers.findAll({ limit: 2000 });
     const custMap = new Map(allCustomers.map(c => [c.fullName ?? '', c]));
 
     const result: {

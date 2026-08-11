@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint, WaterReadings, Customers } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 
 export default createEndpoint({
   description: 'Get all bill sheets (readings) for a customer by name, with customer details',
@@ -31,8 +32,8 @@ export default createEndpoint({
   }),
   execute: async ({ input }) => {
     const [custResult, readingsResult] = await Promise.all([
-      Customers.findOne({ filters: { fullName: input.customerName } }),
-      WaterReadings.findAll({
+      zite.customers.findOne({ filters: { fullName: input.customerName } }),
+      zite.waterReadings.findAll({
         filters: { customerName: input.customerName },
         limit: 200,
       }),

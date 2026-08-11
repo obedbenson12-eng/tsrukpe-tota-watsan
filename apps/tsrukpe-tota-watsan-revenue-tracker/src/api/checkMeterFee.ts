@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint, WaterReadings } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 
 export default createEndpoint({
   description: 'Check if a meter fee bill already exists for a customer in a given month',
@@ -11,7 +12,7 @@ export default createEndpoint({
     alreadyCharged: z.boolean(),
   }),
   execute: async ({ input }) => {
-    const { records } = await WaterReadings.findAll({
+    const { records } = await zite.waterReadings.findAll({
       filters: {
         customerName: input.customerName,
         readingMonth: input.readingMonth,

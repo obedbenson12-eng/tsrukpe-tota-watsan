@@ -1,5 +1,5 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
-import { Toaster } from '@/components/ui/sonner';
+import { Toaster } from '@project/components/ui/sonner';
 import Home from './pages/Home';
 import BillDetail from './pages/BillDetail';
 import PaymentSuccess from './pages/PaymentSuccess';

@@ -4,15 +4,15 @@ import {
   getReadings, saveReading,
   getCustomers, checkDisconnect, getCustomerBill, addOldDebt, generateMeterFees, checkMeterFee,
   GetReadingsOutputType, GetCustomersOutputType, GetCustomerBillOutputType,
-} from 'zite-endpoints-sdk';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+} from 'zitejs/api';
+import { Button } from '@project/components/ui/button';
+import { Input } from '@project/components/ui/input';
+import { Label } from '@project/components/ui/label';
+import { Textarea } from '@project/components/ui/textarea';
+import { Skeleton } from '@project/components/ui/skeleton';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@project/components/ui/select';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@project/components/ui/dialog';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@project/components/ui/tabs';
 import { Gauge, Plus, Search, CheckCircle, Clock, AlertCircle, X, UserCheck, Zap, MapPin, Wallet, WifiOff, ArrowRight, Loader2, History } from 'lucide-react';
 import { toast } from 'sonner';
 import BillSheet, { BillSheetData } from '@/components/BillSheet';

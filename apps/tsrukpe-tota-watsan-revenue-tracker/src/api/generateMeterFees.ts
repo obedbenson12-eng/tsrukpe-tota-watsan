@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint, Customers, WaterReadings } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 
 const METER_FEE = 2;
 
@@ -19,7 +20,7 @@ export default createEndpoint({
     const billingMonth = input.month || `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
 
     // Find all Inactive customers
-    const { records: customers } = await Customers.findAll({
+    const { records: customers } = await zite.customers.findAll({
       filters: { status: 'Inactive' },
       limit: 500,
     });
@@ -32,12 +33,12 @@ export default createEndpoint({
     let skipped = 0;
     const skippedNames: string[] = [];
     const generatedNames: string[] = [];
-    const toCreate: Parameters<typeof WaterReadings.bulkCreate>[0]['records'] = [];
+    const toCreate: Parameters<typeof zite.waterReadings.bulkCreate>[0]['records'] = [];
 
     // Check for existing bills this month for each inactive customer
     for (const cust of customers) {
       const name = cust.fullName ?? '';
-      const { records: existing } = await WaterReadings.findAll({
+      const { records: existing } = await zite.waterReadings.findAll({
         filters: {
           customerName: name,
           readingMonth: billingMonth,
@@ -68,7 +69,7 @@ export default createEndpoint({
 
     // Bulk create in batches of 100
     for (let i = 0; i < toCreate.length; i += 100) {
-      await WaterReadings.bulkCreate({ records: toCreate.slice(i, i + 100) });
+      await zite.waterReadings.bulkCreate({ records: toCreate.slice(i, i + 100) });
     }
 
     return { generated, skipped, skippedNames, generatedNames };

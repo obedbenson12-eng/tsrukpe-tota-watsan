@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { createEndpoint, WaterReadings } from 'zite-integrations-backend-sdk';
+import { zite } from 'zitejs/db';
+import { createEndpoint } from 'zitejs/backend';
 
 export default createEndpoint({
   description: 'Get total outstanding balance across all unpaid/partial bills for a customer',
@@ -16,7 +17,7 @@ export default createEndpoint({
     meterFeeOnly: z.boolean().optional(),
   }),
   execute: async ({ input }) => {
-    const result = await WaterReadings.findAll({
+    const result = await zite.waterReadings.findAll({
       filters: { customerName: input.customerName },
       limit: 100,
     });

@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getStats, getAlerts, checkDisconnect, sendHolidayGreetings, GetStatsOutputType, GetAlertsOutputType } from 'zite-endpoints-sdk';
+import { getStats, getAlerts, checkDisconnect, sendHolidayGreetings, GetStatsOutputType, GetAlertsOutputType } from 'zitejs/api';
 import { Wallet, CheckCircle, Clock, TrendingUp, ArrowRight, RefreshCw, WifiOff, AlertTriangle, X, Bell, ChevronDown, ChevronUp, Gift, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Skeleton } from '@project/components/ui/skeleton';
 
 export default function HomePage() {
   const [stats, setStats] = useState<GetStatsOutputType | null>(null);

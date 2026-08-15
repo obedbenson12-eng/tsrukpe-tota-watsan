@@ -70,7 +70,7 @@ export default function LoginPage() {
 
           <div className="px-8 py-8">
             <p className="text-center text-muted-foreground text-sm font-medium mb-6">
-              Sign in to access the management system
+              Sign in to access the management e-system
             </p>
 
             <form onSubmit={handleSubmit} className="space-y-5">

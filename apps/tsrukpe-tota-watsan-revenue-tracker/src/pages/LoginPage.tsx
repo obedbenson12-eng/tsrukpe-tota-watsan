@@ -58,7 +58,7 @@ export default function LoginPage() {
             Tsrukpe-Tota WATSAN
           </h1>
           <p className="text-white/80 text-sm mt-1 font-medium tracking-wide drop-shadow">
-            Water & Sanitation Staff Portal
+            Water & Sanitation Staff e-Portal
           </p>
         </div>
 

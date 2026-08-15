@@ -40,7 +40,7 @@
     "signup": "open",
     "authenticationMethods": {
       "sso": false,
-      "magicLink": false,
+      "magicLink": true,
       "googleSignIn": true
     }
   }

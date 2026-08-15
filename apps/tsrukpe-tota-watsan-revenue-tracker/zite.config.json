@@ -35,5 +35,13 @@
     "enabled": true,
     "appIconUrl": "https://images.fillout.com/orgid-650474/flowpublicid-6zxgdaf1kb/pwa/aef4b4efa66c428a/source-6e19f4b8a2de014f99d4bfb839b67031"
   },
-  "id": "6zxgdaf1kb"
+  "id": "6zxgdaf1kb",
+  "authentication": {
+    "signup": "open",
+    "authenticationMethods": {
+      "sso": false,
+      "magicLink": false,
+      "googleSignIn": true
+    }
+  }
 }

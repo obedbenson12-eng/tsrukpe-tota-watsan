@@ -6,7 +6,7 @@ import { sendSms } from '../utils/sms';
 const DAYS_BEFORE_DISCONNECT = 36;
 
 export default createEndpoint({
-  description: 'Auto-disconnect Active customers whose oldest unpaid bill is 31 or more days overdue',
+  description: 'Auto-disconnect Active customers whose oldest unpaid bill is 36 or more days overdue',
   inputSchema: z.object({
     customerName: z.string().optional(), // if provided, checks only this one customer
   }),

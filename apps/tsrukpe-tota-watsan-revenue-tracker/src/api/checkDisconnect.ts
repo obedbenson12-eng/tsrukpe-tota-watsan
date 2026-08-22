@@ -3,10 +3,10 @@ import { zite } from 'zitejs/db';
 import { createEndpoint } from 'zitejs/backend';
 import { sendSms } from '../utils/sms';
 
-const DAYS_BEFORE_DISCONNECT = 36;
+const DAYS_BEFORE_DISCONNECT = 33;
 
 export default createEndpoint({
-  description: 'Auto-disconnect Active customers whose oldest unpaid bill is 36 or more days overdue',
+  description: 'Auto-disconnect Active customers whose oldest unpaid bill is 33 or more days overdue',
   inputSchema: z.object({
     customerName: z.string().optional(), // if provided, checks only this one customer
   }),

@@ -266,10 +266,7 @@ export default function BillingPage() {
     }
   };
 
-  // Exclude old debt records from the billing page — they stay in the DB and other pages
-  const currentReadings = readings.filter(r => !(r.notes ?? '').includes('Old debt from manual records'));
-
-  const filtered = currentReadings.filter(r => {
+  const filtered = readings.filter(r => {
     const q = search.toLowerCase();
     const matchSearch = !q || r.customerName?.toLowerCase().includes(q) || r.meterNumber?.toLowerCase().includes(q) || String(r.readingId ?? '').toLowerCase().includes(q);
     const matchStatus = statusFilter === 'all' || r.billStatus === statusFilter;
@@ -277,8 +274,8 @@ export default function BillingPage() {
   });
 
   const totalDue = filtered.filter(r => r.billStatus !== 'Paid').reduce((s, r) => s + (r.amountDue ?? 0), 0);
-  const unpaidCount = currentReadings.filter(r => r.billStatus === 'Unpaid').length;
-  const totalBilled = currentReadings.reduce((s, r) => s + (r.amountDue ?? 0), 0);
+  const unpaidCount = readings.filter(r => r.billStatus === 'Unpaid').length;
+  const totalBilled = readings.reduce((s, r) => s + (r.amountDue ?? 0), 0);
 
   const formatMonth = (d?: string) => {
     if (!d) return '—';
@@ -313,7 +310,7 @@ export default function BillingPage() {
         {/* Stats */}
         <div className="grid grid-cols-3 gap-3 mb-5">
           <div className="bg-card rounded-xl border border-border p-4 text-center shadow-sm">
-            <p className="text-2xl font-bold text-foreground">{currentReadings.length}</p>
+            <p className="text-2xl font-bold text-foreground">{readings.length}</p>
             <p className="text-xs text-muted-foreground mt-0.5">Total Bills</p>
           </div>
           <div className="bg-card rounded-xl border border-border p-4 text-center shadow-sm">

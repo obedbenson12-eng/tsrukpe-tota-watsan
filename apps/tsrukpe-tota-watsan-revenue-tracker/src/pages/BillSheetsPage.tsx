@@ -39,6 +39,7 @@ export default function BillSheetsPage() {
   const [billSheet, setBillSheet] = useState<BillSheetData | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [oldDebtTotal, setOldDebtTotal] = useState(0);
+  const [billMonthFilter, setBillMonthFilter] = useState('all');
 
   useEffect(() => {
     getCustomers({}).then(r => {
@@ -51,6 +52,7 @@ export default function BillSheetsPage() {
     setSelectedCustomer(name);
     setLoadingBills(true);
     setBills([]);
+    setBillMonthFilter('all');
     getCustomerBillSheets({ customerName: name }).then(r => {
       setBills(r.bills);
       setCustomerInfo(r.customer);
@@ -91,6 +93,8 @@ export default function BillSheetsPage() {
     const nameMatch = name.includes(searchLower) || searchWords.every(w => name.includes(w));
     return nameMatch || meter.includes(searchLower) || loc.includes(searchLower) || area.includes(searchLower);
   });
+
+  const filteredBills = billMonthFilter === 'all' ? bills : bills.filter(b => (b.readingMonth ?? '').slice(0, 7) === billMonthFilter);
 
   return (
     <div className="container mx-auto px-4 py-6 max-w-5xl">
@@ -176,12 +180,13 @@ export default function BillSheetsPage() {
                   <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
                     <User size={18} className="text-primary" />
                   </div>
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <h2 className="text-base font-semibold text-foreground truncate">{selectedCustomer}</h2>
                     <p className="text-xs text-muted-foreground">
                       {customerInfo?.meterNumber ?? '—'} · {customerInfo?.location ?? '—'}
                     </p>
                   </div>
+                  <Input type="month" value={billMonthFilter === 'all' ? '' : billMonthFilter} onChange={e => setBillMonthFilter(e.target.value || 'all')} className="w-36 h-8 text-xs bg-background" />
                 </div>
               </div>
 
@@ -193,13 +198,13 @@ export default function BillSheetsPage() {
                       <Skeleton key={i} className="h-16 w-full rounded-lg" />
                     ))}
                   </div>
-                ) : bills.length === 0 ? (
+                ) : filteredBills.length === 0 ? (
                   <div className="p-12 text-center text-sm text-muted-foreground">
-                    No bill records found for this customer
+                    {bills.length === 0 ? 'No bill records found for this customer' : 'No bills for this month — pick another month or clear the filter'}
                   </div>
                 ) : (
                   <div className="divide-y divide-border">
-                    {bills.map(bill => {
+                    {filteredBills.map(bill => {
                       const isMeterFee = (bill.notes ?? '').toLowerCase().includes('meter fee') ||
                         ((bill.previousReading ?? 0) === 0 && (bill.currentReading ?? 0) === 0 && (bill.unitsConsumed ?? 0) === 0 && (bill.amountDue ?? 0) <= 2);
                       const isOldDebt = (bill as any).isOldDebt || (bill.notes ?? '').includes('Old debt from manual records');

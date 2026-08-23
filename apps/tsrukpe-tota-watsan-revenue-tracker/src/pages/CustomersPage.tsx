@@ -58,7 +58,7 @@ export default function CustomersPage() {
 
   const filtered = customers.filter((c) => {
     const q = search.toLowerCase();
-    return !q || c.fullName?.toLowerCase().includes(q) || c.location?.toLowerCase().includes(q) || c.phoneNumber?.includes(q) || c.meterNumber?.toLowerCase().includes(q);
+    return !q || c.fullName?.toLowerCase().includes(q) || c.location?.toLowerCase().includes(q) || c.phoneNumber?.includes(q) || c.meterNumber?.toLowerCase().includes(q) || (c as any).areaCode?.toLowerCase().includes(q);
   });
 
   const stats = {
@@ -171,7 +171,7 @@ ${printBanner(logoSrc)}
         {/* Search */}
         <div className="relative mb-4">
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by name, location, meter, or phone..." className="pl-9 bg-card" />
+          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by name, area code, location, meter, or phone..." className="pl-9 bg-card" />
         </div>
 
         {/* List */}

@@ -3,6 +3,7 @@
     {
       "id": "thZZWHkgM6C",
       "sdkName": "customers",
+      "name": "Customers",
       "primaryFieldId": "fbrw5RXDxkU",
       "fields": [
         {
@@ -158,6 +159,7 @@
     {
       "id": "tbywv2Sp1Gk",
       "sdkName": "payments",
+      "name": "Payments",
       "primaryFieldId": "fcTGzhSRNdX",
       "fields": [
         {
@@ -346,6 +348,7 @@
     {
       "id": "tcnjc3ukuLz",
       "sdkName": "waterReadings",
+      "name": "Water Readings",
       "primaryFieldId": "fgzHYKdzPfT",
       "fields": [
         {

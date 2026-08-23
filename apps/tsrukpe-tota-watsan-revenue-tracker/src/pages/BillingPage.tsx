@@ -143,10 +143,10 @@ export default function BillingPage() {
   }, []);
 
   const filteredCustomers = custSearch.trim()
-    ? customers.filter(c =>
-        c.fullName?.toLowerCase().includes(custSearch.toLowerCase()) ||
-        c.meterNumber?.toLowerCase().includes(custSearch.toLowerCase())
-      )
+    ? customers.filter(c => {
+        const q = custSearch.toLowerCase();
+        return c.fullName?.toLowerCase().includes(q) || c.meterNumber?.toLowerCase().includes(q) || (c as any).areaCode?.toLowerCase().includes(q);
+      })
     : [];
 
   const set = (k: string, v: string) => setForm(f => ({ ...f, [k]: v }));
@@ -164,10 +164,10 @@ export default function BillingPage() {
   };
 
   const filteredOldDebtCustomers = oldDebtCustSearch.trim()
-    ? customers.filter(c =>
-        c.fullName?.toLowerCase().includes(oldDebtCustSearch.toLowerCase()) ||
-        c.meterNumber?.toLowerCase().includes(oldDebtCustSearch.toLowerCase())
-      )
+    ? customers.filter(c => {
+        const q = oldDebtCustSearch.toLowerCase();
+        return c.fullName?.toLowerCase().includes(q) || c.meterNumber?.toLowerCase().includes(q) || (c as any).areaCode?.toLowerCase().includes(q);
+      })
     : [];
 
   const selectOldDebtCustomer = (c: Customer) => {

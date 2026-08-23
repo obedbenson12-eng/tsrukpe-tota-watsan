@@ -203,7 +203,7 @@ export default function PaymentPage() {
   const filteredCustomers = searchQuery.trim().length > 0
     ? customers.filter(c => {
         const q = searchQuery.toLowerCase();
-        return c.fullName?.toLowerCase().includes(q) || c.meterNumber?.toLowerCase().includes(q) || c.location?.toLowerCase().includes(q);
+        return c.fullName?.toLowerCase().includes(q) || c.meterNumber?.toLowerCase().includes(q) || c.location?.toLowerCase().includes(q) || (c as any).areaCode?.toLowerCase().includes(q);
       })
     : [];
 

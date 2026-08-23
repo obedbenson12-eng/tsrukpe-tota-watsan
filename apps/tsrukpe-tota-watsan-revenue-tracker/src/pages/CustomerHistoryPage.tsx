@@ -174,7 +174,7 @@ export default function CustomerHistoryPage() {
   const filteredCustomers = searchQuery.trim().length > 0
     ? customers.filter(c => {
         const q = searchQuery.toLowerCase();
-        return c.fullName?.toLowerCase().includes(q) || c.meterNumber?.toLowerCase().includes(q) || c.location?.toLowerCase().includes(q) || c.phoneNumber?.includes(q);
+        return c.fullName?.toLowerCase().includes(q) || c.meterNumber?.toLowerCase().includes(q) || c.location?.toLowerCase().includes(q) || c.phoneNumber?.includes(q) || (c as any).areaCode?.toLowerCase().includes(q);
       })
     : [];
 
@@ -243,7 +243,7 @@ export default function CustomerHistoryPage() {
                 value={searchQuery}
                 onChange={e => { setSearchQuery(e.target.value); setShowDropdown(true); }}
                 onFocus={() => setShowDropdown(true)}
-                placeholder={dataLoading ? 'Loading...' : 'Search customer by name, meter or phone…'}
+                placeholder={dataLoading ? 'Loading...' : 'Search by name, area code, meter or phone…'}
                 className="pl-10 h-11 rounded-2xl bg-card border-border shadow-sm"
                 disabled={dataLoading}
               />

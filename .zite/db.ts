@@ -82,7 +82,7 @@ export type ZiteAttachmentInput =
   | { url: string; filename?: string }
   | ZiteAttachment;
 
-/** A customers record as it is read back. */
+/** A record in the "Customers" table, as it is read back. */
 export type CustomersRecordType = {
   id: string;
   /** Primary field. "Full Name" */
@@ -101,7 +101,7 @@ export type CustomersRecordType = {
   areaCode?: string;
 };
 
-/** What you may write when creating or updating a customers. */
+/** What you may write when creating or updating a record in the "Customers" table. */
 export type CustomersRecordInput = {
   fullName: string | null;
   location: string | null;
@@ -117,7 +117,7 @@ export type CustomersRecordInput = {
   areaCode: string | null;
 };
 
-/** A payments record as it is read back. */
+/** A record in the "Payments" table, as it is read back. */
 export type PaymentsRecordType = {
   id: string;
   /** Primary field. "Full Name" */
@@ -138,7 +138,7 @@ export type PaymentsRecordType = {
   paymentTimestamp?: string;
 };
 
-/** What you may write when creating or updating a payments. */
+/** What you may write when creating or updating a record in the "Payments" table. */
 export type PaymentsRecordInput = {
   fullName: string | null;
   housePlotNumber: string | null;
@@ -154,7 +154,7 @@ export type PaymentsRecordInput = {
   paymentTimestamp: string | Date | null;
 };
 
-/** A waterReadings record as it is read back. */
+/** A record in the "Water Readings" table, as it is read back. */
 export type WaterReadingsRecordType = {
   id: string;
   /** Primary field. Read-only. "Reading ID" */
@@ -180,7 +180,7 @@ export type WaterReadingsRecordType = {
   amountPaid?: number;
 };
 
-/** What you may write when creating or updating a waterReadings. */
+/** What you may write when creating or updating a record in the "Water Readings" table. */
 export type WaterReadingsRecordInput = {
   customerName: string | null;
   meterNumber: string | null;
@@ -226,9 +226,9 @@ export interface ZiteAuthUser {
 }
 
 export const zite = {
-  customers: createTableClient<CustomersRecordType, CustomersRecordInput>('Customers'),
-  payments: createTableClient<PaymentsRecordType, PaymentsRecordInput>('Payments'),
-  waterReadings: createTableClient<WaterReadingsRecordType, WaterReadingsRecordInput>('WaterReadings'),
+  customers: createTableClient<CustomersRecordType, CustomersRecordInput>('Customers'), // "Customers"
+  payments: createTableClient<PaymentsRecordType, PaymentsRecordInput>('Payments'), // "Payments"
+  waterReadings: createTableClient<WaterReadingsRecordType, WaterReadingsRecordInput>('WaterReadings'), // "Water Readings"
   sql: createSqlClient(),
   auth: createAuthClient<ZiteAuthUser>(),
 };

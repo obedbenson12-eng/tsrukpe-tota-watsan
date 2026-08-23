@@ -87,8 +87,9 @@ export default function BillSheetsPage() {
     const loc = (c.location ?? '').toLowerCase();
     // Match if name contains the search, or search words all appear in name
     const searchWords = searchLower.split(/\s+/);
+    const area = ((c as any).areaCode ?? '').toLowerCase();
     const nameMatch = name.includes(searchLower) || searchWords.every(w => name.includes(w));
-    return nameMatch || meter.includes(searchLower) || loc.includes(searchLower);
+    return nameMatch || meter.includes(searchLower) || loc.includes(searchLower) || area.includes(searchLower);
   });
 
   return (
@@ -112,7 +113,7 @@ export default function BillSheetsPage() {
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={15} />
                 <Input
-                  placeholder="Search by name, meter or location…"
+                  placeholder="Search by name, area code, meter or location…"
                   value={search}
                   onChange={e => setSearch(e.target.value)}
                   className="pl-9 h-9 text-sm"

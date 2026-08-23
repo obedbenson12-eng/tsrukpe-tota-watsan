@@ -326,21 +326,23 @@ export default function BillingPage() {
         </div>
 
         {/* Filters */}
-        <div className="flex gap-2 mb-4">
-          <div className="relative flex-1">
+        <div className="space-y-2 mb-4">
+          <div className="relative">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search customer or meter..." className="pl-8 bg-card" />
           </div>
-          <Input type="month" value={monthFilter === 'all' ? '' : monthFilter} onChange={e => setMonthFilter(e.target.value || 'all')} className="w-40 bg-card" />
-          <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="w-36 bg-card"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Status</SelectItem>
-              <SelectItem value="Unpaid">Unpaid</SelectItem>
-              <SelectItem value="Paid">Paid</SelectItem>
-              <SelectItem value="Partial">Partial</SelectItem>
-            </SelectContent>
-          </Select>
+          <div className="flex gap-2">
+            <Input type="month" value={monthFilter === 'all' ? '' : monthFilter} onChange={e => setMonthFilter(e.target.value || 'all')} className="flex-1 bg-card" />
+            <Select value={statusFilter} onValueChange={setStatusFilter}>
+              <SelectTrigger className="flex-1 bg-card"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Status</SelectItem>
+                <SelectItem value="Unpaid">Unpaid</SelectItem>
+                <SelectItem value="Paid">Paid</SelectItem>
+                <SelectItem value="Partial">Partial</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         </div>
 
         {/* Outstanding summary bar */}

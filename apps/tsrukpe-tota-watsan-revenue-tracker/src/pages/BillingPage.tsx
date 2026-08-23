@@ -213,7 +213,7 @@ export default function BillingPage() {
     const customerReadings = readings
       .filter(r => r.customerName === c.fullName && (r.currentReading ?? 0) > 0)
       .sort((a, b) => (b.readingMonth ?? '').localeCompare(a.readingMonth ?? ''));
-    const lastCurrentReading = customerReadings.length > 0 ? String(customerReadings[0].currentReading ?? 0) : '';
+    const lastCurrentReading = customerReadings.length > 0 ? String(Math.round(customerReadings[0].currentReading ?? 0)).padStart(4, '0') : '';
     setForm(f => ({ ...f, customerName: c.fullName ?? '', meterNumber: c.meterNumber ?? '', previousReading: lastCurrentReading }));
     setCustSearch('');
     setShowCustDrop(false);
@@ -760,11 +760,11 @@ export default function BillingPage() {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <Label className="text-sm font-medium">Previous Reading</Label>
-                    <Input type="number" min="0" step="1" value={form.previousReading} onChange={e => set('previousReading', e.target.value)} placeholder="0000" className="mt-1" />
+                    <Input maxLength={4} value={form.previousReading} onChange={e => { const v = e.target.value.replace(/\D/g, '').slice(0, 4); set('previousReading', v); }} placeholder="0000" className="mt-1 font-mono tracking-widest text-center" />
                   </div>
                   <div>
                     <Label className="text-sm font-medium">Current Reading <span className="text-destructive">*</span></Label>
-                    <Input type="number" min="0" step="1" value={form.currentReading} onChange={e => set('currentReading', e.target.value)} placeholder="0000" className="mt-1" />
+                    <Input maxLength={4} value={form.currentReading} onChange={e => { const v = e.target.value.replace(/\D/g, '').slice(0, 4); set('currentReading', v); }} placeholder="0000" className="mt-1 font-mono tracking-widest text-center" />
                   </div>
                 </div>
 

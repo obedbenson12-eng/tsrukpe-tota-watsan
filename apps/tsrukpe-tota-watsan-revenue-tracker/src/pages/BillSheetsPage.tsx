@@ -99,14 +99,17 @@ export default function BillSheetsPage() {
   return (
     <div className="container mx-auto px-4 py-6 max-w-5xl">
       {/* Page header */}
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
-          <FileText className="text-primary" size={24} />
-          Bill Sheets
-        </h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          Search for a customer to view and print their monthly bill sheets
-        </p>
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
+            <FileText className="text-primary" size={24} />
+            Bill Sheets
+          </h1>
+          <p className="text-sm text-muted-foreground mt-1">
+            Search for a customer to view and print their monthly bill sheets
+          </p>
+        </div>
+        <Input type="month" value={billMonthFilter === 'all' ? '' : billMonthFilter} onChange={e => setBillMonthFilter(e.target.value || 'all')} className="w-40 bg-card" />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
@@ -180,13 +183,12 @@ export default function BillSheetsPage() {
                   <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
                     <User size={18} className="text-primary" />
                   </div>
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0">
                     <h2 className="text-base font-semibold text-foreground truncate">{selectedCustomer}</h2>
                     <p className="text-xs text-muted-foreground">
                       {customerInfo?.meterNumber ?? '—'} · {customerInfo?.location ?? '—'}
                     </p>
                   </div>
-                  <Input type="month" value={billMonthFilter === 'all' ? '' : billMonthFilter} onChange={e => setBillMonthFilter(e.target.value || 'all')} className="w-36 h-8 text-xs bg-background" />
                 </div>
               </div>
 

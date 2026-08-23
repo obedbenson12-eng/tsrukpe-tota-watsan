@@ -209,7 +209,12 @@ export default function BillingPage() {
 
   const selectCustomer = (c: Customer) => {
     setSelectedCustomer(c);
-    setForm(f => ({ ...f, customerName: c.fullName ?? '', meterNumber: c.meterNumber ?? '' }));
+    // Auto-fill previous reading from customer's latest bill
+    const customerReadings = readings
+      .filter(r => r.customerName === c.fullName && (r.currentReading ?? 0) > 0)
+      .sort((a, b) => (b.readingMonth ?? '').localeCompare(a.readingMonth ?? ''));
+    const lastCurrentReading = customerReadings.length > 0 ? String(customerReadings[0].currentReading ?? 0) : '';
+    setForm(f => ({ ...f, customerName: c.fullName ?? '', meterNumber: c.meterNumber ?? '', previousReading: lastCurrentReading }));
     setCustSearch('');
     setShowCustDrop(false);
     setDisconnectedBill(null);

@@ -44,6 +44,7 @@ export default function BillingPage() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [monthFilter, setMonthFilter] = useState(new Date().toISOString().slice(0, 7));
   const [formOpen, setFormOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState(blankForm);
@@ -270,12 +271,13 @@ export default function BillingPage() {
     const q = search.toLowerCase();
     const matchSearch = !q || r.customerName?.toLowerCase().includes(q) || r.meterNumber?.toLowerCase().includes(q) || String(r.readingId ?? '').toLowerCase().includes(q);
     const matchStatus = statusFilter === 'all' || r.billStatus === statusFilter;
-    return matchSearch && matchStatus;
+    const matchMonth = monthFilter === 'all' || (r.readingMonth ?? '').slice(0, 7) === monthFilter;
+    return matchSearch && matchStatus && matchMonth;
   });
 
   const totalDue = filtered.filter(r => r.billStatus !== 'Paid').reduce((s, r) => s + (r.amountDue ?? 0), 0);
-  const unpaidCount = readings.filter(r => r.billStatus === 'Unpaid').length;
-  const totalBilled = readings.reduce((s, r) => s + (r.amountDue ?? 0), 0);
+  const unpaidCount = filtered.filter(r => r.billStatus === 'Unpaid').length;
+  const totalBilled = filtered.reduce((s, r) => s + (r.amountDue ?? 0), 0);
 
   const formatMonth = (d?: string) => {
     if (!d) return '—';
@@ -329,6 +331,7 @@ export default function BillingPage() {
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search customer or meter..." className="pl-8 bg-card" />
           </div>
+          <Input type="month" value={monthFilter === 'all' ? '' : monthFilter} onChange={e => setMonthFilter(e.target.value || 'all')} className="w-40 bg-card" />
           <Select value={statusFilter} onValueChange={setStatusFilter}>
             <SelectTrigger className="w-36 bg-card"><SelectValue /></SelectTrigger>
             <SelectContent>

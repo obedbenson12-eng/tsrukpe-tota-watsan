@@ -20,6 +20,7 @@ export default createEndpoint({
       postalAddress: z.string().optional(),
       houseNumber: z.string().optional(),
       areaCode: z.string().optional(),
+      creditBalance: z.number().optional(),
     })),
   }),
   execute: async () => {
@@ -39,6 +40,7 @@ export default createEndpoint({
         postalAddress: r.postalAddress,
         houseNumber: r.houseNumber,
         areaCode: r.areaCode,
+        creditBalance: r.creditBalance ?? 0,
       })),
     };
   },

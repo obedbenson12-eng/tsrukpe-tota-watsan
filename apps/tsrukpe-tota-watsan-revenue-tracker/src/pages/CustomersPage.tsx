@@ -3,7 +3,7 @@ import { getCustomers, GetCustomersOutputType } from 'zitejs/api';
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@project/components/ui/dialog';
-import { UserPlus, Search, Pencil, MapPin, Phone, Zap, FileText, Hash, Printer } from 'lucide-react';
+import { UserPlus, Search, Pencil, MapPin, Phone, Zap, FileText, Hash, Printer, BadgeCheck } from 'lucide-react';
 import { printRegistrationForm } from '@/utils/registrationFormPrint';
 import { toast } from 'sonner';
 import { getLogoBase64, printBanner, printBaseStyle, openPrintWindow } from '@/utils/printUtils';
@@ -202,6 +202,11 @@ ${printBanner(logoSrc)}
                       {c.connectionType && (
                         <span className={`text-xs px-2 py-0.5 rounded-full ${connStyle[c.connectionType] ?? 'bg-muted text-muted-foreground'}`}>
                           {c.connectionType}
+                        </span>
+                      )}
+                      {(c as any).creditBalance > 0 && (
+                        <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-medium flex items-center gap-1">
+                          <BadgeCheck size={11} /> Credit: GHC {Number((c as any).creditBalance).toFixed(2)}
                         </span>
                       )}
                     </div>

@@ -153,6 +153,20 @@
             "type": "single_line_text",
             "template": {}
           }
+        },
+        {
+          "id": "fqC1gXk71K6",
+          "sdkName": "creditBalance",
+          "definition": {
+            "name": "Credit Balance",
+            "type": "currency",
+            "template": {
+              "defaultValue": 0,
+              "numberFormat": "local",
+              "decimalPlaces": 2,
+              "currencySymbol": "GHC"
+            }
+          }
         }
       ]
     },

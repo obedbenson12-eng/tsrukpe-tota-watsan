@@ -28,6 +28,7 @@ type SuccessData = {
   billUpdated: boolean; billStatus?: string; billBalance?: number;
   customerReactivated?: boolean;
   debtPaid?: number; reconnectionFeePaid?: number; reconnectionReceiptNumber?: string;
+  creditBalance?: number;
 };
 
 const SESSION_KEY = 'watsan_pending_payment';
@@ -320,6 +321,7 @@ export default function PaymentPage() {
         smsSent: res.smsSent,
         billUpdated: res.billUpdated, billStatus: res.billStatus, billBalance: res.billBalance,
         customerReactivated: res.customerReactivated,
+        creditBalance: res.creditBalance,
       });
     } catch { toast.error('Failed to submit payment. Please try again.'); }
     finally { setLoading(false); }
@@ -376,6 +378,12 @@ export default function PaymentPage() {
                 <span className="text-muted-foreground">Reconnection Fee</span>
                 <span className="font-semibold text-destructive">GHC {success.reconnectionFeePaid.toFixed(2)}</span>
               </div>
+            </div>
+          )}
+          {success.creditBalance !== undefined && success.creditBalance > 0 && (
+            <div className="flex items-center gap-2 bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-2.5 mb-3 text-sm text-emerald-700 text-left">
+              <CheckCircle size={14} className="flex-shrink-0" />
+              <span>Credit balance on account: <strong>GHC {success.creditBalance.toFixed(2)}</strong></span>
             </div>
           )}
           {success.customerReactivated && (
@@ -448,6 +456,11 @@ export default function PaymentPage() {
                       <span className={`inline-block mt-1.5 text-xs px-2 py-0.5 rounded-full font-medium ${selectedCustomer.status === 'Active' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>
                         {selectedCustomer.connectionType} · {selectedCustomer.status}
                       </span>
+                      {(selectedCustomer as any).creditBalance > 0 && (
+                        <span className="inline-block mt-1.5 ml-1.5 text-xs px-2 py-0.5 rounded-full font-medium bg-emerald-100 text-emerald-700">
+                          Credit: GHC {Number((selectedCustomer as any).creditBalance).toFixed(2)}
+                        </span>
+                      )}
                     </div>
                   </div>
                   <button type="button" onClick={clearCustomer} className="p-1 rounded-lg hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors flex-shrink-0">

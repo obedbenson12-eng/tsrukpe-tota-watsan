@@ -67,6 +67,7 @@ export default createEndpoint({
     debtPaid: z.number().optional(),
     reconnectionFeePaid: z.number().optional(),
     reconnectionReceiptNumber: z.string().optional(),
+    creditBalance: z.number().optional(),
   }),
   execute: async ({ input }) => {
     const year = new Date().getFullYear();
@@ -81,6 +82,7 @@ export default createEndpoint({
     let reconnectionFeePaid: number | undefined;
     let reconnectionReceiptNumber: string | undefined;
     let primaryId = '';
+    let creditBalance: number | undefined;
 
     if (input.paymentType === 'Reconnection Payment') {
       // ── Combined reconnection: split into bill debt + GHC 50 fee ──────────
@@ -184,6 +186,10 @@ export default createEndpoint({
       primaryId = record.id;
 
       if (input.paymentType === 'Monthly Water Bill') {
+        // Look up customer to get existing credit balance
+        const customer = await zite.customers.findOne({ filters: { fullName: input.fullName } });
+        const existingCredit = Math.max(0, customer?.creditBalance ?? 0);
+
         const { records } = await zite.waterReadings.findAll({
           filters: { customerName: input.fullName },
           limit: 100,
@@ -193,7 +199,8 @@ export default createEndpoint({
         openBills.sort((a, b) => (a.readingMonth ?? '').localeCompare(b.readingMonth ?? ''));
 
         if (openBills.length > 0) {
-          let remaining = input.amountPaid;
+          // Total funds = cash paid + any existing credit on the account
+          let remaining = input.amountPaid + existingCredit;
 
           for (const bill of openBills) {
             if (remaining <= 0) break;
@@ -215,6 +222,13 @@ export default createEndpoint({
             billStatus = newStatus;
           }
 
+          // Store any leftover as credit balance on the customer
+          const newCredit = Math.round(remaining * 100) / 100;
+          if (customer) {
+            await zite.customers.update({ id: customer.id, record: { creditBalance: newCredit } });
+          }
+          creditBalance = newCredit;
+
           const updatedRecords = await zite.waterReadings.findAll({
             filters: { customerName: input.fullName },
             limit: 100,
@@ -228,6 +242,13 @@ export default createEndpoint({
           );
           if (billBalance === 0 && billUpdated) billStatus = 'Paid';
           else if (billBalance > 0 && billUpdated) billStatus = 'Partial';
+        } else if (existingCredit > 0 || input.amountPaid > 0) {
+          // No open bills — entire payment + existing credit becomes credit
+          const newCredit = Math.round((input.amountPaid + existingCredit) * 100) / 100;
+          if (customer) {
+            await zite.customers.update({ id: customer.id, record: { creditBalance: newCredit } });
+          }
+          creditBalance = newCredit;
         }
       }
     }
@@ -269,6 +290,9 @@ export default createEndpoint({
           if (billBalance > 0) smsMessage += ` Balance: GHC ${billBalance.toFixed(2)}.`;
           else smsMessage += ` Bill fully paid.`;
         }
+        if (creditBalance !== undefined && creditBalance > 0) {
+          smsMessage += ` Credit balance: GHC ${creditBalance.toFixed(2)}.`;
+        }
         if (customerReactivated) smsMessage += ` Connection reactivated.`;
         smsMessage += ` For enquiries call +233591189163. Thank you, WATSAN.`;
       }
@@ -292,6 +316,7 @@ export default createEndpoint({
       debtPaid,
       reconnectionFeePaid,
       reconnectionReceiptNumber,
+      creditBalance,
     };
   },
 });

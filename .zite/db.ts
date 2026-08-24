@@ -99,6 +99,8 @@ export type CustomersRecordType = {
   postalAddress?: string;
   houseNumber?: string;
   areaCode?: string;
+  /** "Credit Balance". Value is a raw number; display as currency with symbol "GHC", 2 decimal places, format: local (e.g. 1,000,000.50) */
+  creditBalance?: number;
 };
 
 /** What you may write when creating or updating a record in the "Customers" table. */
@@ -115,6 +117,7 @@ export type CustomersRecordInput = {
   postalAddress: string | null;
   houseNumber: string | null;
   areaCode: string | null;
+  creditBalance: string | number | null;
 };
 
 /** A record in the "Payments" table, as it is read back. */

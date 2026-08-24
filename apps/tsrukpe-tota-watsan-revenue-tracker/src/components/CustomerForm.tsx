@@ -178,7 +178,7 @@ export default function CustomerForm({ customer, onSaved, onCancel }: Props) {
       const res = await saveCustomer({ ...form, id: customer?.id, areaCode: form.areaCode });
       const finalMeter = res.meterNumber ?? form.meterNumber;
       if (isNew && res.meterNumber) setAssignedMeter(res.meterNumber);
-      onSaved({ ...form, meterNumber: finalMeter, id: res.id });
+      onSaved({ ...form, meterNumber: finalMeter, id: res.id, creditBalance: customer?.creditBalance ?? 0 } as any);
       toast.success(customer ? 'Customer updated!' : 'Customer added successfully!');
     } catch {
       toast.error('Failed to save customer.');

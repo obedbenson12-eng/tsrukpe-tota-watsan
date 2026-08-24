@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react';
+// Tsrukpe Tota WATSAN Revenue Tracker
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from '@project/components/ui/sonner';
 import { AuthProvider, useAuth } from './contexts/AuthContext';

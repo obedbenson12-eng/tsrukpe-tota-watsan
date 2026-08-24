@@ -9,6 +9,7 @@ import LoginPage from './pages/LoginPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
 import SplashScreen from './components/SplashScreen';
 import { useVisitorTracking } from './hooks/useVisitorTracking';
+import UpdateBanner from './components/UpdateBanner';
 
 // Lazy-load all pages — only the current page's code is downloaded
 const HomePage            = lazy(() => import('./pages/HomePage'));
@@ -73,6 +74,7 @@ export default function App() {
         <SplashScreen />
         <ProtectedLayout />
         <Toaster position="top-right" />
+        <UpdateBanner />
       </BrowserRouter>
     </AuthProvider>
   );

@@ -81,11 +81,8 @@ export default createEndpoint({
       );
       if (isNaN(billDate.getTime())) continue;
 
-      // Disconnection countdown starts from the 28th of the billing month
-      const disconnectStart = new Date(billDate.getFullYear(), billDate.getMonth(), 28);
-      if (billDate.getDate() > 28) {
-        disconnectStart.setMonth(disconnectStart.getMonth() + 1);
-      }
+      // Disconnection countdown starts from the 1st of the month after billing
+      const disconnectStart = new Date(billDate.getFullYear(), billDate.getMonth() + 1, 1);
 
       const daysDiff = (now.getTime() - disconnectStart.getTime()) / (1000 * 60 * 60 * 24);
 

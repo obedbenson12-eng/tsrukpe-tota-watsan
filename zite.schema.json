@@ -360,6 +360,60 @@
       ]
     },
     {
+      "id": "tkBHyxA1tKj",
+      "sdkName": "passwordMetadata",
+      "name": "Password Metadata",
+      "primaryFieldId": "f46zviY7tgu",
+      "fields": [
+        {
+          "id": "f46zviY7tgu",
+          "sdkName": "userEmail",
+          "definition": {
+            "name": "User Email",
+            "type": "email",
+            "template": {}
+          }
+        },
+        {
+          "id": "foXorRTcaR1",
+          "sdkName": "lastChanged",
+          "definition": {
+            "name": "Last Changed",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "faSFnnWJJdm",
+          "sdkName": "expiryDate",
+          "definition": {
+            "name": "Expiry Date",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "fw8bHUQyCAb",
+          "sdkName": "warningSent",
+          "definition": {
+            "name": "Warning Sent",
+            "type": "checkbox",
+            "template": {}
+          }
+        }
+      ]
+    },
+    {
       "id": "tcnjc3ukuLz",
       "sdkName": "waterReadings",
       "name": "Water Readings",
@@ -521,60 +575,6 @@
               "numberFormat": "local",
               "decimalPlaces": 2
             }
-          }
-        }
-      ]
-    },
-    {
-      "id": "tkBHyxA1tKj",
-      "sdkName": "passwordMetadata",
-      "name": "Password Metadata",
-      "primaryFieldId": "f46zviY7tgu",
-      "fields": [
-        {
-          "id": "f46zviY7tgu",
-          "sdkName": "userEmail",
-          "definition": {
-            "name": "User Email",
-            "type": "email",
-            "template": {}
-          }
-        },
-        {
-          "id": "foXorRTcaR1",
-          "sdkName": "lastChanged",
-          "definition": {
-            "name": "Last Changed",
-            "type": "datetime",
-            "template": {
-              "timezone": "",
-              "dateFormat": "local",
-              "timeFormat": "12h",
-              "displayTimeZone": false
-            }
-          }
-        },
-        {
-          "id": "faSFnnWJJdm",
-          "sdkName": "expiryDate",
-          "definition": {
-            "name": "Expiry Date",
-            "type": "datetime",
-            "template": {
-              "timezone": "",
-              "dateFormat": "local",
-              "timeFormat": "12h",
-              "displayTimeZone": false
-            }
-          }
-        },
-        {
-          "id": "fw8bHUQyCAb",
-          "sdkName": "warningSent",
-          "definition": {
-            "name": "Warning Sent",
-            "type": "checkbox",
-            "template": {}
           }
         }
       ]

@@ -157,6 +157,26 @@ export type PaymentsRecordInput = {
   paymentTimestamp: string | Date | null;
 };
 
+/** A record in the "Password Metadata" table, as it is read back. */
+export type PasswordMetadataRecordType = {
+  id: string;
+  /** Primary field. "User Email" */
+  userEmail?: string;
+  /** "Last Changed". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  lastChanged?: string;
+  /** "Expiry Date". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  expiryDate?: string;
+  warningSent?: boolean;
+};
+
+/** What you may write when creating or updating a record in the "Password Metadata" table. */
+export type PasswordMetadataRecordInput = {
+  userEmail: string | null;
+  lastChanged: string | Date | null;
+  expiryDate: string | Date | null;
+  warningSent: string | boolean | null;
+};
+
 /** A record in the "Water Readings" table, as it is read back. */
 export type WaterReadingsRecordType = {
   id: string;
@@ -197,26 +217,6 @@ export type WaterReadingsRecordInput = {
   recordedBy: string | null;
   notes: string | null;
   amountPaid: string | number | null;
-};
-
-/** A record in the "Password Metadata" table, as it is read back. */
-export type PasswordMetadataRecordType = {
-  id: string;
-  /** Primary field. "User Email" */
-  userEmail?: string;
-  /** "Last Changed". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
-  lastChanged?: string;
-  /** "Expiry Date". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
-  expiryDate?: string;
-  warningSent?: boolean;
-};
-
-/** What you may write when creating or updating a record in the "Password Metadata" table. */
-export type PasswordMetadataRecordInput = {
-  userEmail: string | null;
-  lastChanged: string | Date | null;
-  expiryDate: string | Date | null;
-  warningSent: string | boolean | null;
 };
 
 /** A record in the "SMS Verification Codes" table, as it is read back. */
@@ -292,8 +292,8 @@ export interface ZiteAuthUser {
 export const zite = {
   customers: createTableClient<CustomersRecordType, CustomersRecordInput>('Customers'), // "Customers"
   payments: createTableClient<PaymentsRecordType, PaymentsRecordInput>('Payments'), // "Payments"
-  waterReadings: createTableClient<WaterReadingsRecordType, WaterReadingsRecordInput>('WaterReadings'), // "Water Readings"
   passwordMetadata: createTableClient<PasswordMetadataRecordType, PasswordMetadataRecordInput>('PasswordMetadata'), // "Password Metadata"
+  waterReadings: createTableClient<WaterReadingsRecordType, WaterReadingsRecordInput>('WaterReadings'), // "Water Readings"
   smsVerificationCodes: createTableClient<SmsVerificationCodesRecordType, SmsVerificationCodesRecordInput>('SmsVerificationCodes'), // "SMS Verification Codes"
   staffCredentials: createTableClient<StaffCredentialsRecordType, StaffCredentialsRecordInput>('StaffCredentials'), // "Staff Credentials"
   sql: createSqlClient(),

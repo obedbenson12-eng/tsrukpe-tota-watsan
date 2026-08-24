@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { Eye, EyeOff, LogIn, Lock, User, Droplets } from 'lucide-react';
+import { Eye, EyeOff, LogIn, Lock, User, Droplets, AlertTriangle } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { Input } from '@project/components/ui/input';
 import { Button } from '@project/components/ui/button';
 import { Label } from '@project/components/ui/label';
 
 export default function LoginPage() {
-  const { login } = useAuth();
+  const { login, daysUntilExpiry } = useAuth();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -21,11 +21,11 @@ export default function LoginPage() {
       return;
     }
     setLoading(true);
-    await new Promise((r) => setTimeout(r, 600));
-    const success = login(username.trim(), password);
-    if (!success) {
-      setError('Incorrect username or password. Please try again.');
+    const result = await login(username.trim(), password);
+    if (!result.success && !result.expired) {
+      setError(result.error ?? 'Incorrect username or password. Please try again.');
     }
+    // If expired, AuthContext will trigger the reset page via App.tsx
     setLoading(false);
   };
 
@@ -72,6 +72,14 @@ export default function LoginPage() {
             <p className="text-center text-muted-foreground text-sm font-medium mb-6">
               Sign in to access the management e-system
             </p>
+
+            {/* Expiry warning */}
+            {daysUntilExpiry !== null && daysUntilExpiry <= 14 && (
+              <div className="bg-amber-50 border border-amber-200 rounded-lg px-4 py-3 text-sm text-amber-700 text-center font-medium mb-5 flex items-center justify-center gap-2">
+                <AlertTriangle size={14} />
+                Password expires in {daysUntilExpiry} day{daysUntilExpiry !== 1 ? 's' : ''}
+              </div>
+            )}
 
             <form onSubmit={handleSubmit} className="space-y-5">
               {/* Username */}

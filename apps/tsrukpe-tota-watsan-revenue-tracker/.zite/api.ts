@@ -16,13 +16,17 @@ import type { default as _GetPaymentsEp } from '../src/api/getPayments';
 import type { default as _GetReadingsEp } from '../src/api/getReadings';
 import type { default as _GetStatsEp } from '../src/api/getStats';
 import type { default as _InitializeChargeEp } from '../src/api/initializeCharge';
+import type { default as _ResetPasswordEp } from '../src/api/resetPassword';
 import type { default as _SaveCustomerEp } from '../src/api/saveCustomer';
 import type { default as _SaveReadingEp } from '../src/api/saveReading';
 import type { default as _SendHolidayGreetingsEp } from '../src/api/sendHolidayGreetings';
+import type { default as _SendResetCodeEp } from '../src/api/sendResetCode';
+import type { default as _StaffLoginEp } from '../src/api/staffLogin';
 import type { default as _SubmitPaymentEp } from '../src/api/submitPayment';
 import type { default as _TrackVisitorEp } from '../src/api/trackVisitor';
 import type { default as _UpdateBillStatusEp } from '../src/api/updateBillStatus';
 import type { default as _VerifyPaystackPaymentEp } from '../src/api/verifyPaystackPayment';
+import type { default as _VerifyResetCodeEp } from '../src/api/verifyResetCode';
 
 type _AddOldDebtCfg = typeof _AddOldDebtEp;
 export type AddOldDebtInputType = NonNullable<_AddOldDebtCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_AddOldDebtCfg['execute']>[0]['input'];
@@ -94,6 +98,11 @@ export type InitializeChargeInputType = NonNullable<_InitializeChargeCfg['inputS
 export type InitializeChargeOutputType = Awaited<ReturnType<_InitializeChargeCfg['execute']>>;
 export const initializeCharge = createCaller<InitializeChargeInputType, InitializeChargeOutputType>('initializeCharge');
 
+type _ResetPasswordCfg = typeof _ResetPasswordEp;
+export type ResetPasswordInputType = NonNullable<_ResetPasswordCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_ResetPasswordCfg['execute']>[0]['input'];
+export type ResetPasswordOutputType = Awaited<ReturnType<_ResetPasswordCfg['execute']>>;
+export const resetPassword = createCaller<ResetPasswordInputType, ResetPasswordOutputType>('resetPassword');
+
 type _SaveCustomerCfg = typeof _SaveCustomerEp;
 export type SaveCustomerInputType = NonNullable<_SaveCustomerCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_SaveCustomerCfg['execute']>[0]['input'];
 export type SaveCustomerOutputType = Awaited<ReturnType<_SaveCustomerCfg['execute']>>;
@@ -108,6 +117,16 @@ type _SendHolidayGreetingsCfg = typeof _SendHolidayGreetingsEp;
 export type SendHolidayGreetingsInputType = NonNullable<_SendHolidayGreetingsCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_SendHolidayGreetingsCfg['execute']>[0]['input'];
 export type SendHolidayGreetingsOutputType = Awaited<ReturnType<_SendHolidayGreetingsCfg['execute']>>;
 export const sendHolidayGreetings = createCaller<SendHolidayGreetingsInputType, SendHolidayGreetingsOutputType>('sendHolidayGreetings');
+
+type _SendResetCodeCfg = typeof _SendResetCodeEp;
+export type SendResetCodeInputType = NonNullable<_SendResetCodeCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_SendResetCodeCfg['execute']>[0]['input'];
+export type SendResetCodeOutputType = Awaited<ReturnType<_SendResetCodeCfg['execute']>>;
+export const sendResetCode = createCaller<SendResetCodeInputType, SendResetCodeOutputType>('sendResetCode');
+
+type _StaffLoginCfg = typeof _StaffLoginEp;
+export type StaffLoginInputType = NonNullable<_StaffLoginCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_StaffLoginCfg['execute']>[0]['input'];
+export type StaffLoginOutputType = Awaited<ReturnType<_StaffLoginCfg['execute']>>;
+export const staffLogin = createCaller<StaffLoginInputType, StaffLoginOutputType>('staffLogin');
 
 type _SubmitPaymentCfg = typeof _SubmitPaymentEp;
 export type SubmitPaymentInputType = NonNullable<_SubmitPaymentCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_SubmitPaymentCfg['execute']>[0]['input'];
@@ -129,6 +148,11 @@ export type VerifyPaystackPaymentInputType = NonNullable<_VerifyPaystackPaymentC
 export type VerifyPaystackPaymentOutputType = Awaited<ReturnType<_VerifyPaystackPaymentCfg['execute']>>;
 export const verifyPaystackPayment = createCaller<VerifyPaystackPaymentInputType, VerifyPaystackPaymentOutputType>('verifyPaystackPayment');
 
+type _VerifyResetCodeCfg = typeof _VerifyResetCodeEp;
+export type VerifyResetCodeInputType = NonNullable<_VerifyResetCodeCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_VerifyResetCodeCfg['execute']>[0]['input'];
+export type VerifyResetCodeOutputType = Awaited<ReturnType<_VerifyResetCodeCfg['execute']>>;
+export const verifyResetCode = createCaller<VerifyResetCodeInputType, VerifyResetCodeOutputType>('verifyResetCode');
+
 
 export const api = {
   addOldDebt,
@@ -145,11 +169,15 @@ export const api = {
   getReadings,
   getStats,
   initializeCharge,
+  resetPassword,
   saveCustomer,
   saveReading,
   sendHolidayGreetings,
+  sendResetCode,
+  staffLogin,
   submitPayment,
   trackVisitor,
   updateBillStatus,
   verifyPaystackPayment,
+  verifyResetCode,
 };

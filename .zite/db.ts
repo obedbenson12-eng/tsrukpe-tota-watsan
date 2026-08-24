@@ -199,6 +199,67 @@ export type WaterReadingsRecordInput = {
   amountPaid: string | number | null;
 };
 
+/** A record in the "Password Metadata" table, as it is read back. */
+export type PasswordMetadataRecordType = {
+  id: string;
+  /** Primary field. "User Email" */
+  userEmail?: string;
+  /** "Last Changed". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  lastChanged?: string;
+  /** "Expiry Date". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  expiryDate?: string;
+  warningSent?: boolean;
+};
+
+/** What you may write when creating or updating a record in the "Password Metadata" table. */
+export type PasswordMetadataRecordInput = {
+  userEmail: string | null;
+  lastChanged: string | Date | null;
+  expiryDate: string | Date | null;
+  warningSent: string | boolean | null;
+};
+
+/** A record in the "SMS Verification Codes" table, as it is read back. */
+export type SmsVerificationCodesRecordType = {
+  id: string;
+  /** Primary field. "Phone Number" */
+  phoneNumber?: string;
+  code?: string;
+  /** "Expires At". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  expiresAt?: string;
+  verified?: boolean;
+  /** Read-only. "Created At". Auto-set when record was created (ISO 8601) */
+  createdAt?: string;
+};
+
+/** What you may write when creating or updating a record in the "SMS Verification Codes" table. */
+export type SmsVerificationCodesRecordInput = {
+  phoneNumber: string | null;
+  code: string | null;
+  expiresAt: string | Date | null;
+  verified: string | boolean | null;
+};
+
+/** A record in the "Staff Credentials" table, as it is read back. */
+export type StaffCredentialsRecordType = {
+  id: string;
+  /** Primary field. "Username" */
+  username?: string;
+  passwordHash?: string;
+  phoneNumber?: string;
+  staffName?: string;
+  isActive?: boolean;
+};
+
+/** What you may write when creating or updating a record in the "Staff Credentials" table. */
+export type StaffCredentialsRecordInput = {
+  username: string | null;
+  passwordHash: string | null;
+  phoneNumber: string | null;
+  staffName: string | null;
+  isActive: string | boolean | null;
+};
+
 export interface NotificationLink {
   path?: string;
   params?: Record<string, string>;
@@ -232,6 +293,9 @@ export const zite = {
   customers: createTableClient<CustomersRecordType, CustomersRecordInput>('Customers'), // "Customers"
   payments: createTableClient<PaymentsRecordType, PaymentsRecordInput>('Payments'), // "Payments"
   waterReadings: createTableClient<WaterReadingsRecordType, WaterReadingsRecordInput>('WaterReadings'), // "Water Readings"
+  passwordMetadata: createTableClient<PasswordMetadataRecordType, PasswordMetadataRecordInput>('PasswordMetadata'), // "Password Metadata"
+  smsVerificationCodes: createTableClient<SmsVerificationCodesRecordType, SmsVerificationCodesRecordInput>('SmsVerificationCodes'), // "SMS Verification Codes"
+  staffCredentials: createTableClient<StaffCredentialsRecordType, StaffCredentialsRecordInput>('StaffCredentials'), // "Staff Credentials"
   sql: createSqlClient(),
   auth: createAuthClient<ZiteAuthUser>(),
 };

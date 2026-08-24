@@ -5,6 +5,7 @@ import { AuthProvider, useAuth } from './contexts/AuthContext';
 import Header from './components/Header';
 import Footer from './components/Footer';
 import LoginPage from './pages/LoginPage';
+import ResetPasswordPage from './pages/ResetPasswordPage';
 import SplashScreen from './components/SplashScreen';
 import { useVisitorTracking } from './hooks/useVisitorTracking';
 
@@ -28,8 +29,13 @@ function PageSpinner() {
 }
 
 function ProtectedLayout() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isExpired, expiredUsername, clearExpired } = useAuth();
   useVisitorTracking();
+
+  // Show password reset page when password has expired
+  if (isExpired) {
+    return <ResetPasswordPage username={expiredUsername} onComplete={clearExpired} />;
+  }
 
   if (!isAuthenticated) return <LoginPage />;
 

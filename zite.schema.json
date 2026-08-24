@@ -524,6 +524,178 @@
           }
         }
       ]
+    },
+    {
+      "id": "tkBHyxA1tKj",
+      "sdkName": "passwordMetadata",
+      "name": "Password Metadata",
+      "primaryFieldId": "f46zviY7tgu",
+      "fields": [
+        {
+          "id": "f46zviY7tgu",
+          "sdkName": "userEmail",
+          "definition": {
+            "name": "User Email",
+            "type": "email",
+            "template": {}
+          }
+        },
+        {
+          "id": "foXorRTcaR1",
+          "sdkName": "lastChanged",
+          "definition": {
+            "name": "Last Changed",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "faSFnnWJJdm",
+          "sdkName": "expiryDate",
+          "definition": {
+            "name": "Expiry Date",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "fw8bHUQyCAb",
+          "sdkName": "warningSent",
+          "definition": {
+            "name": "Warning Sent",
+            "type": "checkbox",
+            "template": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "tafHVbwqb8Q",
+      "sdkName": "smsVerificationCodes",
+      "name": "SMS Verification Codes",
+      "primaryFieldId": "fvA4482umHB",
+      "fields": [
+        {
+          "id": "fvA4482umHB",
+          "sdkName": "phoneNumber",
+          "definition": {
+            "name": "Phone Number",
+            "type": "phone_number",
+            "template": {}
+          }
+        },
+        {
+          "id": "faXSnrrcmHx",
+          "sdkName": "code",
+          "definition": {
+            "name": "Code",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fnLSRPngyxb",
+          "sdkName": "expiresAt",
+          "definition": {
+            "name": "Expires At",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "fnMDKoqUV9k",
+          "sdkName": "verified",
+          "definition": {
+            "name": "Verified",
+            "type": "checkbox",
+            "template": {}
+          }
+        },
+        {
+          "id": "ffHzWxp7K4F",
+          "sdkName": "createdAt",
+          "definition": {
+            "name": "Created At",
+            "type": "created_at",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "tuhvRA4uoyc",
+      "sdkName": "staffCredentials",
+      "name": "Staff Credentials",
+      "primaryFieldId": "f4r27tqW8mD",
+      "fields": [
+        {
+          "id": "f4r27tqW8mD",
+          "sdkName": "username",
+          "definition": {
+            "name": "Username",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fnS9c6A5R2P",
+          "sdkName": "passwordHash",
+          "definition": {
+            "name": "Password Hash",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f7Lgqi1ZkFr",
+          "sdkName": "phoneNumber",
+          "definition": {
+            "name": "Phone Number",
+            "type": "phone_number",
+            "template": {}
+          }
+        },
+        {
+          "id": "faKUazvXKHG",
+          "sdkName": "staffName",
+          "definition": {
+            "name": "Staff Name",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fsCLSbcah4W",
+          "sdkName": "isActive",
+          "definition": {
+            "name": "Is Active",
+            "type": "checkbox",
+            "template": {
+              "defaultValue": true
+            }
+          }
+        }
+      ]
     }
   ]
 }

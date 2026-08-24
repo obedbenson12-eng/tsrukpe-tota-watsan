@@ -24,23 +24,32 @@ export default createEndpoint({
     })),
   }),
   execute: async () => {
-    const result = await zite.waterReadings.findAll({ limit: 500 });
+    const { rows } = await zite.sql({
+      query: `
+        SELECT id, "readingId", "customerName", "meterNumber", "readingMonth",
+               "previousReading", "currentReading", "unitsConsumed", "ratePerUnit",
+               "amountDue", "billStatus", "recordedBy", "notes", "amountPaid"
+        FROM "WaterReadings"
+        ORDER BY created_at DESC
+        LIMIT 500
+      `,
+    });
     return {
-      readings: result.records.map((r) => ({
-        id: r.id,
-        readingId: typeof r.readingId === 'string' ? r.readingId : String(r.readingId ?? ''),
-        customerName: r.customerName,
-        meterNumber: r.meterNumber,
-        readingMonth: r.readingMonth,
-        previousReading: r.previousReading,
-        currentReading: r.currentReading,
-        unitsConsumed: r.unitsConsumed,
-        ratePerUnit: r.ratePerUnit,
-        amountDue: r.amountDue,
-        billStatus: r.billStatus,
-        recordedBy: r.recordedBy,
-        notes: r.notes,
-        amountPaid: r.amountPaid,
+      readings: rows.map((r: any) => ({
+        id: String(r.id),
+        readingId: r.readingId != null ? String(r.readingId) : undefined,
+        customerName: r.customerName ?? undefined,
+        meterNumber: r.meterNumber ?? undefined,
+        readingMonth: r.readingMonth ? String(r.readingMonth) : undefined,
+        previousReading: r.previousReading != null ? Number(r.previousReading) : undefined,
+        currentReading: r.currentReading != null ? Number(r.currentReading) : undefined,
+        unitsConsumed: r.unitsConsumed != null ? Number(r.unitsConsumed) : undefined,
+        ratePerUnit: r.ratePerUnit != null ? Number(r.ratePerUnit) : undefined,
+        amountDue: r.amountDue != null ? Number(r.amountDue) : undefined,
+        billStatus: r.billStatus ?? undefined,
+        recordedBy: r.recordedBy ?? undefined,
+        notes: r.notes ?? undefined,
+        amountPaid: r.amountPaid != null ? Number(r.amountPaid) : undefined,
       })),
     };
   },

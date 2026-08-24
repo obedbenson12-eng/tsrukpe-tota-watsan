@@ -27,27 +27,38 @@ export default createEndpoint({
     hasMore: z.boolean(),
   }),
   execute: async ({ input }) => {
-    const result = await zite.payments.findAll({
-      offset: input.offset ?? 0,
-      limit: input.limit ?? 200,
+    const lim = input.limit ?? 200;
+    const off = input.offset ?? 0;
+    const { rows } = await zite.sql({
+      query: `
+        SELECT id, "fullName", "housePlotNumber", "phoneNumber", "amountPaid",
+               "paymentType", "paymentMethod", "paymentDate", "receiptNumber",
+               "status", "collectedBy", "notes", "paymentTimestamp"
+        FROM "Payments"
+        ORDER BY created_at DESC
+        LIMIT $1 OFFSET $2
+      `,
+      params: [lim + 1, off],
     });
+    const hasMore = rows.length > lim;
+    const page = hasMore ? rows.slice(0, lim) : rows;
     return {
-      payments: result.records.map((r) => ({
-        id: r.id,
+      payments: page.map((r: any) => ({
+        id: String(r.id),
         fullName: r.fullName ?? undefined,
         housePlotNumber: r.housePlotNumber ?? undefined,
         phoneNumber: r.phoneNumber ?? undefined,
-        amountPaid: r.amountPaid ?? undefined,
+        amountPaid: r.amountPaid != null ? Number(r.amountPaid) : undefined,
         paymentType: r.paymentType ?? undefined,
         paymentMethod: r.paymentMethod ?? undefined,
-        paymentDate: r.paymentDate ?? undefined,
+        paymentDate: r.paymentDate ? String(r.paymentDate) : undefined,
         receiptNumber: r.receiptNumber ?? undefined,
         status: r.status ?? undefined,
         collectedBy: r.collectedBy ?? undefined,
         notes: r.notes ?? undefined,
-        paymentTimestamp: r.paymentTimestamp ?? undefined,
+        paymentTimestamp: r.paymentTimestamp ? String(r.paymentTimestamp) : undefined,
       })),
-      hasMore: result.hasMore,
+      hasMore,
     };
   },
 });

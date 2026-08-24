@@ -24,23 +24,32 @@ export default createEndpoint({
     })),
   }),
   execute: async () => {
-    const result = await zite.customers.findAll({ limit: 500 });
+    const { rows } = await zite.sql({
+      query: `
+        SELECT id, "fullName", "location", "phoneNumber", "email",
+               "connectionType", "status", "meterNumber", "dateRegistered",
+               "notes", "postalAddress", "houseNumber", "areaCode", "creditBalance"
+        FROM "Customers"
+        ORDER BY created_at DESC
+        LIMIT 500
+      `,
+    });
     return {
-      customers: result.records.map((r) => ({
-        id: r.id,
-        fullName: r.fullName,
-        location: r.location,
-        phoneNumber: r.phoneNumber,
-        email: r.email,
-        connectionType: r.connectionType,
-        status: r.status,
-        meterNumber: r.meterNumber,
-        dateRegistered: r.dateRegistered,
-        notes: r.notes,
-        postalAddress: r.postalAddress,
-        houseNumber: r.houseNumber,
-        areaCode: r.areaCode,
-        creditBalance: r.creditBalance ?? 0,
+      customers: rows.map((r: any) => ({
+        id: String(r.id),
+        fullName: r.fullName ?? undefined,
+        location: r.location ?? undefined,
+        phoneNumber: r.phoneNumber ?? undefined,
+        email: r.email ?? undefined,
+        connectionType: r.connectionType ?? undefined,
+        status: r.status ?? undefined,
+        meterNumber: r.meterNumber ?? undefined,
+        dateRegistered: r.dateRegistered ? String(r.dateRegistered) : undefined,
+        notes: r.notes ?? undefined,
+        postalAddress: r.postalAddress ?? undefined,
+        houseNumber: r.houseNumber ?? undefined,
+        areaCode: r.areaCode ?? undefined,
+        creditBalance: Number(r.creditBalance ?? 0),
       })),
     };
   },

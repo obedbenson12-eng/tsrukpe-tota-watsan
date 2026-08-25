@@ -7,6 +7,7 @@ import type { default as _CheckDisconnectEp } from '../src/api/checkDisconnect';
 import type { default as _CheckGpsAddressEp } from '../src/api/checkGpsAddress';
 import type { default as _CheckMeterFeeEp } from '../src/api/checkMeterFee';
 import type { default as _GenerateMeterFeesEp } from '../src/api/generateMeterFees';
+import type { default as _GetAccountingReportEp } from '../src/api/getAccountingReport';
 import type { default as _GetAlertsEp } from '../src/api/getAlerts';
 import type { default as _GetCustomerBillEp } from '../src/api/getCustomerBill';
 import type { default as _GetCustomerBillSheetsEp } from '../src/api/getCustomerBillSheets';
@@ -52,6 +53,11 @@ type _GenerateMeterFeesCfg = typeof _GenerateMeterFeesEp;
 export type GenerateMeterFeesInputType = NonNullable<_GenerateMeterFeesCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_GenerateMeterFeesCfg['execute']>[0]['input'];
 export type GenerateMeterFeesOutputType = Awaited<ReturnType<_GenerateMeterFeesCfg['execute']>>;
 export const generateMeterFees = createCaller<GenerateMeterFeesInputType, GenerateMeterFeesOutputType>('generateMeterFees');
+
+type _GetAccountingReportCfg = typeof _GetAccountingReportEp;
+export type GetAccountingReportInputType = NonNullable<_GetAccountingReportCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_GetAccountingReportCfg['execute']>[0]['input'];
+export type GetAccountingReportOutputType = Awaited<ReturnType<_GetAccountingReportCfg['execute']>>;
+export const getAccountingReport = createCaller<GetAccountingReportInputType, GetAccountingReportOutputType>('getAccountingReport');
 
 type _GetAlertsCfg = typeof _GetAlertsEp;
 export type GetAlertsInputType = NonNullable<_GetAlertsCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_GetAlertsCfg['execute']>[0]['input'];
@@ -160,6 +166,7 @@ export const api = {
   checkGpsAddress,
   checkMeterFee,
   generateMeterFees,
+  getAccountingReport,
   getAlerts,
   getCustomerBill,
   getCustomerBillSheets,

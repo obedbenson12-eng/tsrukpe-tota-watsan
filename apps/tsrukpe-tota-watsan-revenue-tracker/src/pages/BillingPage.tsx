@@ -13,7 +13,7 @@ import { Skeleton } from '@project/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@project/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@project/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@project/components/ui/tabs';
-import { Gauge, Plus, Search, CheckCircle, Clock, AlertCircle, X, UserCheck, Zap, MapPin, Wallet, WifiOff, ArrowRight, Loader2, History } from 'lucide-react';
+import { Gauge, Plus, Search, CheckCircle, Clock, AlertCircle, X, UserCheck, Zap, MapPin, Wallet, WifiOff, ArrowRight, Loader2, History, TrendingUp } from 'lucide-react';
 import { toast } from 'sonner';
 import BillSheet, { BillSheetData } from '@/components/BillSheet';
 
@@ -303,6 +303,9 @@ export default function BillingPage() {
             <p className="text-muted-foreground text-sm mt-0.5">1 unit = GHC {RATE}.00 + GHC {METER_FEE}.00 meter fee · Track meter readings & bills</p>
           </div>
           <div className="flex gap-1.5 flex-wrap justify-end">
+            <Button onClick={() => navigate('/accounting-report')} variant="outline" size="sm" className="font-semibold flex items-center gap-1.5 border-primary/30 text-primary hover:bg-primary/5 text-xs">
+              <TrendingUp size={13} /> Report
+            </Button>
             <Button onClick={() => openAdd('old')} variant="outline" size="sm" className="font-semibold flex items-center gap-1.5 border-amber-300 text-amber-700 hover:bg-amber-50 text-xs">
               <History size={13} /> Old Debt
             </Button>

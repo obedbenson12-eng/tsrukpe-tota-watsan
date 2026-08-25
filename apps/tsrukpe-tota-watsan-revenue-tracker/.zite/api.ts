@@ -6,6 +6,7 @@ import type { default as _AddOldDebtEp } from '../src/api/addOldDebt';
 import type { default as _CheckDisconnectEp } from '../src/api/checkDisconnect';
 import type { default as _CheckGpsAddressEp } from '../src/api/checkGpsAddress';
 import type { default as _CheckMeterFeeEp } from '../src/api/checkMeterFee';
+import type { default as _DownloadAccountingReportEp } from '../src/api/downloadAccountingReport';
 import type { default as _GenerateMeterFeesEp } from '../src/api/generateMeterFees';
 import type { default as _GetAccountingReportEp } from '../src/api/getAccountingReport';
 import type { default as _GetAlertsEp } from '../src/api/getAlerts';
@@ -48,6 +49,11 @@ type _CheckMeterFeeCfg = typeof _CheckMeterFeeEp;
 export type CheckMeterFeeInputType = NonNullable<_CheckMeterFeeCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_CheckMeterFeeCfg['execute']>[0]['input'];
 export type CheckMeterFeeOutputType = Awaited<ReturnType<_CheckMeterFeeCfg['execute']>>;
 export const checkMeterFee = createCaller<CheckMeterFeeInputType, CheckMeterFeeOutputType>('checkMeterFee');
+
+type _DownloadAccountingReportCfg = typeof _DownloadAccountingReportEp;
+export type DownloadAccountingReportInputType = NonNullable<_DownloadAccountingReportCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_DownloadAccountingReportCfg['execute']>[0]['input'];
+export type DownloadAccountingReportOutputType = Awaited<ReturnType<_DownloadAccountingReportCfg['execute']>>;
+export const downloadAccountingReport = createCaller<DownloadAccountingReportInputType, DownloadAccountingReportOutputType>('downloadAccountingReport');
 
 type _GenerateMeterFeesCfg = typeof _GenerateMeterFeesEp;
 export type GenerateMeterFeesInputType = NonNullable<_GenerateMeterFeesCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_GenerateMeterFeesCfg['execute']>[0]['input'];
@@ -165,6 +171,7 @@ export const api = {
   checkDisconnect,
   checkGpsAddress,
   checkMeterFee,
+  downloadAccountingReport,
   generateMeterFees,
   getAccountingReport,
   getAlerts,

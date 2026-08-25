@@ -17,7 +17,9 @@ export default createEndpoint({
   }),
   execute: async ({ input }) => {
     const now = new Date();
-    const billingMonth = input.month || `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
+    // Store as next month so the display (which subtracts 1 month) shows the correct current month
+    const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+    const billingMonth = input.month || `${nextMonth.getFullYear()}-${String(nextMonth.getMonth() + 1).padStart(2, '0')}-01`;
 
     // Find all Inactive customers
     const { records: customers } = await zite.customers.findAll({

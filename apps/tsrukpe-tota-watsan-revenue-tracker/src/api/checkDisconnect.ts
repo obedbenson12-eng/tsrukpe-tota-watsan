@@ -86,7 +86,8 @@ export default createEndpoint({
 
       const daysDiff = (now.getTime() - disconnectStart.getTime()) / (1000 * 60 * 60 * 24);
 
-      if (daysDiff >= DAYS_BEFORE_DISCONNECT) {
+      // +1 so Aug 1 = day 1, Aug 30 = day 30 (the WATSAN disconnect day)
+      if (daysDiff + 1 >= DAYS_BEFORE_DISCONNECT) {
         const customerId = String(row.customerId);
         const fullName = String(row.fullName ?? '');
         const phoneNumber = String(row.phoneNumber ?? '');

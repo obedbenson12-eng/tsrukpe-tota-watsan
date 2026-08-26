@@ -74,7 +74,8 @@ export default createEndpoint({
 
       // Count days from the 1st of the month after billing (disconnection countdown starts then)
       const disconnectStart = new Date(billDate.getFullYear(), billDate.getMonth() + 1, 1);
-      const days = (now.getTime() - disconnectStart.getTime()) / (1000 * 60 * 60 * 24);
+      // +1 so Aug 1 = day 1, Aug 26 = day 26, Aug 30 = day 30
+      const days = (now.getTime() - disconnectStart.getTime()) / (1000 * 60 * 60 * 24) + 1;
       const amountOwed = Math.max(0, (r.amountDue ?? 0) - (r.amountPaid ?? 0));
       const existing = customerOldestBill[r.customerName];
 

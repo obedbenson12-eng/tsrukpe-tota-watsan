@@ -13,67 +13,63 @@ const safeNum = (n: unknown) => {
   return Number.isFinite(v) ? v : 0;
 };
 
+function formatMonth(ym: string) {
+  if (!ym || ym.length < 7) return ym;
+  const [y, m] = ym.split('-');
+  const d = new Date(Number(y), Number(m) - 1, 1);
+  return d.toLocaleDateString('en-GH', { month: 'long', year: 'numeric' });
+}
+
 export default createEndpoint({
-  description: 'Generates a PDF accounting report for all billing months',
-  inputSchema: z.object({}),
+  description: 'Generates a PDF accounting report for a selected month',
+  inputSchema: z.object({
+    month: z.string(),
+  }),
   outputSchema: z.object({ url: z.string() }),
-  execute: async () => {
+  execute: async ({ input }) => {
+    // Get per-customer breakdown for the selected month
     const { rows } = await zite.sql({
       query: `
         SELECT
-          to_char("readingMonth", 'YYYY-MM') AS month,
-          COUNT(*) AS "billCount",
-          COALESCE(SUM("amountDue"), 0) AS "totalBilled",
-          COALESCE(SUM("amountPaid"), 0) AS "totalCollected"
-        FROM "WaterReadings"
-        WHERE "readingMonth" IS NOT NULL
-        GROUP BY 1
-        ORDER BY 1 DESC
+          c."name" AS "customerName",
+          c."meterNumber" AS "meterNumber",
+          wr."amountDue" AS "amountDue",
+          wr."amountPaid" AS "amountPaid",
+          wr."notes" AS "notes"
+        FROM "WaterReadings" wr
+        LEFT JOIN "Customers" c ON wr."customer" = c."id"
+        WHERE wr."readingMonth" IS NOT NULL
+          AND to_char(wr."readingMonth", 'YYYY-MM') = $1
+        ORDER BY c."name" ASC
       `,
+      params: [input.month],
     });
 
-    const months = rows.map(r => {
-      const totalBilled = safeNum(r.totalBilled);
-      const totalCollected = safeNum(r.totalCollected);
-      return {
-        month: String(r.month ?? ''),
-        billCount: safeNum(r.billCount),
-        totalBilled,
-        totalCollected,
-        outstanding: Math.max(0, totalBilled - totalCollected),
-        rate: totalBilled > 0 ? Math.round((totalCollected / totalBilled) * 1000) / 10 : 0,
-      };
-    });
+    const items = rows.map(r => ({
+      customerName: String(r.customerName ?? 'Unknown'),
+      meterNumber: String(r.meterNumber ?? '-'),
+      amountDue: safeNum(r.amountDue),
+      amountPaid: safeNum(r.amountPaid),
+      outstanding: Math.max(0, safeNum(r.amountDue) - safeNum(r.amountPaid)),
+      notes: String(r.notes ?? ''),
+    }));
 
-    const grand = months.reduce(
-      (a, m) => ({
-        billCount: a.billCount + m.billCount,
-        totalBilled: a.totalBilled + m.totalBilled,
-        totalCollected: a.totalCollected + m.totalCollected,
-        outstanding: a.outstanding + m.outstanding,
-      }),
-      { billCount: 0, totalBilled: 0, totalCollected: 0, outstanding: 0 }
-    );
-    const grandRate = grand.totalBilled > 0 ? Math.round((grand.totalCollected / grand.totalBilled) * 1000) / 10 : 0;
+    const totalBilled = items.reduce((s, i) => s + i.amountDue, 0);
+    const totalCollected = items.reduce((s, i) => s + i.amountPaid, 0);
+    const totalOutstanding = Math.max(0, totalBilled - totalCollected);
+    const rate = totalBilled > 0 ? Math.round((totalCollected / totalBilled) * 1000) / 10 : 0;
 
     const now = new Date();
     const reportDate = now.toLocaleDateString('en-GH', { day: 'numeric', month: 'long', year: 'numeric' });
+    const monthLabel = formatMonth(input.month);
 
-    const formatMonth = (ym: string) => {
-      if (!ym || ym.length < 7) return ym;
-      const [y, m] = ym.split('-');
-      const d = new Date(Number(y), Number(m) - 1, 1);
-      return d.toLocaleDateString('en-GH', { month: 'long', year: 'numeric' });
-    };
-
-    const rowsHtml = months.map((m, i) => `
+    const rowsHtml = items.map((item, i) => `
       <tr class="${i % 2 === 0 ? 'even' : 'odd'}">
-        <td class="month">${escapeHtml(formatMonth(m.month))}</td>
-        <td class="num">${m.billCount}</td>
-        <td class="num">${m.totalBilled.toFixed(2)}</td>
-        <td class="num">${m.totalCollected.toFixed(2)}</td>
-        <td class="num outstanding">${m.outstanding.toFixed(2)}</td>
-        <td class="num rate">${m.rate}%</td>
+        <td class="name">${escapeHtml(item.customerName)}</td>
+        <td class="num">${escapeHtml(item.meterNumber)}</td>
+        <td class="num">${item.amountDue.toFixed(2)}</td>
+        <td class="num">${item.amountPaid.toFixed(2)}</td>
+        <td class="num outstanding">${item.outstanding.toFixed(2)}</td>
       </tr>
     `).join('');
 
@@ -110,9 +106,8 @@ export default createEndpoint({
     thead th:last-child { border-radius: 0 6px 0 0; }
     tbody td { padding: 9px 10px; border-bottom: 1px solid #e8ecf0; font-size: 9.5pt; }
     tbody td.num { text-align: right; }
-    tbody td.month { font-weight: 600; }
+    tbody td.name { font-weight: 600; }
     tbody td.outstanding { color: #dc2626; font-weight: 600; }
-    tbody td.rate { font-weight: 600; }
     tr.even { background: #f8fafc; }
     tr.odd { background: #fff; }
 
@@ -132,7 +127,7 @@ export default createEndpoint({
   <div class="header">
     <div class="header-left">
       <h1>TSRUKPE-TOTA WATER &amp; SANITATION</h1>
-      <p>Monthly Accounting &amp; Revenue Report</p>
+      <p>Accounting Report — ${escapeHtml(monthLabel)}</p>
     </div>
     <div class="header-right">
       <p class="date">${escapeHtml(reportDate)}</p>
@@ -142,47 +137,44 @@ export default createEndpoint({
 
   <div class="summary">
     <div class="summary-card">
-      <div class="value">GHC ${grand.totalBilled.toFixed(2)}</div>
-      <div class="label">Total Billed (All Months)</div>
+      <div class="value">GHC ${totalBilled.toFixed(2)}</div>
+      <div class="label">Total Billed</div>
     </div>
     <div class="summary-card highlight">
-      <div class="value">GHC ${grand.totalCollected.toFixed(2)}</div>
-      <div class="label">Total Revenue Collected</div>
+      <div class="value">GHC ${totalCollected.toFixed(2)}</div>
+      <div class="label">Total Collected</div>
     </div>
     <div class="summary-card danger">
-      <div class="value">GHC ${grand.outstanding.toFixed(2)}</div>
-      <div class="label">Outstanding Balance</div>
+      <div class="value">GHC ${totalOutstanding.toFixed(2)}</div>
+      <div class="label">Outstanding</div>
     </div>
   </div>
 
   <div class="note-box">
-    <strong>Report Summary:</strong> This report covers <strong>${months.length} billing month${months.length !== 1 ? 's' : ''}</strong> with a total of <strong>${grand.billCount} bills</strong> issued.
-    The overall collection rate is <strong>${grandRate}%</strong>.
-    ${grand.outstanding > 0 ? `A total of <strong>GHC ${grand.outstanding.toFixed(2)}</strong> remains uncollected across all months.` : 'All billed amounts have been fully collected.'}
+    <strong>Report Summary:</strong> For <strong>${escapeHtml(monthLabel)}</strong>, a total of <strong>${items.length} bills</strong> were issued.
+    The collection rate is <strong>${rate}%</strong>.
+    ${totalOutstanding > 0 ? `A total of <strong>GHC ${totalOutstanding.toFixed(2)}</strong> remains uncollected.` : 'All billed amounts have been fully collected.'}
   </div>
 
-  <p class="section-title">Monthly Breakdown</p>
+  <p class="section-title">Customer Billing Details</p>
 
   <table>
     <thead>
       <tr>
-        <th>Billing Month</th>
-        <th class="num">No. of Bills</th>
-        <th class="num">Total Billed (GHC)</th>
-        <th class="num">Collected (GHC)</th>
-        <th class="num">Outstanding (GHC)</th>
-        <th class="num">Collection Rate</th>
+        <th>Customer</th>
+        <th class="num">Meter No.</th>
+        <th class="num">Billed (GHC)</th>
+        <th class="num">Paid (GHC)</th>
+        <th class="num">Owing (GHC)</th>
       </tr>
     </thead>
     <tbody>${rowsHtml}</tbody>
     <tfoot>
       <tr>
-        <td>GRAND TOTAL</td>
-        <td class="num">${grand.billCount}</td>
-        <td class="num">${grand.totalBilled.toFixed(2)}</td>
-        <td class="num">${grand.totalCollected.toFixed(2)}</td>
-        <td class="num outstanding">${grand.outstanding.toFixed(2)}</td>
-        <td class="num">${grandRate}%</td>
+        <td colspan="2">TOTAL (${items.length} bills)</td>
+        <td class="num">${totalBilled.toFixed(2)}</td>
+        <td class="num">${totalCollected.toFixed(2)}</td>
+        <td class="num outstanding">${totalOutstanding.toFixed(2)}</td>
       </tr>
     </tfoot>
   </table>
@@ -190,14 +182,14 @@ export default createEndpoint({
   <div class="footer">
     <p class="org">Tsrukpe-Tota Water &amp; Sanitation Committee (WATSAN)</p>
     <p>This is a system-generated report. All amounts are in Ghana Cedis (GHC). For enquiries call +233591189163.</p>
-    <p>Report generated on ${escapeHtml(reportDate)} · Covers ${months.length > 0 ? escapeHtml(formatMonth(months[months.length - 1].month)) + ' to ' + escapeHtml(formatMonth(months[0].month)) : 'N/A'}</p>
+    <p>Report generated on ${escapeHtml(reportDate)}</p>
   </div>
 </body>
 </html>`;
 
     const { url } = await ZitePdf.renderHtml({
       html,
-      filename: `WATSAN_Accounting_Report_${now.toISOString().slice(0, 10)}.pdf`,
+      filename: `WATSAN_Report_${input.month}.pdf`,
     });
 
     return { url };

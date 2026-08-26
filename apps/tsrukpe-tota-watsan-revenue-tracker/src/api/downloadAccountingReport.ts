@@ -74,18 +74,17 @@ export default createEndpoint({
     const { rows: custRows } = await zite.sql({
       query: `
         SELECT
-          c."name" AS "customerName",
-          c."meterNumber" AS "meterNumber",
+          wr."customerName" AS "customerName",
+          wr."meterNumber" AS "meterNumber",
           SUM(wr."amountDue") AS "amountDue",
           SUM(wr."amountPaid") AS "amountPaid",
           COUNT(*) AS "bills"
         FROM "WaterReadings" wr
-        LEFT JOIN "Customers" c ON wr."customer" = c."id"
         WHERE wr."readingMonth" IS NOT NULL
           AND to_char(wr."readingMonth", 'YYYY-MM') >= $1
           AND to_char(wr."readingMonth", 'YYYY-MM') <= $2
-        GROUP BY c."name", c."meterNumber"
-        ORDER BY c."name" ASC
+        GROUP BY wr."customerName", wr."meterNumber"
+        ORDER BY wr."customerName" ASC
       `,
       params: [input.fromMonth, input.toMonth],
     });

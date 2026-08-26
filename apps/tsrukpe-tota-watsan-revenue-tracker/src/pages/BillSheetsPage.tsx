@@ -104,6 +104,15 @@ export default function BillSheetsPage() {
     setSheetOpen(true);
   };
 
+  const handleMonthChange = (month: string) => {
+    setBillMonthFilter(month);
+    if (!selectedCustomer || !month || month === 'all') return;
+    const monthBill = (bills as Bill[]).find(b => (b.readingMonth ?? '').slice(0, 7) === month && !(b.notes ?? '').includes('Old debt from manual records'));
+    if (monthBill) {
+      openBillSheet(monthBill);
+    }
+  };
+
   const searchLower = search.toLowerCase().trim();
   const filtered = customers.filter(c => {
     if (!searchLower) return true;
@@ -132,7 +141,7 @@ export default function BillSheetsPage() {
             Search for a customer to view and print their monthly bill sheets
           </p>
         </div>
-        <Input type="month" value={billMonthFilter === 'all' ? '' : billMonthFilter} onChange={e => setBillMonthFilter(e.target.value || 'all')} className="w-40 bg-card" />
+        <Input type="month" value={billMonthFilter === 'all' ? '' : billMonthFilter} onChange={e => handleMonthChange(e.target.value || 'all')} className="w-40 bg-card" />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">

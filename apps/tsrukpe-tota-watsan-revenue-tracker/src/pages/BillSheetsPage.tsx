@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { getCustomers, GetCustomersOutputType } from 'zitejs/api';
 import { getCustomerBillSheets, GetCustomerBillSheetsOutputType } from 'zitejs/api';
 import { Input } from '@project/components/ui/input';
@@ -40,6 +40,10 @@ export default function BillSheetsPage() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [oldDebtTotal, setOldDebtTotal] = useState(0);
   const [billMonthFilter, setBillMonthFilter] = useState(() => new Date().toISOString().slice(0, 7));
+  const billMonthFilterRef = useRef(billMonthFilter);
+
+  // Keep ref in sync
+  useEffect(() => { billMonthFilterRef.current = billMonthFilter; }, [billMonthFilter]);
 
   useEffect(() => {
     getCustomers({}).then(r => {
@@ -48,43 +52,47 @@ export default function BillSheetsPage() {
     });
   }, []);
 
+  const autoOpenBill = useCallback((billList: Bill[], month: string, name: string, customer: GetCustomerBillSheetsOutputType['customer'], debt: number) => {
+    const monthBill = billList.find(b => (b.readingMonth ?? '').slice(0, 7) === month && !(b.notes ?? '').includes('Old debt from manual records'));
+    if (monthBill) {
+      const isOldDebt = false;
+      setBillSheet({
+        readingId: monthBill.readingId,
+        customerName: name,
+        meterNumber: customer?.meterNumber,
+        location: customer?.location,
+        readingMonth: monthBill.readingMonth,
+        previousReading: monthBill.previousReading ?? 0,
+        currentReading: monthBill.currentReading ?? 0,
+        unitsConsumed: monthBill.unitsConsumed ?? 0,
+        amountDue: monthBill.amountDue ?? 0,
+        recordedBy: monthBill.recordedBy,
+        notes: monthBill.notes,
+        isOldDebt,
+        oldDebtTotal: debt,
+      });
+      setSheetOpen(true);
+    }
+  }, []);
+
   const selectCustomer = useCallback((name: string) => {
     setSelectedCustomer(name);
     setLoadingBills(true);
     setBills([]);
     getCustomerBillSheets({ customerName: name }).then(r => {
-      setBills(r.bills);
+      const loadedBills = r.bills as Bill[];
+      setBills(loadedBills);
       setCustomerInfo(r.customer);
       setOldDebtTotal(r.oldDebtTotal);
       setLoadingBills(false);
 
-      // Auto-open the bill sheet for the selected month
-      setBillMonthFilter(prev => {
-        const month = prev && prev !== 'all' ? prev : new Date().toISOString().slice(0, 7);
-        const monthBill = (r.bills as Bill[]).find(b => (b.readingMonth ?? '').slice(0, 7) === month && !(b.notes ?? '').includes('Old debt from manual records'));
-        if (monthBill) {
-          const isOldDebt = false;
-          setBillSheet({
-            readingId: monthBill.readingId,
-            customerName: name,
-            meterNumber: r.customer?.meterNumber,
-            location: r.customer?.location,
-            readingMonth: monthBill.readingMonth,
-            previousReading: monthBill.previousReading ?? 0,
-            currentReading: monthBill.currentReading ?? 0,
-            unitsConsumed: monthBill.unitsConsumed ?? 0,
-            amountDue: monthBill.amountDue ?? 0,
-            recordedBy: monthBill.recordedBy,
-            notes: monthBill.notes,
-            isOldDebt,
-            oldDebtTotal: r.oldDebtTotal,
-          });
-          setSheetOpen(true);
-        }
-        return month;
-      });
+      // Auto-open the bill sheet for the currently selected month
+      const month = billMonthFilterRef.current;
+      if (month && month !== 'all') {
+        autoOpenBill(loadedBills, month, name, r.customer, r.oldDebtTotal);
+      }
     });
-  }, []);
+  }, [autoOpenBill]);
 
   const openBillSheet = (bill: Bill) => {
     const isOldDebt = (bill.notes ?? '').includes('Old debt from manual records');
@@ -109,9 +117,26 @@ export default function BillSheetsPage() {
   const handleMonthChange = (month: string) => {
     setBillMonthFilter(month);
     if (!selectedCustomer || !month || month === 'all') return;
+    // Find and auto-open a bill for the selected month
     const monthBill = (bills as Bill[]).find(b => (b.readingMonth ?? '').slice(0, 7) === month && !(b.notes ?? '').includes('Old debt from manual records'));
     if (monthBill) {
-      openBillSheet(monthBill);
+      const isOldDebt = (monthBill.notes ?? '').includes('Old debt from manual records');
+      setBillSheet({
+        readingId: monthBill.readingId,
+        customerName: selectedCustomer,
+        meterNumber: customerInfo?.meterNumber,
+        location: customerInfo?.location,
+        readingMonth: monthBill.readingMonth,
+        previousReading: monthBill.previousReading ?? 0,
+        currentReading: monthBill.currentReading ?? 0,
+        unitsConsumed: monthBill.unitsConsumed ?? 0,
+        amountDue: monthBill.amountDue ?? 0,
+        recordedBy: monthBill.recordedBy,
+        notes: monthBill.notes,
+        isOldDebt,
+        oldDebtTotal: isOldDebt ? 0 : oldDebtTotal,
+      });
+      setSheetOpen(true);
     }
   };
 

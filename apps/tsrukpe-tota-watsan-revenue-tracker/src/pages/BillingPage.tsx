@@ -280,7 +280,7 @@ export default function BillingPage() {
     return matchSearch && matchStatus && matchMonth;
   });
 
-  const totalDue = filtered.filter(r => r.billStatus !== 'Paid').reduce((s, r) => s + (r.amountDue ?? 0), 0);
+  const totalDue = filtered.filter(r => r.billStatus !== 'Paid').reduce((s, r) => s + Math.max(0, (r.amountDue ?? 0) - (r.amountPaid ?? 0)), 0);
   const unpaidCount = filtered.filter(r => r.billStatus === 'Unpaid').length;
   const totalBilled = filtered.reduce((s, r) => s + (r.amountDue ?? 0), 0);
 

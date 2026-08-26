@@ -31,7 +31,7 @@ export default createEndpoint({
                "amountDue", "billStatus", "recordedBy", "notes", "amountPaid"
         FROM "WaterReadings"
         ORDER BY created_at DESC
-        LIMIT 500
+        LIMIT 2000
       `,
     });
     return {

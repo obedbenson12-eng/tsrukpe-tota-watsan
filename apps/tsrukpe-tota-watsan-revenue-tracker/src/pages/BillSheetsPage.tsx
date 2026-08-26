@@ -52,12 +52,35 @@ export default function BillSheetsPage() {
     setSelectedCustomer(name);
     setLoadingBills(true);
     setBills([]);
-    setBillMonthFilter('all');
+    const currentMonth = new Date().toISOString().slice(0, 7);
+    setBillMonthFilter(currentMonth);
     getCustomerBillSheets({ customerName: name }).then(r => {
       setBills(r.bills);
       setCustomerInfo(r.customer);
       setOldDebtTotal(r.oldDebtTotal);
       setLoadingBills(false);
+
+      // Auto-open the bill sheet for the current month
+      const monthBill = (r.bills as Bill[]).find(b => (b.readingMonth ?? '').slice(0, 7) === currentMonth && !(b.notes ?? '').includes('Old debt from manual records'));
+      if (monthBill) {
+        const isOldDebt = false;
+        setBillSheet({
+          readingId: monthBill.readingId,
+          customerName: name,
+          meterNumber: r.customer?.meterNumber,
+          location: r.customer?.location,
+          readingMonth: monthBill.readingMonth,
+          previousReading: monthBill.previousReading ?? 0,
+          currentReading: monthBill.currentReading ?? 0,
+          unitsConsumed: monthBill.unitsConsumed ?? 0,
+          amountDue: monthBill.amountDue ?? 0,
+          recordedBy: monthBill.recordedBy,
+          notes: monthBill.notes,
+          isOldDebt,
+          oldDebtTotal: r.oldDebtTotal,
+        });
+        setSheetOpen(true);
+      }
     });
   }, []);
 

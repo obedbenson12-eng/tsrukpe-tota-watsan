@@ -39,7 +39,7 @@ export default function BillSheetsPage() {
   const [billSheet, setBillSheet] = useState<BillSheetData | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [oldDebtTotal, setOldDebtTotal] = useState(0);
-  const [billMonthFilter, setBillMonthFilter] = useState('all');
+  const [billMonthFilter, setBillMonthFilter] = useState(() => new Date().toISOString().slice(0, 7));
 
   useEffect(() => {
     getCustomers({}).then(r => {

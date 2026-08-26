@@ -499,9 +499,7 @@ export default function BillingPage() {
                           )}
                         </div>
                       )}
-                      {!oldDebtCustomer && (
-                        <Input value={oldDebtForm.customerName} onChange={e => setOldDebt('customerName', e.target.value)} placeholder="Or type name manually..." className="mt-2 text-sm" />
-                      )}
+
                     </div>
                   )}
                 </div>
@@ -731,11 +729,7 @@ export default function BillingPage() {
                       )}
                     </div>
                   )}
-                  {!selectedCustomer && (
-                    <div className="mt-2 space-y-2">
-                      <Input value={form.customerName} onChange={e => set('customerName', e.target.value)} placeholder="Or type name manually..." className="text-sm" />
-                    </div>
-                  )}
+
                 </div>
               )}
             </div>

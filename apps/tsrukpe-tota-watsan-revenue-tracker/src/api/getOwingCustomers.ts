@@ -138,18 +138,34 @@ export default createEndpoint({
         const oldDebtTotal = oldDebtBills.reduce((s, b) => s + b.balance, 0);
         const currentTotal = currentBills.reduce((s, b) => s + b.balance, 0);
 
+        // Calculate disconnection date using same logic as checkDisconnect.ts
+        // Countdown starts from 1st of month after oldest unpaid bill's reading month
+        const DAYS_BEFORE_DISCONNECT = 30;
+        const RECONNECTION_FEE = 50;
+        const oldestMonth = currentBills.length > 0 ? currentBills[0].month : customer.bills[0].month;
+        const billDate = new Date(oldestMonth.includes('T') ? oldestMonth : oldestMonth + 'T00:00:00');
+        const disconnectStart = new Date(billDate.getFullYear(), billDate.getMonth() + 1, 1);
+        const disconnectDate = new Date(disconnectStart.getTime() + (DAYS_BEFORE_DISCONNECT - 1) * 24 * 60 * 60 * 1000);
+        const now = new Date();
+        const daysLeft = Math.ceil((disconnectDate.getTime() - now.getTime()) / (24 * 60 * 60 * 1000));
+        const disconnectDateStr = disconnectDate.toLocaleDateString('en-GH', { day: '2-digit', month: 'long', year: 'numeric' });
+
         let msg = `Dear ${customer.name}, you have an outstanding water bill of GHC ${customer.totalOwed.toFixed(2)}.`;
 
         if (oldDebtTotal > 0 && currentTotal > 0) {
-          // Both old debt and current bill — show breakdown
           msg += ` Old debt: GHC ${oldDebtTotal.toFixed(2)}. Current bill: GHC ${currentTotal.toFixed(2)}.`;
         } else if (oldDebtTotal > 0) {
-          // Only old debt, no current bill
           msg += ` This is from previous unpaid bills.`;
         }
-        // If only current bill (no old debt), just show the total — no extra breakdown needed
 
-        msg += ` Please pay within 30 days to avoid disconnection. For enquiries call +233591189163. Thank you, WATSAN.`;
+        if (daysLeft > 0) {
+          msg += ` You have ${daysLeft} day${daysLeft !== 1 ? 's' : ''} left to pay. Disconnection date: ${disconnectDateStr}.`;
+        } else {
+          msg += ` WARNING: Your payment is OVERDUE. You are at risk of IMMEDIATE disconnection.`;
+        }
+
+        msg += ` After disconnection, you must pay your full outstanding balance plus GHC ${RECONNECTION_FEE}.00 reconnection fee to be reactivated.`;
+        msg += ` For enquiries call +233591189163. Thank you, WATSAN.`;
 
         const res = await sendSms(customer.phone.trim(), msg);
         if (res.sent) smsSent++;

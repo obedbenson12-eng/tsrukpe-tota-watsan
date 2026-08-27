@@ -21,14 +21,14 @@ function fmtMonth(ym: string) {
 }
 
 export default createEndpoint({
-  description: 'Generates a professional PDF accounting summary report for a date range',
+  description: 'Generates a professional PDF accounting summary report for a date range with cash/credit split',
   inputSchema: z.object({
     fromMonth: z.string(),
     toMonth: z.string(),
   }),
   outputSchema: z.object({ url: z.string() }),
   execute: async ({ input }) => {
-    // Monthly summary
+    // Billing totals from Water Readings
     const { rows: monthlyRows } = await zite.sql({
       query: `
         SELECT
@@ -50,16 +50,42 @@ export default createEndpoint({
       params: [input.fromMonth, input.toMonth],
     });
 
+    // Credit applied from Payments table
+    const { rows: creditRows } = await zite.sql({
+      query: `
+        SELECT
+          to_char("paymentDate", 'YYYY-MM') AS month,
+          COALESCE(SUM("amountPaid"), 0) AS "creditTotal"
+        FROM "Payments"
+        WHERE "paymentType" = 'Credit Applied'
+          AND "paymentDate" IS NOT NULL
+          AND to_char("paymentDate", 'YYYY-MM') >= $1
+          AND to_char("paymentDate", 'YYYY-MM') <= $2
+        GROUP BY 1
+      `,
+      params: [input.fromMonth, input.toMonth],
+    });
+
+    const creditByMonth: Record<string, number> = {};
+    for (const r of creditRows) {
+      creditByMonth[String(r.month ?? '')] = safeNum(r.creditTotal);
+    }
+
     const months = monthlyRows.map(r => {
+      const month = String(r.month ?? '');
       const billed = safeNum(r.totalBilled);
-      const collected = safeNum(r.totalCollected);
+      const totalCollected = safeNum(r.totalCollected);
+      const creditApplied = creditByMonth[month] ?? 0;
+      const cashCollected = Math.max(0, totalCollected - creditApplied);
       return {
-        month: String(r.month ?? ''),
+        month,
         billCount: safeNum(r.billCount),
         billed,
-        collected,
-        outstanding: Math.max(0, billed - collected),
-        rate: billed > 0 ? Math.round((collected / billed) * 1000) / 10 : 0,
+        cashCollected,
+        creditApplied,
+        totalCollected,
+        outstanding: Math.max(0, billed - totalCollected),
+        rate: billed > 0 ? Math.round((totalCollected / billed) * 1000) / 10 : 0,
         paidCount: safeNum(r.paidCount),
         unpaidCount: safeNum(r.unpaidCount),
         partialCount: safeNum(r.partialCount),
@@ -71,15 +97,17 @@ export default createEndpoint({
       (a, m) => ({
         billCount: a.billCount + m.billCount,
         billed: a.billed + m.billed,
-        collected: a.collected + m.collected,
+        cashCollected: a.cashCollected + m.cashCollected,
+        creditApplied: a.creditApplied + m.creditApplied,
+        totalCollected: a.totalCollected + m.totalCollected,
         outstanding: a.outstanding + m.outstanding,
         paidCount: a.paidCount + m.paidCount,
         unpaidCount: a.unpaidCount + m.unpaidCount,
         partialCount: a.partialCount + m.partialCount,
       }),
-      { billCount: 0, billed: 0, collected: 0, outstanding: 0, paidCount: 0, unpaidCount: 0, partialCount: 0 }
+      { billCount: 0, billed: 0, cashCollected: 0, creditApplied: 0, totalCollected: 0, outstanding: 0, paidCount: 0, unpaidCount: 0, partialCount: 0 }
     );
-    const grandRate = grand.billed > 0 ? Math.round((grand.collected / grand.billed) * 1000) / 10 : 0;
+    const grandRate = grand.billed > 0 ? Math.round((grand.totalCollected / grand.billed) * 1000) / 10 : 0;
 
     // Total unique customers in period
     const { rows: uniqueCustRows } = await zite.sql({
@@ -94,15 +122,13 @@ export default createEndpoint({
     });
     const totalCustomers = safeNum(uniqueCustRows[0]?.total);
 
-    // Average bill amount
     const avgBill = grand.billCount > 0 ? grand.billed / grand.billCount : 0;
-    const avgCollectedPerBill = grand.billCount > 0 ? grand.collected / grand.billCount : 0;
+    const avgCollectedPerBill = grand.billCount > 0 ? grand.totalCollected / grand.billCount : 0;
 
-    // Best & worst months
     const bestMonth = months.length > 0 ? months.reduce((a, b) => b.rate > a.rate ? b : a) : null;
     const worstMonth = months.length > 0 ? months.reduce((a, b) => b.rate < a.rate ? b : a) : null;
     const highestBilledMonth = months.length > 0 ? months.reduce((a, b) => b.billed > a.billed ? b : a) : null;
-    const highestCollectedMonth = months.length > 0 ? months.reduce((a, b) => b.collected > a.collected ? b : a) : null;
+    const highestCollectedMonth = months.length > 0 ? months.reduce((a, b) => b.totalCollected > a.totalCollected ? b : a) : null;
 
     const now = new Date();
     const reportDate = now.toLocaleDateString('en-GH', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -119,7 +145,9 @@ export default createEndpoint({
         <td class="num">${m.customerCount}</td>
         <td class="num">${m.billCount}</td>
         <td class="num">${m.billed.toFixed(2)}</td>
-        <td class="num">${m.collected.toFixed(2)}</td>
+        <td class="num">${m.cashCollected.toFixed(2)}</td>
+        <td class="num" style="color:#0d9488;">${m.creditApplied.toFixed(2)}</td>
+        <td class="num" style="font-weight:700;">${m.totalCollected.toFixed(2)}</td>
         <td class="num outstanding">${m.outstanding.toFixed(2)}</td>
         <td class="num"><span style="background:${rateBg(m.rate)};color:${rateColor(m.rate)};padding:2px 8px;border-radius:10px;font-weight:700;font-size:8pt;">${m.rate}%</span></td>
       </tr>
@@ -130,7 +158,7 @@ export default createEndpoint({
 <head>
   <meta charset="utf-8" />
   <style>
-    @page { size: A4; margin: 0.55in 0.5in; }
+    @page { size: A4 landscape; margin: 0.5in 0.45in; }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; color: #1a1a2e; font-size: 10pt; line-height: 1.5; }
 
@@ -141,17 +169,19 @@ export default createEndpoint({
     .header-right { text-align: right; font-size: 9pt; color: #475569; }
     .header-right .date { font-weight: 700; font-size: 10pt; color: #1e3a5f; }
 
-    .summary { display: flex; gap: 10px; margin-bottom: 18px; }
-    .summary-card { flex: 1; border: 1.5px solid #e2e8f0; border-radius: 8px; padding: 12px 14px; text-align: center; }
+    .summary { display: flex; gap: 8px; margin-bottom: 18px; }
+    .summary-card { flex: 1; border: 1.5px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; text-align: center; }
     .summary-card.highlight { border-color: #1e3a5f; background: #f0f4f8; }
+    .summary-card.credit { border-color: #0d9488; background: #f0fdfa; }
     .summary-card.danger { border-color: #dc2626; background: #fef2f2; }
     .summary-card.rate-card { border-color: #16a34a; background: #f0fdf4; }
-    .summary-card .value { font-size: 15pt; font-weight: 800; color: #1a1a2e; }
+    .summary-card .value { font-size: 14pt; font-weight: 800; color: #1a1a2e; }
     .summary-card.danger .value { color: #dc2626; }
     .summary-card.highlight .value { color: #1e3a5f; }
+    .summary-card.credit .value { color: #0d9488; }
     .summary-card.rate-card .value { color: #16a34a; }
-    .summary-card .label { font-size: 7.5pt; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 2px; }
-    .summary-card .sub { font-size: 7pt; color: #94a3b8; margin-top: 1px; }
+    .summary-card .label { font-size: 7pt; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 2px; }
+    .summary-card .sub { font-size: 6.5pt; color: #94a3b8; margin-top: 1px; }
 
     .section-title { font-size: 11pt; font-weight: 700; color: #1e3a5f; margin: 16px 0 8px; border-left: 4px solid #1e3a5f; padding-left: 10px; }
 
@@ -165,20 +195,21 @@ export default createEndpoint({
     .detail-row .val.green { color: #16a34a; }
     .detail-row .val.red { color: #dc2626; }
     .detail-row .val.blue { color: #1e3a5f; }
+    .detail-row .val.teal { color: #0d9488; }
 
     table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; margin-bottom: 16px; }
-    thead th { text-align: left; font-size: 8pt; font-weight: 700; color: #fff; background: #1e3a5f; padding: 8px 8px; text-transform: uppercase; letter-spacing: 0.04em; }
+    thead th { text-align: left; font-size: 7.5pt; font-weight: 700; color: #fff; background: #1e3a5f; padding: 7px 6px; text-transform: uppercase; letter-spacing: 0.04em; }
     thead th.num { text-align: right; }
     thead th:first-child { border-radius: 5px 0 0 0; }
     thead th:last-child { border-radius: 0 5px 0 0; }
-    tbody td { padding: 7px 8px; border-bottom: 1px solid #e8ecf0; font-size: 9pt; }
+    tbody td { padding: 6px 6px; border-bottom: 1px solid #e8ecf0; font-size: 8.5pt; }
     tbody td.num { text-align: right; }
     tbody td.name { font-weight: 600; }
     tbody td.outstanding { color: #dc2626; font-weight: 600; }
     tr.even { background: #f8fafc; }
     tr.odd { background: #fff; }
 
-    tfoot td { padding: 9px 8px; font-weight: 800; font-size: 9.5pt; background: #f0f4f8; border-top: 2px solid #1e3a5f; }
+    tfoot td { padding: 8px 6px; font-weight: 800; font-size: 9pt; background: #f0f4f8; border-top: 2px solid #1e3a5f; }
     tfoot td.num { text-align: right; }
     tfoot td.outstanding { color: #dc2626; }
 
@@ -211,8 +242,12 @@ export default createEndpoint({
       <div class="sub">${grand.billCount} bills issued</div>
     </div>
     <div class="summary-card highlight">
-      <div class="value">GHC ${grand.collected.toFixed(2)}</div>
-      <div class="label">Revenue Collected</div>
+      <div class="value">GHC ${grand.cashCollected.toFixed(2)}</div>
+      <div class="label">Cash Collected</div>
+    </div>
+    <div class="summary-card credit">
+      <div class="value">GHC ${grand.creditApplied.toFixed(2)}</div>
+      <div class="label">Credit Applied</div>
     </div>
     <div class="summary-card danger">
       <div class="value">GHC ${grand.outstanding.toFixed(2)}</div>
@@ -241,7 +276,9 @@ export default createEndpoint({
       <div class="detail-row"><span class="label">Fully Paid Bills</span><span class="val green">${grand.paidCount}</span></div>
       <div class="detail-row"><span class="label">Partially Paid Bills</span><span class="val" style="color:#d97706;">${grand.partialCount}</span></div>
       <div class="detail-row"><span class="label">Unpaid Bills</span><span class="val red">${grand.unpaidCount}</span></div>
-      <div class="detail-row"><span class="label">Total Revenue Collected</span><span class="val green">GHC ${grand.collected.toFixed(2)}</span></div>
+      <div class="detail-row"><span class="label">Cash Collected</span><span class="val green">GHC ${grand.cashCollected.toFixed(2)}</span></div>
+      <div class="detail-row"><span class="label">Credit Applied</span><span class="val teal">GHC ${grand.creditApplied.toFixed(2)}</span></div>
+      <div class="detail-row"><span class="label">Total Collected</span><span class="val green">GHC ${grand.totalCollected.toFixed(2)}</span></div>
       <div class="detail-row"><span class="label">Total Outstanding</span><span class="val red">GHC ${grand.outstanding.toFixed(2)}</span></div>
       <div class="detail-row"><span class="label">Overall Collection Rate</span><span class="val" style="color:${rateColor(grandRate)};">${grandRate}%</span></div>
     </div>
@@ -256,12 +293,13 @@ export default createEndpoint({
       ${bestMonth ? `<div class="detail-row"><span class="label">Highest Collection Rate</span><span class="val green">${escapeHtml(fmtMonth(bestMonth.month))} (${bestMonth.rate}%)</span></div>` : ''}
       ${worstMonth ? `<div class="detail-row"><span class="label">Lowest Collection Rate</span><span class="val red">${escapeHtml(fmtMonth(worstMonth.month))} (${worstMonth.rate}%)</span></div>` : ''}
       ${highestBilledMonth ? `<div class="detail-row"><span class="label">Highest Billed Month</span><span class="val blue">${escapeHtml(fmtMonth(highestBilledMonth.month))} (GHC ${highestBilledMonth.billed.toFixed(2)})</span></div>` : ''}
-      ${highestCollectedMonth ? `<div class="detail-row"><span class="label">Highest Revenue Month</span><span class="val green">${escapeHtml(fmtMonth(highestCollectedMonth.month))} (GHC ${highestCollectedMonth.collected.toFixed(2)})</span></div>` : ''}
+      ${highestCollectedMonth ? `<div class="detail-row"><span class="label">Highest Revenue Month</span><span class="val green">${escapeHtml(fmtMonth(highestCollectedMonth.month))} (GHC ${highestCollectedMonth.totalCollected.toFixed(2)})</span></div>` : ''}
     </div>
     <div class="detail-box">
       <h4>Averages Per Month</h4>
       <div class="detail-row"><span class="label">Avg. Monthly Billing</span><span class="val">GHC ${(grand.billed / months.length).toFixed(2)}</span></div>
-      <div class="detail-row"><span class="label">Avg. Monthly Revenue</span><span class="val green">GHC ${(grand.collected / months.length).toFixed(2)}</span></div>
+      <div class="detail-row"><span class="label">Avg. Monthly Cash</span><span class="val green">GHC ${(grand.cashCollected / months.length).toFixed(2)}</span></div>
+      <div class="detail-row"><span class="label">Avg. Monthly Credit</span><span class="val teal">GHC ${(grand.creditApplied / months.length).toFixed(2)}</span></div>
       <div class="detail-row"><span class="label">Avg. Monthly Outstanding</span><span class="val red">GHC ${(grand.outstanding / months.length).toFixed(2)}</span></div>
       <div class="detail-row"><span class="label">Avg. Bills Per Month</span><span class="val">${Math.round(grand.billCount / months.length)}</span></div>
     </div>
@@ -277,8 +315,10 @@ export default createEndpoint({
         <th class="num">Customers</th>
         <th class="num">Bills</th>
         <th class="num">Billed (GHC)</th>
-        <th class="num">Collected (GHC)</th>
-        <th class="num">Outstanding (GHC)</th>
+        <th class="num">Cash (GHC)</th>
+        <th class="num">Credit (GHC)</th>
+        <th class="num">Total (GHC)</th>
+        <th class="num">Owing (GHC)</th>
         <th class="num">Rate</th>
       </tr>
     </thead>
@@ -289,7 +329,9 @@ export default createEndpoint({
         <td class="num">${totalCustomers}</td>
         <td class="num">${grand.billCount}</td>
         <td class="num">${grand.billed.toFixed(2)}</td>
-        <td class="num">${grand.collected.toFixed(2)}</td>
+        <td class="num">${grand.cashCollected.toFixed(2)}</td>
+        <td class="num" style="color:#0d9488;">${grand.creditApplied.toFixed(2)}</td>
+        <td class="num" style="font-weight:900;">${grand.totalCollected.toFixed(2)}</td>
         <td class="num outstanding">${grand.outstanding.toFixed(2)}</td>
         <td class="num">${grandRate}%</td>
       </tr>
@@ -298,6 +340,7 @@ export default createEndpoint({
 
   <div class="note-box">
     <strong>Note:</strong> This report covers <strong>${escapeHtml(periodLabel)}</strong> with <strong>${grand.billCount} bills</strong> issued to <strong>${totalCustomers} customer${totalCustomers !== 1 ? 's' : ''}</strong> across <strong>${months.length} month${months.length !== 1 ? 's' : ''}</strong>.
+    Cash collected: <strong>GHC ${grand.cashCollected.toFixed(2)}</strong>. Credit applied from prior overpayments: <strong>GHC ${grand.creditApplied.toFixed(2)}</strong>.
     ${grand.outstanding > 0 ? `A total of <strong>GHC ${grand.outstanding.toFixed(2)}</strong> (${(100 - grandRate).toFixed(1)}% of billing) remains uncollected.` : 'All billed amounts have been fully collected.'}
     ${grand.paidCount > 0 ? ` <strong>${grand.paidCount}</strong> bill${grand.paidCount !== 1 ? 's' : ''} fully paid.` : ''}
     ${grand.unpaidCount > 0 ? ` <strong>${grand.unpaidCount}</strong> bill${grand.unpaidCount !== 1 ? 's' : ''} still unpaid.` : ''}

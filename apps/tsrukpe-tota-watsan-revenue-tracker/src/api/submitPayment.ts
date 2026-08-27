@@ -83,6 +83,7 @@ export default createEndpoint({
     let reconnectionReceiptNumber: string | undefined;
     let primaryId = '';
     let creditBalance: number | undefined;
+    let creditAppliedAmount = 0;
 
     if (input.paymentType === 'Reconnection Payment') {
       // ── Combined reconnection: split into bill debt + GHC 50 fee ──────────
@@ -201,6 +202,8 @@ export default createEndpoint({
         if (openBills.length > 0) {
           // Total funds = cash paid + any existing credit on the account
           let remaining = input.amountPaid + existingCredit;
+          // Track how much of the existing credit is actually used
+          let creditUsed = 0;
 
           for (const bill of openBills) {
             if (remaining <= 0) break;
@@ -220,6 +223,41 @@ export default createEndpoint({
             });
             billUpdated = true;
             billStatus = newStatus;
+          }
+
+          // Calculate how much credit was consumed (not leftover)
+          creditUsed = Math.round(Math.min(existingCredit, existingCredit - Math.max(0, remaining - input.amountPaid)) * 100) / 100;
+          // Simpler: creditUsed = existingCredit minus whatever credit remains after bills
+          // remaining is what's left after paying all bills from (cash + credit)
+          // If remaining >= 0, then creditUsed = existingCredit - max(0, remaining - input.amountPaid) is wrong.
+          // Let's recalculate: total spent = (input.amountPaid + existingCredit) - remaining
+          // Credit portion of that = min(existingCredit, totalSpent)... but cash is spent first conceptually.
+          // Actually: cash is spent first, credit fills the gap.
+          const totalSpent = (input.amountPaid + existingCredit) - remaining;
+          const cashSpent = Math.min(input.amountPaid, totalSpent);
+          creditUsed = Math.round((totalSpent - cashSpent) * 100) / 100;
+
+          // Create a "Credit Applied" payment record if credit was used
+          creditAppliedAmount = creditUsed;
+          if (creditUsed > 0) {
+            const creditSeq = String(Date.now() + 2).slice(-4).padStart(4, '0');
+            const creditReceiptNum = `CWSA-${year}-${creditSeq}-CR`;
+            await zite.payments.create({
+              record: {
+                fullName: input.fullName,
+                housePlotNumber: input.housePlotNumber,
+                phoneNumber: input.phoneNumber,
+                amountPaid: creditUsed,
+                paymentType: 'Credit Applied',
+                paymentMethod: 'Credit Balance',
+                paymentDate: input.paymentDate,
+                receiptNumber: creditReceiptNum,
+                collectedBy: input.collectedBy,
+                status: 'Confirmed',
+                notes: `Credit balance applied to bills${input.notes ? ` (${input.notes})` : ''}`,
+                paymentTimestamp: timestamp,
+              },
+            });
           }
 
           // Store any leftover as credit balance on the customer
@@ -283,9 +321,15 @@ export default createEndpoint({
         if (customerReactivated) smsMessage += ` Connection reactivated.`;
         smsMessage += ` For enquiries call +233591189163. Thank you, WATSAN.`;
       } else {
-        smsMessage =
-          `${input.fullName}, GHC ${formattedAmount} payment received for ${input.paymentType}. ` +
-          `Receipt ${receiptNum}. ${formattedDate}.`;
+        if (creditAppliedAmount > 0) {
+          smsMessage =
+            `${input.fullName}, GHC ${formattedAmount} cash received + GHC ${creditAppliedAmount.toFixed(2)} credit applied for ${input.paymentType}. ` +
+            `Receipt ${receiptNum}. ${formattedDate}.`;
+        } else {
+          smsMessage =
+            `${input.fullName}, GHC ${formattedAmount} payment received for ${input.paymentType}. ` +
+            `Receipt ${receiptNum}. ${formattedDate}.`;
+        }
         if (billUpdated && billBalance !== undefined) {
           if (billBalance > 0) smsMessage += ` Balance: GHC ${billBalance.toFixed(2)}.`;
           else smsMessage += ` Bill fully paid.`;

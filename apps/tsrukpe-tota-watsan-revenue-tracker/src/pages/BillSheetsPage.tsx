@@ -5,11 +5,12 @@ import { Input } from '@project/components/ui/input';
 import { Button } from '@project/components/ui/button';
 import { Badge } from '@project/components/ui/badge';
 import { Skeleton } from '@project/components/ui/skeleton';
-import { Search, FileText, Printer, ChevronRight, Droplets, User } from 'lucide-react';
+import { Search, FileText, Printer, ChevronRight, Droplets, User, CreditCard } from 'lucide-react';
 import BillSheet, { BillSheetData } from '@/components/BillSheet';
 
 type Customer = GetCustomersOutputType['customers'][0];
 type Bill = GetCustomerBillSheetsOutputType['bills'][0];
+type CreditPayment = GetCustomerBillSheetsOutputType['creditPayments'][0];
 
 function formatMonth(d?: string) {
   if (!d) return '—';
@@ -35,6 +36,7 @@ export default function BillSheetsPage() {
   const [bills, setBills] = useState<Bill[]>([]);
   const [customerInfo, setCustomerInfo] = useState<GetCustomerBillSheetsOutputType['customer']>();
   const [loadingBills, setLoadingBills] = useState(false);
+  const [creditPayments, setCreditPayments] = useState<CreditPayment[]>([]);
 
   const [billSheet, setBillSheet] = useState<BillSheetData | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -79,11 +81,13 @@ export default function BillSheetsPage() {
     setSelectedCustomer(name);
     setLoadingBills(true);
     setBills([]);
+    setCreditPayments([]);
     getCustomerBillSheets({ customerName: name }).then(r => {
       const loadedBills = r.bills as Bill[];
       setBills(loadedBills);
       setCustomerInfo(r.customer);
       setOldDebtTotal(r.oldDebtTotal);
+      setCreditPayments(r.creditPayments);
       setLoadingBills(false);
 
       // Auto-open the bill sheet for the currently selected month
@@ -318,6 +322,34 @@ export default function BillSheetsPage() {
                         </div>
                       );
                     })}
+
+                    {/* Credit Applied transactions */}
+                    {creditPayments.length > 0 && (
+                      <>
+                        <div className="px-4 py-2 bg-teal-50 border-t border-teal-100">
+                          <p className="text-[10px] font-semibold text-teal-700 uppercase tracking-wide">Credit Balance Applied</p>
+                        </div>
+                        {creditPayments.map(cp => (
+                          <div key={cp.id} className="p-4 flex items-center gap-4 bg-teal-50/30">
+                            <div className="h-10 w-10 rounded-lg flex items-center justify-center shrink-0 bg-teal-100">
+                              <CreditCard size={17} className="text-teal-700" />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2">
+                                <p className="text-sm font-medium text-foreground">Credit Applied</p>
+                                <Badge variant="outline" className="text-[10px] px-1.5 py-0 bg-teal-100 text-teal-700 border-teal-200">
+                                  Credit
+                                </Badge>
+                              </div>
+                              <p className="text-xs text-muted-foreground mt-0.5">
+                                GHC {cp.amountPaid.toFixed(2)} · {cp.paymentDate ? new Date(cp.paymentDate + 'T00:00:00').toLocaleDateString('en-GH', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}
+                                {cp.receiptNumber ? ` · #${cp.receiptNumber}` : ''}
+                              </p>
+                            </div>
+                          </div>
+                        ))}
+                      </>
+                    )}
                   </div>
                 )}
               </div>

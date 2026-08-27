@@ -210,9 +210,10 @@ export default function AccountingReportPage() {
             </p>
 
             {/* Summary cards */}
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 mb-4">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-5 mb-4">
               <SummaryCard label="Total Billed" value={`GHC ${grand.totalBilled.toFixed(2)}`} sub={`${grand.billCount} bills`} />
-              <SummaryCard label="Collected" value={`GHC ${grand.totalCollected.toFixed(2)}`} variant="primary" />
+              <SummaryCard label="Cash Collected" value={`GHC ${grand.cashCollected.toFixed(2)}`} variant="primary" />
+              <SummaryCard label="Credit Applied" value={`GHC ${grand.creditApplied.toFixed(2)}`} variant="teal" />
               <SummaryCard label="Outstanding" value={`GHC ${grand.outstanding.toFixed(2)}`} variant="danger" />
               <SummaryCard label="Collection Rate" value={`${grand.collectionRate}%`} variant="success" />
             </div>
@@ -250,7 +251,9 @@ export default function AccountingReportPage() {
                         <th className="text-left px-4 py-2.5 font-bold text-foreground text-[11px]">Month</th>
                         <th className="text-right px-3 py-2.5 font-bold text-foreground text-[11px]">Bills</th>
                         <th className="text-right px-3 py-2.5 font-bold text-foreground text-[11px]">Billed</th>
-                        <th className="text-right px-3 py-2.5 font-bold text-foreground text-[11px]">Collected</th>
+                        <th className="text-right px-3 py-2.5 font-bold text-foreground text-[11px]">Cash</th>
+                        <th className="text-right px-3 py-2.5 font-bold text-foreground text-[11px]">Credit</th>
+                        <th className="text-right px-3 py-2.5 font-bold text-foreground text-[11px]">Total</th>
                         <th className="text-right px-3 py-2.5 font-bold text-foreground text-[11px]">Owing</th>
                         <th className="text-right px-4 py-2.5 font-bold text-foreground text-[11px]">Rate</th>
                       </tr>
@@ -265,7 +268,9 @@ export default function AccountingReportPage() {
                         <td className="px-4 py-2.5 font-extrabold text-foreground text-[11px]">TOTAL</td>
                         <td className="px-3 py-2.5 text-right font-extrabold text-foreground text-[11px]">{grand.billCount}</td>
                         <td className="px-3 py-2.5 text-right font-extrabold text-foreground text-[11px]">{grand.totalBilled.toFixed(2)}</td>
-                        <td className="px-3 py-2.5 text-right font-extrabold text-primary text-[11px]">{grand.totalCollected.toFixed(2)}</td>
+                        <td className="px-3 py-2.5 text-right font-extrabold text-primary text-[11px]">{grand.cashCollected.toFixed(2)}</td>
+                        <td className="px-3 py-2.5 text-right font-extrabold text-teal-600 text-[11px]">{grand.creditApplied.toFixed(2)}</td>
+                        <td className="px-3 py-2.5 text-right font-extrabold text-foreground text-[11px]">{grand.totalCollected.toFixed(2)}</td>
                         <td className="px-3 py-2.5 text-right font-extrabold text-destructive text-[11px]">{grand.outstanding.toFixed(2)}</td>
                         <td className="px-4 py-2.5 text-right"><RateBadge rate={grand.collectionRate} /></td>
                       </tr>
@@ -297,9 +302,9 @@ export default function AccountingReportPage() {
   );
 }
 
-function SummaryCard({ label, value, sub, variant }: { label: string; value: string; sub?: string; variant?: 'primary' | 'danger' | 'success' }) {
-  const border = variant === 'primary' ? 'border-primary/20' : variant === 'danger' ? 'border-destructive/20' : variant === 'success' ? 'border-emerald-200' : 'border-border';
-  const valueColor = variant === 'primary' ? 'text-primary' : variant === 'danger' ? 'text-destructive' : variant === 'success' ? 'text-emerald-600' : 'text-foreground';
+function SummaryCard({ label, value, sub, variant }: { label: string; value: string; sub?: string; variant?: 'primary' | 'danger' | 'success' | 'teal' }) {
+  const border = variant === 'primary' ? 'border-primary/20' : variant === 'danger' ? 'border-destructive/20' : variant === 'success' ? 'border-emerald-200' : variant === 'teal' ? 'border-teal-200' : 'border-border';
+  const valueColor = variant === 'primary' ? 'text-primary' : variant === 'danger' ? 'text-destructive' : variant === 'success' ? 'text-emerald-600' : variant === 'teal' ? 'text-teal-600' : 'text-foreground';
   return (
     <div className={`bg-card rounded-xl border ${border} p-4 text-center shadow-sm`}>
       <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide">{label}</p>
@@ -315,7 +320,9 @@ function MonthRowItem({ row, even }: { row: MonthRow; even: boolean }) {
       <td className="px-4 py-2.5 font-semibold text-foreground text-[11px] whitespace-nowrap">{formatMonthLabel(row.month)}</td>
       <td className="px-3 py-2.5 text-right text-muted-foreground text-[11px]">{row.billCount}</td>
       <td className="px-3 py-2.5 text-right font-semibold text-foreground text-[11px]">{row.totalBilled.toFixed(2)}</td>
-      <td className="px-3 py-2.5 text-right text-foreground text-[11px]">{row.totalCollected.toFixed(2)}</td>
+      <td className="px-3 py-2.5 text-right text-foreground text-[11px]">{row.cashCollected.toFixed(2)}</td>
+      <td className="px-3 py-2.5 text-right text-teal-600 text-[11px]">{row.creditApplied.toFixed(2)}</td>
+      <td className="px-3 py-2.5 text-right font-semibold text-foreground text-[11px]">{row.totalCollected.toFixed(2)}</td>
       <td className="px-3 py-2.5 text-right text-destructive font-medium text-[11px]">{row.outstanding.toFixed(2)}</td>
       <td className="px-4 py-2.5 text-right"><RateBadge rate={row.collectionRate} /></td>
     </tr>

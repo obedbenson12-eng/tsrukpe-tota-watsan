@@ -20,6 +20,7 @@ const methodColor: Record<string, string> = {
   'Cash': 'bg-green-100 text-green-700',
   'Mobile Money': 'bg-purple-100 text-purple-700',
   'Bank Transfer': 'bg-blue-100 text-blue-700',
+  'Credit Balance': 'bg-teal-100 text-teal-700',
 };
 
 function buildPrintHtml(
@@ -237,6 +238,7 @@ export default function RecordsPage() {
                 <SelectItem value="New Connection Fee">New Connection Fee</SelectItem>
                 <SelectItem value="Reconnection Fee">Reconnection Fee</SelectItem>
                 <SelectItem value="Sanitation Levy">Sanitation Levy</SelectItem>
+                <SelectItem value="Credit Applied">Credit Applied</SelectItem>
                 <SelectItem value="Other">Other</SelectItem>
               </SelectContent>
             </Select>
@@ -247,6 +249,7 @@ export default function RecordsPage() {
                 <SelectItem value="Cash">Cash</SelectItem>
                 <SelectItem value="Mobile Money">Mobile Money</SelectItem>
                 <SelectItem value="Bank Transfer">Bank Transfer</SelectItem>
+                <SelectItem value="Credit Balance">Credit Balance</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -271,6 +274,9 @@ export default function RecordsPage() {
                       <span className="font-bold text-foreground text-base">{p.fullName || 'N/A'}</span>
                       {p.receiptNumber && (
                         <span className="text-xs text-primary font-mono bg-primary/10 px-2 py-0.5 rounded-full">#{p.receiptNumber}</span>
+                      )}
+                      {p.paymentType === 'Credit Applied' && (
+                        <span className="text-[10px] font-semibold bg-teal-100 text-teal-700 px-2 py-0.5 rounded-full">Credit Applied</span>
                       )}
                     </div>
                     <div className="flex flex-wrap gap-x-3 mt-1 text-xs text-muted-foreground">

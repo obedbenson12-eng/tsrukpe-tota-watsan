@@ -3,7 +3,7 @@ import { createEndpoint } from 'zitejs/backend';
 import { zite } from 'zitejs/db';
 
 export default createEndpoint({
-  description: 'Accounting report for a date range showing billed, collected, and outstanding per month',
+  description: 'Accounting report for a date range showing billed, cash collected, credit applied, and outstanding per month',
   inputSchema: z.object({
     fromMonth: z.string(), // YYYY-MM
     toMonth: z.string(),   // YYYY-MM
@@ -15,6 +15,8 @@ export default createEndpoint({
       month: z.string(),
       billCount: z.number(),
       totalBilled: z.number(),
+      cashCollected: z.number(),
+      creditApplied: z.number(),
       totalCollected: z.number(),
       outstanding: z.number(),
       collectionRate: z.number(),
@@ -22,6 +24,8 @@ export default createEndpoint({
     grandTotal: z.object({
       billCount: z.number(),
       totalBilled: z.number(),
+      cashCollected: z.number(),
+      creditApplied: z.number(),
       totalCollected: z.number(),
       outstanding: z.number(),
       collectionRate: z.number(),
@@ -39,7 +43,8 @@ export default createEndpoint({
     });
     const availableMonths = monthRows.map(r => String(r.month ?? ''));
 
-    const { rows } = await zite.sql({
+    // Billing totals from Water Readings
+    const { rows: billingRows } = await zite.sql({
       query: `
         SELECT
           to_char("readingMonth", 'YYYY-MM') AS month,
@@ -56,14 +61,41 @@ export default createEndpoint({
       params: [input.fromMonth, input.toMonth],
     });
 
-    const months = rows.map(r => {
+    // Credit applied from Payments table — grouped by payment month
+    const { rows: creditRows } = await zite.sql({
+      query: `
+        SELECT
+          to_char("paymentDate", 'YYYY-MM') AS month,
+          COALESCE(SUM("amountPaid"), 0) AS "creditTotal"
+        FROM "Payments"
+        WHERE "paymentType" = 'Credit Applied'
+          AND "paymentDate" IS NOT NULL
+          AND to_char("paymentDate", 'YYYY-MM') >= $1
+          AND to_char("paymentDate", 'YYYY-MM') <= $2
+        GROUP BY 1
+        ORDER BY 1 ASC
+      `,
+      params: [input.fromMonth, input.toMonth],
+    });
+
+    const creditByMonth: Record<string, number> = {};
+    for (const r of creditRows) {
+      creditByMonth[String(r.month ?? '')] = Number(r.creditTotal ?? 0);
+    }
+
+    const months = billingRows.map(r => {
+      const month = String(r.month ?? '');
       const totalBilled = Number(r.totalBilled ?? 0);
       const totalCollected = Number(r.totalCollected ?? 0);
+      const creditApplied = creditByMonth[month] ?? 0;
+      const cashCollected = Math.max(0, totalCollected - creditApplied);
       const outstanding = Math.max(0, totalBilled - totalCollected);
       return {
-        month: String(r.month ?? ''),
+        month,
         billCount: Number(r.billCount ?? 0),
         totalBilled,
+        cashCollected,
+        creditApplied,
         totalCollected,
         outstanding,
         collectionRate: totalBilled > 0 ? Math.round((totalCollected / totalBilled) * 1000) / 10 : 0,
@@ -74,11 +106,13 @@ export default createEndpoint({
       (acc, m) => ({
         billCount: acc.billCount + m.billCount,
         totalBilled: acc.totalBilled + m.totalBilled,
+        cashCollected: acc.cashCollected + m.cashCollected,
+        creditApplied: acc.creditApplied + m.creditApplied,
         totalCollected: acc.totalCollected + m.totalCollected,
         outstanding: acc.outstanding + m.outstanding,
         collectionRate: 0,
       }),
-      { billCount: 0, totalBilled: 0, totalCollected: 0, outstanding: 0, collectionRate: 0 }
+      { billCount: 0, totalBilled: 0, cashCollected: 0, creditApplied: 0, totalCollected: 0, outstanding: 0, collectionRate: 0 }
     );
     grandTotal.collectionRate = grandTotal.totalBilled > 0
       ? Math.round((grandTotal.totalCollected / grandTotal.totalBilled) * 1000) / 10

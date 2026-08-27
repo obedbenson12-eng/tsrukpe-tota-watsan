@@ -29,18 +29,29 @@ export default createEndpoint({
       isOldDebt: z.boolean().optional(),
     })),
     oldDebtTotal: z.number(),
+    creditPayments: z.array(z.object({
+      id: z.string(),
+      amountPaid: z.number(),
+      paymentDate: z.string().optional(),
+      receiptNumber: z.string().optional(),
+      notes: z.string().optional(),
+    })),
   }),
   execute: async ({ input }) => {
-    const [custResult, readingsResult] = await Promise.all([
+    const [custResult, readingsResult, creditResult] = await Promise.all([
       zite.customers.findOne({ filters: { fullName: input.customerName } }),
       zite.waterReadings.findAll({
         filters: { customerName: input.customerName },
         limit: 200,
       }),
+      zite.payments.findAll({
+        filters: { fullName: input.customerName, paymentType: 'Credit Applied' },
+        limit: 100,
+      }),
     ]);
 
     if (!custResult && readingsResult.records.length === 0) {
-      return { found: false, bills: [], oldDebtTotal: 0 };
+      return { found: false, bills: [], oldDebtTotal: 0, creditPayments: [] };
     }
 
     // Sort newest first
@@ -73,9 +84,20 @@ export default createEndpoint({
       .filter(b => b.isOldDebt && b.billStatus !== 'Paid')
       .reduce((s, b) => s + Math.max(0, (b.amountDue ?? 0) - (b.amountPaid ?? 0)), 0);
 
+    const creditPayments = creditResult.records
+      .sort((a, b) => (b.paymentDate ?? '').localeCompare(a.paymentDate ?? ''))
+      .map(p => ({
+        id: p.id,
+        amountPaid: p.amountPaid ?? 0,
+        paymentDate: p.paymentDate,
+        receiptNumber: p.receiptNumber,
+        notes: p.notes,
+      }));
+
     return {
       found: true,
       oldDebtTotal,
+      creditPayments,
       customer: custResult
         ? {
             fullName: custResult.fullName,

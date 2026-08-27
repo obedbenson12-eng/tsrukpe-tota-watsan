@@ -129,8 +129,8 @@ export type PaymentsRecordType = {
   phoneNumber?: string;
   /** "Amount Paid". Value is a raw number; display as currency with symbol "₵", 2 decimal places, format: local (e.g. 1,000,000.50) */
   amountPaid?: number;
-  paymentType?: "Monthly Water Bill" | "New Connection Fee" | "Reconnection Fee" | "Sanitation Levy" | "Other" | string;
-  paymentMethod?: "Cash" | "Mobile Money" | "Bank Transfer" | string;
+  paymentType?: "Monthly Water Bill" | "New Connection Fee" | "Reconnection Fee" | "Sanitation Levy" | "Credit Applied" | "Other" | string;
+  paymentMethod?: "Cash" | "Mobile Money" | "Bank Transfer" | "Credit Balance" | string;
   /** "Payment Date". Date-only field (YYYY-MM-DD string), null when unset, display as "local" format */
   paymentDate?: string;
   receiptNumber?: string;
@@ -147,8 +147,8 @@ export type PaymentsRecordInput = {
   housePlotNumber: string | null;
   phoneNumber: string | null;
   amountPaid: string | number | null;
-  paymentType: "Monthly Water Bill" | "New Connection Fee" | "Reconnection Fee" | "Sanitation Levy" | "Other" | string | null;
-  paymentMethod: "Cash" | "Mobile Money" | "Bank Transfer" | string | null;
+  paymentType: "Monthly Water Bill" | "New Connection Fee" | "Reconnection Fee" | "Sanitation Levy" | "Credit Applied" | "Other" | string | null;
+  paymentMethod: "Cash" | "Mobile Money" | "Bank Transfer" | "Credit Balance" | string | null;
   paymentDate: string | Date | null;
   receiptNumber: string | null;
   status: "Confirmed" | "Pending" | string | null;

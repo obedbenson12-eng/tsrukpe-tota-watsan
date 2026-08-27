@@ -4,7 +4,7 @@ import { Input } from '@project/components/ui/input';
 import {
   Search, User, Phone, MapPin, Zap, Calendar,
   X, Printer, Loader2, ChevronLeft, ChevronRight,
-  Download, CreditCard, TrendingUp, Hash,
+  Download, CreditCard, TrendingUp, Hash, Wallet,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { getLogoBase64, printBanner, printBaseStyle, openPrintWindow } from '@/utils/printUtils';
@@ -56,19 +56,23 @@ function getPaymentsForYear(all: Payment[], customer: Customer, year: number) {
 }
 
 function buildReportHtml(customer: Customer, payments: Payment[], periodLabel: string, logoSrc: string) {
-  const total = payments.reduce((s, p) => s + (p.amountPaid ?? 0), 0);
+  const cashTotal = payments.filter(p => p.paymentType !== 'Credit Applied').reduce((s, p) => s + (p.amountPaid ?? 0), 0);
+  const creditTotal = payments.filter(p => p.paymentType === 'Credit Applied').reduce((s, p) => s + (p.amountPaid ?? 0), 0);
   const generatedAt = new Date().toLocaleString('en-GH', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true });
-  const rows = payments.map((p, i) => `
-    <tr style="border-bottom:1px solid #e8eaf0;${i % 2 === 1 ? 'background:#f9fafc;' : ''}">
+  const rows = payments.map((p, i) => {
+    const isCreditApplied = p.paymentType === 'Credit Applied';
+    return `
+    <tr style="border-bottom:1px solid #e8eaf0;${i % 2 === 1 ? 'background:#f9fafc;' : ''}${isCreditApplied ? 'color:#0d9488;' : ''}">
       <td style="padding:7px 10px;font-size:11px;color:#666;text-align:center;">${i + 1}</td>
-      <td style="padding:7px 10px;font-size:11px;font-family:monospace;color:#1e3a8a;font-weight:600;">${p.receiptNumber || '—'}</td>
+      <td style="padding:7px 10px;font-size:11px;font-family:monospace;color:${isCreditApplied ? '#0d9488' : '#1e3a8a'};font-weight:600;">${p.receiptNumber || '—'}</td>
       <td style="padding:7px 10px;font-size:11px;">${customer.fullName}</td>
       <td style="padding:7px 10px;font-size:11px;">${customer.location || '—'}</td>
       <td style="padding:7px 10px;font-size:11px;">${formatDate(p.paymentTimestamp, p.paymentDate)}${p.paymentTimestamp ? ', ' + formatTime(p.paymentTimestamp) : ''}</td>
-      <td style="padding:7px 10px;font-size:11px;">${p.paymentType || '—'}</td>
+      <td style="padding:7px 10px;font-size:11px;">${p.paymentType || '—'}${isCreditApplied ? ' <span style="background:#ccfbf1;color:#0d9488;padding:1px 5px;border-radius:3px;font-size:9px;font-weight:700;">CREDIT</span>' : ''}</td>
       <td style="padding:7px 10px;font-size:11px;">${p.paymentMethod || '—'}</td>
-      <td style="padding:7px 10px;font-size:11px;text-align:right;font-weight:700;color:#1e3a8a;">${formatAmt(p.amountPaid ?? 0)}</td>
-    </tr>`).join('');
+      <td style="padding:7px 10px;font-size:11px;text-align:right;font-weight:700;color:${isCreditApplied ? '#0d9488' : '#1e3a8a'};">${isCreditApplied ? '−' : ''}${formatAmt(p.amountPaid ?? 0)}</td>
+    </tr>`;
+  }).join('');
 
   return `<!DOCTYPE html>
 <html><head><meta charset="utf-8"/>
@@ -103,8 +107,9 @@ function buildReportHtml(customer: Customer, payments: Payment[], periodLabel: s
         <div style="font-size:10px;color:#888;margin-top:4px;">Total Transactions</div>
       </td>
       <td width="65%" style="background:#1e3a8a;-webkit-print-color-adjust:exact;print-color-adjust:exact;padding:14px 20px;vertical-align:middle;text-align:right;">
-        <div style="font-size:10px;color:#a8bce0;letter-spacing:0.5px;text-transform:uppercase;">Total Amount Collected</div>
-        <div style="font-size:26px;font-weight:900;color:#fff;margin-top:3px;letter-spacing:0.5px;">GHC ${formatAmt(total)}</div>
+        <div style="font-size:10px;color:#a8bce0;letter-spacing:0.5px;text-transform:uppercase;">Cash Collected</div>
+        <div style="font-size:26px;font-weight:900;color:#fff;margin-top:3px;letter-spacing:0.5px;">GHC ${formatAmt(cashTotal)}</div>
+        ${creditTotal > 0 ? `<div style="font-size:10px;color:#5eead4;margin-top:4px;">Credit Applied: GHC ${formatAmt(creditTotal)}</div>` : ''}
       </td>
     </tr>
   </table>
@@ -128,8 +133,8 @@ function buildReportHtml(customer: Customer, payments: Payment[], periodLabel: s
     </tbody>
     <tfoot>
       <tr>
-        <td colspan="7" style="background:#f0f3fa;-webkit-print-color-adjust:exact;print-color-adjust:exact;padding:9px 10px;font-size:11px;font-weight:800;text-align:right;color:#1e3a8a;letter-spacing:0.5px;border-top:2px solid #1e3a8a;">TOTAL</td>
-        <td style="background:#f0f3fa;-webkit-print-color-adjust:exact;print-color-adjust:exact;padding:9px 10px;font-size:12px;font-weight:900;text-align:right;color:#1e3a8a;border-top:2px solid #1e3a8a;">GHC ${formatAmt(total)}</td>
+        <td colspan="7" style="background:#f0f3fa;-webkit-print-color-adjust:exact;print-color-adjust:exact;padding:9px 10px;font-size:11px;font-weight:800;text-align:right;color:#1e3a8a;letter-spacing:0.5px;border-top:2px solid #1e3a8a;">CASH TOTAL</td>
+        <td style="background:#f0f3fa;-webkit-print-color-adjust:exact;print-color-adjust:exact;padding:9px 10px;font-size:12px;font-weight:900;text-align:right;color:#1e3a8a;border-top:2px solid #1e3a8a;">GHC ${formatAmt(cashTotal)}</td>
       </tr>
     </tfoot>
   </table>
@@ -179,7 +184,9 @@ export default function CustomerHistoryPage() {
     : [];
 
   const yearPayments = selectedCustomer ? getPaymentsForYear(allPayments, selectedCustomer, calendarYear) : [];
-  const yearTotal = yearPayments.reduce((s, p) => s + (p.amountPaid ?? 0), 0);
+  const isCredit = (p: Payment) => p.paymentType === 'Credit Applied';
+  const yearCashTotal = yearPayments.filter(p => !isCredit(p)).reduce((s, p) => s + (p.amountPaid ?? 0), 0);
+  const customerCredit = selectedCustomer?.creditBalance ?? 0;
 
   const printMonth = async (monthIndex: number) => {
     if (!selectedCustomer) return;
@@ -203,7 +210,7 @@ export default function CustomerHistoryPage() {
   const visibleMonths = MONTH_NAMES.map((name, idx) => {
     const isFuture = calendarYear === currentYear && idx > currentMonth;
     const payments = selectedCustomer ? getPaymentsForMonth(allPayments, selectedCustomer, calendarYear, idx) : [];
-    const total = payments.reduce((s, p) => s + (p.amountPaid ?? 0), 0);
+    const total = payments.filter(p => p.paymentType !== 'Credit Applied').reduce((s, p) => s + (p.amountPaid ?? 0), 0);
     return { name, idx, payments, total, isFuture };
   }).filter(m => !m.isFuture);
 
@@ -301,12 +308,19 @@ export default function CustomerHistoryPage() {
 
               <div className="flex items-end justify-between">
                 <div>
-                  <p className="text-primary-foreground/60 text-[10px] uppercase tracking-widest">Total Paid {calendarYear}</p>
-                  <p className="text-primary-foreground text-2xl font-black tracking-tight">GHC {formatAmt(yearTotal)}</p>
+                  <p className="text-primary-foreground/60 text-[10px] uppercase tracking-widest">Cash Paid {calendarYear}</p>
+                  <p className="text-primary-foreground text-2xl font-black tracking-tight">GHC {formatAmt(yearCashTotal)}</p>
                 </div>
-                <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${selectedCustomer.status === 'Active' ? 'bg-green-400/20 text-green-200' : 'bg-destructive/30 text-red-200'}`}>
-                  {selectedCustomer.status}
-                </span>
+                <div className="flex flex-col items-end gap-1.5">
+                  <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${selectedCustomer.status === 'Active' ? 'bg-green-400/20 text-green-200' : 'bg-destructive/30 text-red-200'}`}>
+                    {selectedCustomer.status}
+                  </span>
+                  {customerCredit > 0 && (
+                    <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-teal-400/20 text-teal-200">
+                      Credit: GHC {formatAmt(customerCredit)}
+                    </span>
+                  )}
+                </div>
               </div>
             </div>
 
@@ -430,13 +444,23 @@ export default function CustomerHistoryPage() {
                                 <div className="flex-1 min-w-0">
                                   <p className="text-xs font-medium text-foreground truncate">
                                     {p.paymentType || 'Water Bill Payment'}
+                                    {p.paymentType === 'Credit Applied' && (
+                                      <span className="ml-1.5 inline-block text-[9px] font-bold bg-teal-100 text-teal-700 px-1.5 py-0.5 rounded">CREDIT</span>
+                                    )}
                                   </p>
                                   <p className="text-[10px] text-muted-foreground">
                                     {[p.receiptNumber && `Ref: ${p.receiptNumber}`, p.paymentMethod].filter(Boolean).join(' · ')}
                                   </p>
                                 </div>
                                 <div className="flex-shrink-0 text-right">
-                                  <p className="text-sm font-bold text-primary">+{formatAmt(p.amountPaid ?? 0)}</p>
+                                  {p.paymentType === 'Credit Applied' ? (
+                                    <>
+                                      <p className="text-sm font-bold text-teal-600">−{formatAmt(p.amountPaid ?? 0)}</p>
+                                      <p className="text-[9px] text-teal-500 font-medium">credit</p>
+                                    </>
+                                  ) : (
+                                    <p className="text-sm font-bold text-primary">+{formatAmt(p.amountPaid ?? 0)}</p>
+                                  )}
                                 </div>
                               </div>
                             ))}
@@ -460,7 +484,7 @@ export default function CustomerHistoryPage() {
                     <p className="text-xs font-bold text-foreground uppercase tracking-wide">{calendarYear} Grand Total</p>
                     <p className="text-[10px] text-muted-foreground mt-0.5">{yearPayments.length} total transactions</p>
                   </div>
-                  <p className="text-lg font-black text-primary">GHC {formatAmt(yearTotal)}</p>
+                  <p className="text-lg font-black text-primary">GHC {formatAmt(yearCashTotal)}</p>
                 </div>
               )}
             </div>

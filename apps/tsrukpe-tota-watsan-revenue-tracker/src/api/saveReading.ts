@@ -24,6 +24,9 @@ export default createEndpoint({
     unitsConsumed: z.number(),
     amountDue: z.number(),
     meterFeeIncluded: z.boolean(),
+    creditApplied: z.number().optional(),
+    billStatus: z.string().optional(),
+    remainingBalance: z.number().optional(),
     smsSent: z.boolean().optional(),
     smsError: z.string().optional(),
   }),
@@ -65,6 +68,9 @@ export default createEndpoint({
       return { success: true, id: input.id, unitsConsumed: units, amountDue: amount, meterFeeIncluded };
     }
 
+    // Look up customer for credit balance and phone number
+    const customer = await zite.customers.findOne({ filters: { fullName: input.customerName } });
+
     const record = await zite.waterReadings.create({
       record: {
         customerName: input.customerName,
@@ -81,29 +87,85 @@ export default createEndpoint({
       },
     });
 
-    // Send billing SMS notification to the customer
+    // ── Auto-apply credit balance ──────────────────────────────────────────
+    let creditApplied = 0;
+    let finalBillStatus = 'Unpaid';
+    let remainingBalance = amount;
+
+    if (customer && (customer.creditBalance ?? 0) > 0 && amount > 0) {
+      const credit = customer.creditBalance ?? 0;
+      creditApplied = Math.round(Math.min(credit, amount) * 100) / 100;
+      const newCredit = Math.round((credit - creditApplied) * 100) / 100;
+      remainingBalance = Math.round((amount - creditApplied) * 100) / 100;
+      finalBillStatus = remainingBalance <= 0 ? 'Paid' : 'Partial';
+
+      // Update the bill with amount paid from credit
+      await zite.waterReadings.update({
+        id: record.id,
+        record: { amountPaid: creditApplied, billStatus: finalBillStatus },
+      });
+
+      // Reduce customer credit balance
+      await zite.customers.update({
+        id: customer.id,
+        record: { creditBalance: newCredit },
+      });
+
+      // Create auditable "Credit Applied" payment record
+      const year = new Date().getFullYear();
+      const seq = String(Date.now()).slice(-4).padStart(4, '0');
+      const creditReceiptNum = `CWSA-${year}-${seq}-CR`;
+      await zite.payments.create({
+        record: {
+          fullName: input.customerName,
+          phoneNumber: customer.phoneNumber,
+          amountPaid: creditApplied,
+          paymentType: 'Credit Applied',
+          paymentMethod: 'Credit Balance',
+          paymentDate: new Date().toISOString().slice(0, 10),
+          receiptNumber: creditReceiptNum,
+          status: 'Confirmed',
+          notes: `Auto-applied credit to ${input.readingMonth} bill`,
+          paymentTimestamp: new Date().toISOString(),
+        },
+      });
+    }
+
+    // ── Send billing SMS notification ──────────────────────────────────────
     let smsSent = false;
     let smsError: string | undefined;
 
-    // Look up the customer's phone number from the database
-    const customer = await zite.customers.findOne({ filters: { fullName: input.customerName } });
-
     if (customer?.phoneNumber && customer.phoneNumber.trim().length >= 9) {
-      // Format the bill date as the 25th of the reading month
-      const monthParts = input.readingMonth.slice(0, 7); // e.g. "2026-07"
+      const monthParts = input.readingMonth.slice(0, 7);
       const billDate = `${monthParts}-25`;
 
-      const smsMessage =
+      let smsMessage =
         `Dear ${input.customerName}, your water bill dated ${billDate}: ` +
-        `${units} units, GHC ${amount.toFixed(2)}. ` +
-        `You have 30 days from ${billDate} to make payment to avoid disconnection. ` +
-        `For enquiries call +233591189163. Thank you, WATSAN.`;
+        `${units} units, GHC ${amount.toFixed(2)}.`;
+
+      if (creditApplied > 0) {
+        if (remainingBalance <= 0) {
+          smsMessage += ` Bill fully paid from credit balance (GHC ${creditApplied.toFixed(2)} applied).`;
+        } else {
+          smsMessage += ` GHC ${creditApplied.toFixed(2)} credit applied. Balance: GHC ${remainingBalance.toFixed(2)}.`;
+        }
+      }
+
+      smsMessage +=
+        ` You have 30 days from ${billDate} to make payment to avoid disconnection.` +
+        ` For enquiries call +233591189163. Thank you, WATSAN.`;
 
       const result = await sendSms(customer.phoneNumber.trim(), smsMessage);
       smsSent = result.sent;
       smsError = result.error;
     }
 
-    return { success: true, id: record.id, unitsConsumed: units, amountDue: amount, meterFeeIncluded, smsSent, smsError };
+    return {
+      success: true, id: record.id, unitsConsumed: units, amountDue: amount, meterFeeIncluded,
+      creditApplied: creditApplied > 0 ? creditApplied : undefined,
+      billStatus: creditApplied > 0 ? finalBillStatus : undefined,
+      remainingBalance: creditApplied > 0 ? remainingBalance : undefined,
+      smsSent, smsError,
+    };
   },
 });

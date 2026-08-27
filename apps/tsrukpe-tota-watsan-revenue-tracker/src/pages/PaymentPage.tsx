@@ -260,6 +260,13 @@ export default function PaymentPage() {
     if (!selectedCustomer) { toast.error('Please select a customer.'); return; }
     if (!form.amountPaid || parseFloat(form.amountPaid) <= 0) { toast.error('Enter a valid amount.'); return; }
     if (!form.collectedBy.trim()) { toast.error('Collected By is required.'); return; }
+    // Prevent overpayment on water bill
+    if (form.paymentType === 'Monthly Water Bill' && billInfo?.hasBill && billInfo.balance && billInfo.balance > 0) {
+      if (parseFloat(form.amountPaid) > billInfo.balance) {
+        toast.error(`Amount exceeds outstanding balance of GHC ${billInfo.balance.toFixed(2)}. Please enter exact or lower amount.`);
+        return;
+      }
+    }
 
     // Save session before redirect
     localStorage.setItem(SESSION_KEY, JSON.stringify({
@@ -298,6 +305,13 @@ export default function PaymentPage() {
     if (!selectedCustomer) { toast.error('Please select a registered customer.'); return; }
     if (!form.amountPaid || parseFloat(form.amountPaid) <= 0) { toast.error('Enter a valid amount.'); return; }
     if (!form.collectedBy.trim()) { toast.error('Collected By is required.'); return; }
+    // Prevent overpayment on water bill
+    if (form.paymentType === 'Monthly Water Bill' && billInfo?.hasBill && billInfo.balance && billInfo.balance > 0) {
+      if (parseFloat(form.amountPaid) > billInfo.balance) {
+        toast.error(`Amount exceeds outstanding balance of GHC ${billInfo.balance.toFixed(2)}. Please enter exact or lower amount.`);
+        return;
+      }
+    }
     setLoading(true);
     try {
       const res = await submitPayment({
@@ -657,7 +671,10 @@ export default function PaymentPage() {
                     </span>
                   )}
                 </Label>
-                <Input type="number" min="0" step="0.01" value={form.amountPaid} onChange={e => set('amountPaid', e.target.value)} placeholder="0.00" className="mt-1 text-lg font-semibold" />
+                <Input type="number" min="0" step="0.01" max={form.paymentType === 'Monthly Water Bill' && billInfo?.hasBill && billInfo.balance && billInfo.balance > 0 ? billInfo.balance : undefined} value={form.amountPaid} onChange={e => set('amountPaid', e.target.value)} placeholder="0.00" className="mt-1 text-lg font-semibold" />
+                {form.paymentType === 'Monthly Water Bill' && billInfo?.hasBill && billInfo.balance && billInfo.balance > 0 && parseFloat(form.amountPaid || '0') > billInfo.balance && (
+                  <p className="text-xs text-destructive mt-1 font-medium">Amount cannot exceed GHC {billInfo.balance.toFixed(2)}</p>
+                )}
               </div>
 
               <div>

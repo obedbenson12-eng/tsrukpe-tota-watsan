@@ -199,6 +199,13 @@ export default createEndpoint({
         const openBills = records.filter(r => r.billStatus === 'Unpaid' || r.billStatus === 'Partial');
         openBills.sort((a, b) => (a.readingMonth ?? '').localeCompare(b.readingMonth ?? ''));
 
+        // Prevent overpayment: cap at total outstanding balance (minus existing credit)
+        const totalOwed = openBills.reduce((s, r) => s + Math.max(0, (r.amountDue ?? 0) - (r.amountPaid ?? 0)), 0);
+        const maxAllowed = Math.max(0, totalOwed - existingCredit);
+        if (totalOwed > 0 && input.amountPaid > maxAllowed + 0.01) {
+          throw new Error(`Amount exceeds outstanding balance. Maximum payable: GHC ${maxAllowed.toFixed(2)}`);
+        }
+
         if (openBills.length > 0) {
           // Total funds = cash paid + any existing credit on the account
           let remaining = input.amountPaid + existingCredit;

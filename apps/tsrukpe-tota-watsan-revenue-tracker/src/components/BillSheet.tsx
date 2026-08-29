@@ -34,7 +34,6 @@ function formatMonth(d?: string) {
   if (!d) return '—';
   const date = new Date(d.includes('T') ? d : d + 'T00:00:00');
   if (isNaN(date.getTime())) return d;
-  date.setMonth(date.getMonth() - 1);
   const month = date.toLocaleDateString('en-GH', { month: 'long' });
   const year = date.getFullYear();
   return `25th ${month}, ${year}`;

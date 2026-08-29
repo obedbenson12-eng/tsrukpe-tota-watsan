@@ -16,8 +16,6 @@ function formatMonth(d?: string) {
   if (!d) return '—';
   const date = new Date(d.includes('T') ? d : d + 'T00:00:00');
   if (isNaN(date.getTime())) return d;
-  // Bills recorded in month X are for the previous month's consumption
-  date.setMonth(date.getMonth() - 1);
   return `25th ${date.toLocaleDateString('en-GH', { month: 'long' })}, ${date.getFullYear()}`;
 }
 

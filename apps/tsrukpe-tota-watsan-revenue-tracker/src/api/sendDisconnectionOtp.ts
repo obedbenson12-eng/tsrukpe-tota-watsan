@@ -1,15 +1,13 @@
 import { z } from 'zod';
+import { zite } from 'zitejs/db';
 import { createEndpoint } from 'zitejs/backend';
 import { sendSms } from '../utils/sms';
 
-// Simple in-memory OTP store (survives within a single worker lifecycle)
-// Each OTP expires after 10 minutes
-const otpStore = new Map<string, { code: string; expiresAt: number }>();
-
 const ADMIN_PHONE = '+233593238218';
+const OTP_TABLE_KEY_PREFIX = 'OTP::';
 
 export default createEndpoint({
-  description: 'Send OTP to admin phone for reconnection payment verification',
+  description: 'Send or verify OTP for reconnection payment verification',
   inputSchema: z.object({
     customerName: z.string(),
     amount: z.number(),
@@ -21,19 +19,36 @@ export default createEndpoint({
     message: z.string(),
   }),
   execute: async ({ input }) => {
-    const key = input.customerName.trim().toLowerCase();
+    const customerKey = input.customerName.trim().toLowerCase();
 
     if (input.action === 'send') {
-      // Generate a 6-digit OTP
       const code = String(Math.floor(100000 + Math.random() * 900000));
-      const expiresAt = Date.now() + 10 * 60 * 1000; // 10 minutes
+      const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
 
-      otpStore.set(key, { code, expiresAt });
-
-      // Clean up expired entries
-      for (const [k, v] of otpStore) {
-        if (v.expiresAt < Date.now()) otpStore.delete(k);
+      // Store OTP in database via a payment record with special marker
+      // Clean up any previous OTP records for this customer
+      const { records: oldOtps } = await zite.payments.findAll({
+        filters: { fullName: `${OTP_TABLE_KEY_PREFIX}${customerKey}`, paymentType: 'OTP' },
+        limit: 10,
+      });
+      for (const old of oldOtps) {
+        await zite.payments.delete({ id: old.id });
       }
+
+      // Create new OTP record
+      await zite.payments.create({
+        record: {
+          fullName: `${OTP_TABLE_KEY_PREFIX}${customerKey}`,
+          paymentType: 'OTP',
+          notes: JSON.stringify({ code, expiresAt }),
+          amountPaid: input.amount,
+          paymentDate: new Date().toISOString().slice(0, 10),
+          status: 'Pending',
+          paymentMethod: 'OTP',
+          receiptNumber: `OTP-${Date.now()}`,
+          paymentTimestamp: new Date().toISOString(),
+        },
+      });
 
       const smsMessage =
         `WATSAN OTP Verification: ${code} is your one-time code to confirm reconnection payment of GHC ${input.amount.toFixed(2)} for ${input.customerName}. Valid for 10 minutes. Do NOT share this code.`;
@@ -48,20 +63,34 @@ export default createEndpoint({
 
     // Verify
     if (input.action === 'verify') {
-      const stored = otpStore.get(key);
-      if (!stored) {
+      const { records } = await zite.payments.findAll({
+        filters: { fullName: `${OTP_TABLE_KEY_PREFIX}${customerKey}`, paymentType: 'OTP' },
+        limit: 1,
+      });
+
+      const otpRecord = records[0];
+      if (!otpRecord || !otpRecord.notes) {
         return { success: false, message: 'No OTP found. Please request a new code.' };
       }
-      if (stored.expiresAt < Date.now()) {
-        otpStore.delete(key);
+
+      let stored: { code: string; expiresAt: string };
+      try {
+        stored = JSON.parse(otpRecord.notes);
+      } catch {
+        return { success: false, message: 'Invalid OTP data. Please request a new code.' };
+      }
+
+      if (new Date(stored.expiresAt).getTime() < Date.now()) {
+        await zite.payments.delete({ id: otpRecord.id });
         return { success: false, message: 'OTP has expired. Please request a new code.' };
       }
+
       if (stored.code !== input.otpCode?.trim()) {
         return { success: false, message: 'Invalid OTP code. Please try again.' };
       }
 
-      // OTP verified — remove it so it can't be reused
-      otpStore.delete(key);
+      // OTP verified — delete the record
+      await zite.payments.delete({ id: otpRecord.id });
       return { success: true, message: 'OTP verified successfully.' };
     }
 

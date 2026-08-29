@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   submitPayment, getCustomers, getCustomerBill,
   initializeCharge, verifyPaystackPayment,
+  sendDisconnectionOtp,
   GetCustomersOutputType,
 } from 'zitejs/api';
 import { Input } from '@project/components/ui/input';
@@ -13,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import {
   CheckCircle, Printer, ClipboardList, Search, UserCheck, X,
   MapPin, Phone, Zap, MessageSquare, AlertCircle, UserPlus,
-  Download, Receipt, ExternalLink, Loader2, WifiOff, RefreshCw,
+  Download, Receipt, ExternalLink, Loader2, WifiOff, RefreshCw, ShieldCheck, Send,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { getLogoBase64, printBanner, printBaseStyle, openPrintWindow } from '@/utils/printUtils';
@@ -86,6 +87,10 @@ export default function PaymentPage() {
   const [billInfo, setBillInfo] = useState<BillInfo | null>(null);
   const [billLoading, setBillLoading] = useState(false);
   const [redirecting, setRedirecting] = useState(false);
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpCode, setOtpCode] = useState('');
+  const [otpVerified, setOtpVerified] = useState(false);
+  const [otpLoading, setOtpLoading] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
 
   const isMoMo = form.paymentMethod === 'Mobile Money';
@@ -224,11 +229,11 @@ export default function PaymentPage() {
           if (c.status === 'Disconnected') {
             const outstandingDebt = res.hasBill && res.balance && res.balance > 0 ? res.balance : 0;
             if (outstandingDebt > 0) {
-              // System-disconnected (has outstanding bills) — debt + GHC 50 reconnection fee via Paystack
+              // System-disconnected (has outstanding bills) — debt + GHC 50 reconnection fee via Cash with OTP
               setForm(f => ({
                 ...f,
                 paymentType: 'Reconnection Payment',
-                paymentMethod: 'Mobile Money',
+                paymentMethod: 'Cash',
                 amountPaid: (outstandingDebt + RECONNECTION_FEE).toFixed(2),
               }));
             } else {
@@ -252,6 +257,7 @@ export default function PaymentPage() {
   const clearCustomer = () => {
     setSelectedCustomer(null); setPhoneNumber('');
     setBillInfo(null); setForm(defaultForm);
+    setOtpSent(false); setOtpCode(''); setOtpVerified(false);
   };
 
   const set = (k: string, v: string) => setForm(f => ({ ...f, [k]: v }));
@@ -431,7 +437,7 @@ export default function PaymentPage() {
             </Button>
           </div>
           <Button className="w-full bg-primary text-primary-foreground font-bold"
-            onClick={() => { setSuccess(null); setSelectedCustomer(null); setForm(defaultForm); setPhoneNumber(''); setBillInfo(null); }}>
+            onClick={() => { setSuccess(null); setSelectedCustomer(null); setForm(defaultForm); setPhoneNumber(''); setBillInfo(null); setOtpSent(false); setOtpCode(''); setOtpVerified(false); }}>
             New Payment
           </Button>
           <button onClick={() => navigate('/records')} className="mt-3 text-sm text-primary hover:underline flex items-center gap-1 mx-auto">
@@ -696,8 +702,8 @@ export default function PaymentPage() {
                 <Label className="text-sm font-medium">Payment Method <span className="text-destructive">*</span></Label>
                 {form.paymentType === 'Reconnection Payment' ? (
                   <div className="mt-1 flex items-center gap-2 border border-border rounded-lg px-3 py-2.5 bg-muted">
-                    <ExternalLink size={14} className="text-primary flex-shrink-0" />
-                    <span className="text-sm font-semibold text-foreground">Mobile Money (Paystack)</span>
+                    <ShieldCheck size={14} className="text-primary flex-shrink-0" />
+                    <span className="text-sm font-semibold text-foreground">Cash (OTP Verified)</span>
                     <span className="ml-auto text-xs text-muted-foreground bg-primary/10 text-primary px-2 py-0.5 rounded-full font-medium">Required</span>
                   </div>
                 ) : (
@@ -745,8 +751,106 @@ export default function PaymentPage() {
             </div>
           )}
 
+          {/* OTP Verification for Reconnection Payments */}
+          {selectedCustomer && form.paymentType === 'Reconnection Payment' && (
+            <div className="bg-card rounded-2xl shadow-sm border border-border p-6 space-y-4">
+              <h3 className="font-bold text-foreground text-base flex items-center gap-2">
+                <ShieldCheck size={18} className="text-primary" /> 3. OTP Verification
+              </h3>
+              <p className="text-xs text-muted-foreground">
+                An OTP code will be sent to the admin phone for verification before this reconnection payment can be confirmed.
+              </p>
+
+              {!otpSent ? (
+                <Button
+                  type="button"
+                  onClick={async () => {
+                    if (!form.amountPaid || parseFloat(form.amountPaid) <= 0) { toast.error('Enter a valid amount first.'); return; }
+                    if (!form.collectedBy.trim()) { toast.error('Enter "Collected By" first.'); return; }
+                    setOtpLoading(true);
+                    try {
+                      const res = await sendDisconnectionOtp({ customerName: selectedCustomer.fullName ?? '', amount: parseFloat(form.amountPaid), action: 'send' });
+                      if (res.success) {
+                        setOtpSent(true);
+                        toast.success('OTP sent to admin phone for verification.');
+                      } else {
+                        toast.error(res.message);
+                      }
+                    } catch { toast.error('Failed to send OTP. Please try again.'); }
+                    finally { setOtpLoading(false); }
+                  }}
+                  disabled={otpLoading}
+                  className="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-3 rounded-xl flex items-center justify-center gap-2"
+                >
+                  {otpLoading ? <><Loader2 size={16} className="animate-spin" /> Sending OTP…</> : <><Send size={16} /> Send OTP to Admin</>}
+                </Button>
+              ) : !otpVerified ? (
+                <div className="space-y-3">
+                  <div className="flex items-center gap-2 bg-primary/5 border border-primary/20 rounded-xl px-4 py-2.5 text-sm text-primary">
+                    <Send size={14} className="flex-shrink-0" />
+                    <span>OTP sent! Enter the code received by admin.</span>
+                  </div>
+                  <Input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    value={otpCode}
+                    onChange={e => setOtpCode(e.target.value.replace(/\D/g, ''))}
+                    placeholder="Enter 6-digit OTP"
+                    className="text-center text-2xl font-bold tracking-[0.5em] py-4"
+                  />
+                  <div className="flex gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={async () => {
+                        setOtpLoading(true);
+                        try {
+                          const res = await sendDisconnectionOtp({ customerName: selectedCustomer.fullName ?? '', amount: parseFloat(form.amountPaid), action: 'send' });
+                          if (res.success) { toast.success('New OTP sent.'); setOtpCode(''); }
+                          else toast.error(res.message);
+                        } catch { toast.error('Failed to resend.'); }
+                        finally { setOtpLoading(false); }
+                      }}
+                      disabled={otpLoading}
+                      className="flex-1"
+                    >
+                      Resend
+                    </Button>
+                    <Button
+                      type="button"
+                      onClick={async () => {
+                        if (otpCode.length !== 6) { toast.error('Enter the 6-digit code.'); return; }
+                        setOtpLoading(true);
+                        try {
+                          const res = await sendDisconnectionOtp({ customerName: selectedCustomer.fullName ?? '', amount: parseFloat(form.amountPaid), action: 'verify', otpCode });
+                          if (res.success) {
+                            setOtpVerified(true);
+                            toast.success('OTP verified! You can now confirm payment.');
+                          } else {
+                            toast.error(res.message);
+                          }
+                        } catch { toast.error('Verification failed. Please try again.'); }
+                        finally { setOtpLoading(false); }
+                      }}
+                      disabled={otpLoading || otpCode.length !== 6}
+                      className="flex-1 bg-primary text-primary-foreground font-bold"
+                    >
+                      {otpLoading ? <Loader2 size={16} className="animate-spin" /> : 'Verify OTP'}
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex items-center gap-2 bg-green-50 border border-green-200 rounded-xl px-4 py-3 text-sm text-green-700">
+                  <CheckCircle size={16} className="flex-shrink-0" />
+                  <span className="font-semibold">OTP Verified — Payment can be confirmed below</span>
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Action buttons */}
-          {selectedCustomer && isMoMo && (
+          {selectedCustomer && isMoMo && form.paymentType !== 'Reconnection Payment' && (
             <Button type="button" onClick={handlePayWithPaystack} disabled={redirecting}
               className="w-full bg-primary text-primary-foreground font-bold py-4 rounded-xl text-base flex items-center justify-center gap-2">
               {redirecting
@@ -754,7 +858,13 @@ export default function PaymentPage() {
                 : <><ExternalLink size={18} /> Pay with Paystack</>}
             </Button>
           )}
-          {selectedCustomer && !isMoMo && (
+          {selectedCustomer && form.paymentType === 'Reconnection Payment' && (
+            <Button type="submit" disabled={loading || !otpVerified}
+              className="w-full bg-primary text-primary-foreground font-bold py-4 rounded-xl text-base flex items-center justify-center gap-2">
+              {loading ? 'Recording…' : !otpVerified ? <><ShieldCheck size={18} /> Verify OTP First</> : 'Confirm Reconnection Payment & Generate Receipt'}
+            </Button>
+          )}
+          {selectedCustomer && !isMoMo && form.paymentType !== 'Reconnection Payment' && (
             <Button type="submit" disabled={loading} className="w-full bg-primary text-primary-foreground font-bold py-4 rounded-xl text-base">
               {loading ? 'Recording…' : 'Record Payment & Generate Receipt'}
             </Button>

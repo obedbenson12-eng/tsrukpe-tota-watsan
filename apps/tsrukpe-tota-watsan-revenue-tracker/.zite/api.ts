@@ -21,6 +21,7 @@ import type { default as _InitializeChargeEp } from '../src/api/initializeCharge
 import type { default as _ResetPasswordEp } from '../src/api/resetPassword';
 import type { default as _SaveCustomerEp } from '../src/api/saveCustomer';
 import type { default as _SaveReadingEp } from '../src/api/saveReading';
+import type { default as _SendDisconnectionOtpEp } from '../src/api/sendDisconnectionOtp';
 import type { default as _SendHolidayGreetingsEp } from '../src/api/sendHolidayGreetings';
 import type { default as _SendResetCodeEp } from '../src/api/sendResetCode';
 import type { default as _StaffLoginEp } from '../src/api/staffLogin';
@@ -125,6 +126,11 @@ export type SaveReadingInputType = NonNullable<_SaveReadingCfg['inputSchema']> e
 export type SaveReadingOutputType = Awaited<ReturnType<_SaveReadingCfg['execute']>>;
 export const saveReading = createCaller<SaveReadingInputType, SaveReadingOutputType>('saveReading');
 
+type _SendDisconnectionOtpCfg = typeof _SendDisconnectionOtpEp;
+export type SendDisconnectionOtpInputType = NonNullable<_SendDisconnectionOtpCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_SendDisconnectionOtpCfg['execute']>[0]['input'];
+export type SendDisconnectionOtpOutputType = Awaited<ReturnType<_SendDisconnectionOtpCfg['execute']>>;
+export const sendDisconnectionOtp = createCaller<SendDisconnectionOtpInputType, SendDisconnectionOtpOutputType>('sendDisconnectionOtp');
+
 type _SendHolidayGreetingsCfg = typeof _SendHolidayGreetingsEp;
 export type SendHolidayGreetingsInputType = NonNullable<_SendHolidayGreetingsCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_SendHolidayGreetingsCfg['execute']>[0]['input'];
 export type SendHolidayGreetingsOutputType = Awaited<ReturnType<_SendHolidayGreetingsCfg['execute']>>;
@@ -186,6 +192,7 @@ export const api = {
   resetPassword,
   saveCustomer,
   saveReading,
+  sendDisconnectionOtp,
   sendHolidayGreetings,
   sendResetCode,
   staffLogin,

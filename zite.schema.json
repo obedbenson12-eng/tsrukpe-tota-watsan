@@ -253,6 +253,11 @@
                   "value": "1HmJ",
                   "label": "Other",
                   "color": "yellow"
+                },
+                {
+                  "value": "9Xfk",
+                  "label": "OTP",
+                  "color": "red"
                 }
               ],
               "disableColors": false
@@ -286,6 +291,11 @@
                   "value": "1j42",
                   "label": "Credit Balance",
                   "color": "cyan"
+                },
+                {
+                  "value": "a8i4",
+                  "label": "OTP",
+                  "color": "gray"
                 }
               ],
               "disableColors": false

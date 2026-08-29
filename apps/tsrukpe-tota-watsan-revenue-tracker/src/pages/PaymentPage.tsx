@@ -861,7 +861,7 @@ export default function PaymentPage() {
           {selectedCustomer && form.paymentType === 'Reconnection Payment' && (
             <Button type="submit" disabled={loading || !otpVerified}
               className="w-full bg-primary text-primary-foreground font-bold py-4 rounded-xl text-base flex items-center justify-center gap-2">
-              {loading ? 'Recording…' : !otpVerified ? <><ShieldCheck size={18} /> Verify OTP First</> : 'Confirm Reconnection Payment & Generate Receipt'}
+              {loading ? 'Recording…' : !otpVerified ? <><ShieldCheck size={16} /> Verify OTP First</> : 'Confirm & Generate Receipt'}
             </Button>
           )}
           {selectedCustomer && !isMoMo && form.paymentType !== 'Reconnection Payment' && (

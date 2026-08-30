@@ -1,5 +1,5 @@
-import { useState, useCallback } from 'react';
-import { saveCustomer, checkGpsAddress, GetCustomersOutputType } from 'zitejs/api';
+import { useState, useCallback, useEffect } from 'react';
+import { saveCustomer, checkGpsAddress, getCustomerBill, GetCustomersOutputType } from 'zitejs/api';
 import { Input } from '@project/components/ui/input';
 import { Label } from '@project/components/ui/label';
 import { Button } from '@project/components/ui/button';
@@ -108,7 +108,18 @@ export default function CustomerForm({ customer, onSaved, onCancel }: Props) {
   const [ghanaIdTouched, setGhanaIdTouched] = useState(false);
   const [gpsStatus, setGpsStatus] = useState<GpsStatus>('empty');
   const [gpsDuplicateName, setGpsDuplicateName] = useState<string>('');
+  const [systemDisconnected, setSystemDisconnected] = useState(false);
 
+  // Check if customer was system-disconnected (has outstanding debt)
+  useEffect(() => {
+    if (customer && customer.status === 'Disconnected' && customer.fullName) {
+      getCustomerBill({ customerName: customer.fullName }).then(res => {
+        if (res.hasBill && res.balance && res.balance > 0) {
+          setSystemDisconnected(true);
+        }
+      }).catch(() => {});
+    }
+  }, [customer]);
   const set = (field: string, value: string) => setForm((f) => ({ ...f, [field]: value }));
 
   const validation = validateGhanaId(form.email);
@@ -154,6 +165,12 @@ export default function CustomerForm({ customer, onSaved, onCancel }: Props) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.fullName.trim()) { toast.error('Full name is required.'); return; }
+
+    // Prevent changing system-disconnected status via form
+    if (systemDisconnected && form.status !== 'Disconnected') {
+      toast.error('Cannot reactivate — customer must pay outstanding debt and reconnection fee first.');
+      return;
+    }
 
     if (form.email.trim()) {
       setGhanaIdTouched(true);
@@ -394,14 +411,26 @@ export default function CustomerForm({ customer, onSaved, onCancel }: Props) {
         </div>
         <div>
           <Label className="text-sm font-medium">Status</Label>
-          <Select value={form.status} onValueChange={(v) => set('status', v)}>
-            <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="Active">Active</SelectItem>
-              <SelectItem value="Inactive">Inactive</SelectItem>
-              <SelectItem value="Disconnected">Disconnected</SelectItem>
-            </SelectContent>
-          </Select>
+          {systemDisconnected ? (
+            <>
+              <div className="mt-1 flex items-center gap-2 border border-destructive/30 rounded-lg px-3 py-2.5 bg-destructive/5">
+                <XCircle size={14} className="text-destructive flex-shrink-0" />
+                <span className="text-sm font-semibold text-destructive">Disconnected</span>
+              </div>
+              <p className="text-xs text-destructive mt-1.5 leading-relaxed">
+                This customer was disconnected due to unpaid bills. Status cannot be changed to Active until all outstanding debt is cleared and the reconnection fee is paid via the <strong>Collect Revenue</strong> page.
+              </p>
+            </>
+          ) : (
+            <Select value={form.status} onValueChange={(v) => set('status', v)}>
+              <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="Active">Active</SelectItem>
+                <SelectItem value="Inactive">Inactive</SelectItem>
+                <SelectItem value="Disconnected">Disconnected</SelectItem>
+              </SelectContent>
+            </Select>
+          )}
         </div>
         <div className="col-span-2">
           <Label className="text-sm font-medium">Notes</Label>

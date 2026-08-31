@@ -22,6 +22,7 @@ export interface BillSheetData {
   generatedAt?: string;
   oldDebtTotal?: number;
   isOldDebt?: boolean;
+  previousBalance?: number;
 }
 
 interface Props {
@@ -183,7 +184,46 @@ function buildPrintHtml(data: BillSheetData, logoSrc: string): string {
   </table>
   `}
 
-  ${data.oldDebtTotal && data.oldDebtTotal > 0 ? `
+  ${!isOldDebt && data.previousBalance && data.previousBalance > 0 ? `
+  <!-- PREVIOUS BALANCE -->
+  <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-bottom:20px;border:1.5px solid #d97706;border-radius:6px;overflow:hidden;">
+    <tr>
+      <td style="-webkit-print-color-adjust:exact;print-color-adjust:exact;background:#fffbeb;padding:14px 18px;">
+        <div style="font-size:12px;font-weight:900;color:#d97706;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">Arrears / Previous Balance</div>
+        <table width="100%" cellpadding="0" cellspacing="0">
+          <tr>
+            <td style="font-size:14px;color:#333;padding:4px 0;">Unpaid balance from previous month(s)</td>
+            <td style="font-size:20px;font-weight:900;color:#d97706;text-align:right;padding:4px 0;">GHC ${data.previousBalance.toFixed(2)}</td>
+          </tr>
+          <tr>
+            <td colspan="2" style="border-top:1px solid #fde68a;padding-top:8px;margin-top:8px;">
+              <table width="100%" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td style="font-size:14px;color:#666;padding:3px 0;">Current Month Bill</td>
+                  <td style="font-size:14px;font-weight:600;color:#333;text-align:right;padding:3px 0;">GHC ${data.amountDue.toFixed(2)}</td>
+                </tr>
+                <tr>
+                  <td style="font-size:14px;color:#666;padding:3px 0;">Previous Balance</td>
+                  <td style="font-size:14px;font-weight:600;color:#d97706;text-align:right;padding:3px 0;">GHC ${data.previousBalance.toFixed(2)}</td>
+                </tr>
+                ${data.oldDebtTotal && data.oldDebtTotal > 0 ? `<tr>
+                  <td style="font-size:14px;color:#666;padding:3px 0;">Old Debt</td>
+                  <td style="font-size:14px;font-weight:600;color:#b91c1c;text-align:right;padding:3px 0;">GHC ${data.oldDebtTotal.toFixed(2)}</td>
+                </tr>` : ''}
+                <tr>
+                  <td style="font-size:15px;font-weight:700;color:#111;padding:5px 0;border-top:1px solid #fde68a;">Grand Total Owed</td>
+                  <td style="font-size:17px;font-weight:900;color:#b91c1c;text-align:right;padding:5px 0;border-top:1px solid #fde68a;">GHC ${(data.amountDue + data.previousBalance + (data.oldDebtTotal ?? 0)).toFixed(2)}</td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+  ` : ''}
+
+  ${!data.previousBalance && data.oldDebtTotal && data.oldDebtTotal > 0 ? `
   <!-- OLD DEBT -->
   <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-bottom:20px;border:1.5px solid #b91c1c;border-radius:6px;overflow:hidden;">
     <tr>
@@ -402,8 +442,49 @@ export default function BillSheet({ open, onClose, data }: Props) {
             </div>
           )}
 
-          {/* Old Debt Section */}
-          {(data.oldDebtTotal ?? 0) > 0 && (
+          {/* Previous Balance (Arrears) Section */}
+          {!data.isOldDebt && (data.previousBalance ?? 0) > 0 && (
+            <div style={{ border: '1.5px solid #d97706', borderRadius: 6, overflow: 'hidden', marginBottom: 20 }}>
+              <div style={{ background: '#fffbeb', padding: '14px 18px' }}>
+                <div style={{ fontSize: 12, fontWeight: 900, color: '#d97706', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>
+                  Arrears / Previous Balance
+                </div>
+                <table width="100%" cellPadding={0} cellSpacing={0}><tbody>
+                  <tr>
+                    <td style={{ fontSize: 14, color: '#333', padding: '4px 0' }}>Unpaid balance from previous month(s)</td>
+                    <td style={{ fontSize: 20, fontWeight: 900, color: '#d97706', textAlign: 'right', padding: '4px 0' }}>GHC {data.previousBalance!.toFixed(2)}</td>
+                  </tr>
+                  <tr>
+                    <td colSpan={2} style={{ borderTop: '1px solid #fde68a', paddingTop: 8 }}>
+                      <table width="100%" cellPadding={0} cellSpacing={0}><tbody>
+                        <tr>
+                          <td style={{ fontSize: 14, color: '#666', padding: '3px 0' }}>Current Month Bill</td>
+                          <td style={{ fontSize: 14, fontWeight: 600, color: '#333', textAlign: 'right', padding: '3px 0' }}>GHC {data.amountDue.toFixed(2)}</td>
+                        </tr>
+                        <tr>
+                          <td style={{ fontSize: 14, color: '#666', padding: '3px 0' }}>Previous Balance</td>
+                          <td style={{ fontSize: 14, fontWeight: 600, color: '#d97706', textAlign: 'right', padding: '3px 0' }}>GHC {data.previousBalance!.toFixed(2)}</td>
+                        </tr>
+                        {(data.oldDebtTotal ?? 0) > 0 && (
+                          <tr>
+                            <td style={{ fontSize: 14, color: '#666', padding: '3px 0' }}>Old Debt</td>
+                            <td style={{ fontSize: 14, fontWeight: 600, color: '#b91c1c', textAlign: 'right', padding: '3px 0' }}>GHC {data.oldDebtTotal!.toFixed(2)}</td>
+                          </tr>
+                        )}
+                        <tr>
+                          <td style={{ fontSize: 15, fontWeight: 700, color: '#111', padding: '5px 0', borderTop: '1px solid #fde68a' }}>Grand Total Owed</td>
+                          <td style={{ fontSize: 17, fontWeight: 900, color: '#b91c1c', textAlign: 'right', padding: '5px 0', borderTop: '1px solid #fde68a' }}>GHC {(data.amountDue + data.previousBalance! + (data.oldDebtTotal ?? 0)).toFixed(2)}</td>
+                        </tr>
+                      </tbody></table>
+                    </td>
+                  </tr>
+                </tbody></table>
+              </div>
+            </div>
+          )}
+
+          {/* Old Debt Section (only if no previous balance shown) */}
+          {!(data.previousBalance && data.previousBalance > 0) && (data.oldDebtTotal ?? 0) > 0 && (
             <div style={{ border: '1.5px solid #b91c1c', borderRadius: 6, overflow: 'hidden', marginBottom: 20 }}>
               <div style={{ background: '#fef2f2', padding: '14px 18px' }}>
                 <div style={{ fontSize: 12, fontWeight: 900, color: '#b91c1c', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>

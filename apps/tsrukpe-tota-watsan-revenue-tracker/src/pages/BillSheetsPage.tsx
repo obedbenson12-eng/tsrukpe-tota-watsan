@@ -52,10 +52,23 @@ export default function BillSheetsPage() {
     });
   }, []);
 
+  const calcPreviousBalance = useCallback((billList: Bill[], currentMonth: string) => {
+    // Sum unpaid/partial balance from months BEFORE the current bill's month
+    const currentYM = (currentMonth ?? '').slice(0, 7);
+    return billList
+      .filter(b => {
+        const ym = (b.readingMonth ?? '').slice(0, 7);
+        const isOldDebt = (b.notes ?? '').includes('Old debt from manual records');
+        return !isOldDebt && ym < currentYM && b.billStatus !== 'Paid';
+      })
+      .reduce((sum, b) => sum + Math.max(0, (b.amountDue ?? 0) - (b.amountPaid ?? 0)), 0);
+  }, []);
+
   const autoOpenBill = useCallback((billList: Bill[], month: string, name: string, customer: GetCustomerBillSheetsOutputType['customer'], debt: number) => {
     const monthBill = billList.find(b => (b.readingMonth ?? '').slice(0, 7) === month && !(b.notes ?? '').includes('Old debt from manual records'));
     if (monthBill) {
       const isOldDebt = false;
+      const prevBal = calcPreviousBalance(billList, monthBill.readingMonth ?? '');
       setBillSheet({
         readingId: monthBill.readingId,
         customerName: name,
@@ -70,10 +83,11 @@ export default function BillSheetsPage() {
         notes: monthBill.notes,
         isOldDebt,
         oldDebtTotal: debt,
+        previousBalance: prevBal > 0 ? Math.round(prevBal * 100) / 100 : undefined,
       });
       setSheetOpen(true);
     }
-  }, []);
+  }, [calcPreviousBalance]);
 
   const selectCustomer = useCallback((name: string) => {
     setSelectedCustomer(name);
@@ -98,6 +112,7 @@ export default function BillSheetsPage() {
 
   const openBillSheet = (bill: Bill) => {
     const isOldDebt = (bill.notes ?? '').includes('Old debt from manual records');
+    const prevBal = isOldDebt ? 0 : calcPreviousBalance(bills, bill.readingMonth ?? '');
     setBillSheet({
       readingId: bill.readingId,
       customerName: selectedCustomer ?? '',
@@ -112,6 +127,7 @@ export default function BillSheetsPage() {
       notes: bill.notes,
       isOldDebt,
       oldDebtTotal: isOldDebt ? 0 : oldDebtTotal,
+      previousBalance: prevBal > 0 ? Math.round(prevBal * 100) / 100 : undefined,
     });
     setSheetOpen(true);
   };
@@ -123,6 +139,7 @@ export default function BillSheetsPage() {
     const monthBill = (bills as Bill[]).find(b => (b.readingMonth ?? '').slice(0, 7) === month && !(b.notes ?? '').includes('Old debt from manual records'));
     if (monthBill) {
       const isOldDebt = (monthBill.notes ?? '').includes('Old debt from manual records');
+      const prevBal = isOldDebt ? 0 : calcPreviousBalance(bills, monthBill.readingMonth ?? '');
       setBillSheet({
         readingId: monthBill.readingId,
         customerName: selectedCustomer,
@@ -137,6 +154,7 @@ export default function BillSheetsPage() {
         notes: monthBill.notes,
         isOldDebt,
         oldDebtTotal: isOldDebt ? 0 : oldDebtTotal,
+        previousBalance: prevBal > 0 ? Math.round(prevBal * 100) / 100 : undefined,
       });
       setSheetOpen(true);
     }

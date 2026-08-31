@@ -69,6 +69,7 @@ export default function BillSheetsPage() {
     if (monthBill) {
       const isOldDebt = false;
       const prevBal = calcPreviousBalance(billList, monthBill.readingMonth ?? '');
+      const isDisconnected = customer?.status === 'Disconnected';
       setBillSheet({
         readingId: monthBill.readingId,
         customerName: name,
@@ -84,6 +85,7 @@ export default function BillSheetsPage() {
         isOldDebt,
         oldDebtTotal: debt,
         previousBalance: prevBal > 0 ? Math.round(prevBal * 100) / 100 : undefined,
+        reconnectionFee: isDisconnected ? 50 : undefined,
       });
       setSheetOpen(true);
     }
@@ -113,6 +115,7 @@ export default function BillSheetsPage() {
   const openBillSheet = (bill: Bill) => {
     const isOldDebt = (bill.notes ?? '').includes('Old debt from manual records');
     const prevBal = isOldDebt ? 0 : calcPreviousBalance(bills, bill.readingMonth ?? '');
+    const isDisconnected = customerInfo?.status === 'Disconnected';
     setBillSheet({
       readingId: bill.readingId,
       customerName: selectedCustomer ?? '',
@@ -128,6 +131,7 @@ export default function BillSheetsPage() {
       isOldDebt,
       oldDebtTotal: isOldDebt ? 0 : oldDebtTotal,
       previousBalance: prevBal > 0 ? Math.round(prevBal * 100) / 100 : undefined,
+      reconnectionFee: !isOldDebt && isDisconnected ? 50 : undefined,
     });
     setSheetOpen(true);
   };
@@ -140,6 +144,7 @@ export default function BillSheetsPage() {
     if (monthBill) {
       const isOldDebt = (monthBill.notes ?? '').includes('Old debt from manual records');
       const prevBal = isOldDebt ? 0 : calcPreviousBalance(bills, monthBill.readingMonth ?? '');
+      const isDisconnected = customerInfo?.status === 'Disconnected';
       setBillSheet({
         readingId: monthBill.readingId,
         customerName: selectedCustomer,
@@ -155,6 +160,7 @@ export default function BillSheetsPage() {
         isOldDebt,
         oldDebtTotal: isOldDebt ? 0 : oldDebtTotal,
         previousBalance: prevBal > 0 ? Math.round(prevBal * 100) / 100 : undefined,
+        reconnectionFee: !isOldDebt && isDisconnected ? 50 : undefined,
       });
       setSheetOpen(true);
     }

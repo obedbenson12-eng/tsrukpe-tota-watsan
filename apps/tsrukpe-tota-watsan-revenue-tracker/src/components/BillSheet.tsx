@@ -23,6 +23,7 @@ export interface BillSheetData {
   oldDebtTotal?: number;
   isOldDebt?: boolean;
   previousBalance?: number;
+  reconnectionFee?: number;
 }
 
 interface Props {
@@ -184,6 +185,32 @@ function buildPrintHtml(data: BillSheetData, logoSrc: string): string {
   </table>
   `}
 
+  ${!isOldDebt && data.reconnectionFee && data.reconnectionFee > 0 ? `
+  <!-- RECONNECTION FEE -->
+  <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-bottom:20px;border:1.5px solid #b91c1c;border-radius:6px;overflow:hidden;">
+    <tr>
+      <td style="-webkit-print-color-adjust:exact;print-color-adjust:exact;background:#fef2f2;padding:14px 18px;">
+        <div style="font-size:12px;font-weight:900;color:#b91c1c;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">&#9888; Reconnection Fee Required</div>
+        <table width="100%" cellpadding="0" cellspacing="0">
+          <tr>
+            <td style="font-size:14px;color:#333;padding:4px 0;">Your water supply has been disconnected due to unpaid bills. A reconnection fee is required in addition to settling all outstanding bills.</td>
+          </tr>
+          <tr>
+            <td style="border-top:1px solid #fecaca;padding-top:8px;margin-top:8px;">
+              <table width="100%" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td style="font-size:15px;font-weight:700;color:#b91c1c;padding:5px 0;">Reconnection Fee</td>
+                  <td style="font-size:22px;font-weight:900;color:#b91c1c;text-align:right;padding:5px 0;">GHC ${data.reconnectionFee.toFixed(2)}</td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+  ` : ''}
+
   ${!isOldDebt && data.previousBalance && data.previousBalance > 0 ? `
   <!-- PREVIOUS BALANCE -->
   <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-bottom:20px;border:1.5px solid #d97706;border-radius:6px;overflow:hidden;">
@@ -210,9 +237,13 @@ function buildPrintHtml(data: BillSheetData, logoSrc: string): string {
                   <td style="font-size:14px;color:#666;padding:3px 0;">Old Debt</td>
                   <td style="font-size:14px;font-weight:600;color:#b91c1c;text-align:right;padding:3px 0;">GHC ${data.oldDebtTotal.toFixed(2)}</td>
                 </tr>` : ''}
+                ${data.reconnectionFee && data.reconnectionFee > 0 ? `<tr>
+                  <td style="font-size:14px;color:#666;padding:3px 0;">Reconnection Fee</td>
+                  <td style="font-size:14px;font-weight:600;color:#b91c1c;text-align:right;padding:3px 0;">GHC ${data.reconnectionFee.toFixed(2)}</td>
+                </tr>` : ''}
                 <tr>
                   <td style="font-size:15px;font-weight:700;color:#111;padding:5px 0;border-top:1px solid #fde68a;">Grand Total Owed</td>
-                  <td style="font-size:17px;font-weight:900;color:#b91c1c;text-align:right;padding:5px 0;border-top:1px solid #fde68a;">GHC ${(data.amountDue + data.previousBalance + (data.oldDebtTotal ?? 0)).toFixed(2)}</td>
+                  <td style="font-size:17px;font-weight:900;color:#b91c1c;text-align:right;padding:5px 0;border-top:1px solid #fde68a;">GHC ${(data.amountDue + data.previousBalance + (data.oldDebtTotal ?? 0) + (data.reconnectionFee ?? 0)).toFixed(2)}</td>
                 </tr>
               </table>
             </td>
@@ -245,9 +276,13 @@ function buildPrintHtml(data: BillSheetData, logoSrc: string): string {
                   <td style="font-size:14px;color:#666;padding:3px 0;">Old Debt</td>
                   <td style="font-size:14px;font-weight:600;color:#b91c1c;text-align:right;padding:3px 0;">GHC ${data.oldDebtTotal.toFixed(2)}</td>
                 </tr>
+                ${data.reconnectionFee && data.reconnectionFee > 0 ? `<tr>
+                  <td style="font-size:14px;color:#666;padding:3px 0;">Reconnection Fee</td>
+                  <td style="font-size:14px;font-weight:600;color:#b91c1c;text-align:right;padding:3px 0;">GHC ${data.reconnectionFee.toFixed(2)}</td>
+                </tr>` : ''}
                 <tr>
                   <td style="font-size:15px;font-weight:700;color:#111;padding:5px 0;border-top:1px solid #fecaca;">Grand Total</td>
-                  <td style="font-size:17px;font-weight:900;color:#b91c1c;text-align:right;padding:5px 0;border-top:1px solid #fecaca;">GHC ${(data.amountDue + data.oldDebtTotal).toFixed(2)}</td>
+                  <td style="font-size:17px;font-weight:900;color:#b91c1c;text-align:right;padding:5px 0;border-top:1px solid #fecaca;">GHC ${(data.amountDue + data.oldDebtTotal + (data.reconnectionFee ?? 0)).toFixed(2)}</td>
                 </tr>
               </table>
             </td>
@@ -436,6 +471,28 @@ export default function BillSheet({ open, onClose, data }: Props) {
             </>
           )}
 
+          {/* Reconnection Fee */}
+          {!data.isOldDebt && (data.reconnectionFee ?? 0) > 0 && (
+            <div style={{ border: '1.5px solid #b91c1c', borderRadius: 6, overflow: 'hidden', marginBottom: 20 }}>
+              <div style={{ background: '#fef2f2', padding: '14px 18px' }}>
+                <div style={{ fontSize: 12, fontWeight: 900, color: '#b91c1c', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>
+                  ⚠ Reconnection Fee Required
+                </div>
+                <p style={{ fontSize: 14, color: '#333', padding: '4px 0', marginBottom: 8 }}>
+                  Your water supply has been disconnected due to unpaid bills. A reconnection fee is required in addition to settling all outstanding bills.
+                </p>
+                <div style={{ borderTop: '1px solid #fecaca', paddingTop: 8 }}>
+                  <table width="100%" cellPadding={0} cellSpacing={0}><tbody>
+                    <tr>
+                      <td style={{ fontSize: 15, fontWeight: 700, color: '#b91c1c', padding: '5px 0' }}>Reconnection Fee</td>
+                      <td style={{ fontSize: 22, fontWeight: 900, color: '#b91c1c', textAlign: 'right', padding: '5px 0' }}>GHC {data.reconnectionFee!.toFixed(2)}</td>
+                    </tr>
+                  </tbody></table>
+                </div>
+              </div>
+            </div>
+          )}
+
           {data.notes && (
             <div style={{ background: '#fafafa', border: '1px solid #e5e7eb', borderRadius: 6, padding: '10px 14px', fontSize: 13, color: '#555', marginBottom: 20 }}>
               <strong>Notes:</strong> {data.notes}
@@ -471,9 +528,15 @@ export default function BillSheet({ open, onClose, data }: Props) {
                             <td style={{ fontSize: 14, fontWeight: 600, color: '#b91c1c', textAlign: 'right', padding: '3px 0' }}>GHC {data.oldDebtTotal!.toFixed(2)}</td>
                           </tr>
                         )}
+                        {(data.reconnectionFee ?? 0) > 0 && (
+                          <tr>
+                            <td style={{ fontSize: 14, color: '#666', padding: '3px 0' }}>Reconnection Fee</td>
+                            <td style={{ fontSize: 14, fontWeight: 600, color: '#b91c1c', textAlign: 'right', padding: '3px 0' }}>GHC {data.reconnectionFee!.toFixed(2)}</td>
+                          </tr>
+                        )}
                         <tr>
                           <td style={{ fontSize: 15, fontWeight: 700, color: '#111', padding: '5px 0', borderTop: '1px solid #fde68a' }}>Grand Total Owed</td>
-                          <td style={{ fontSize: 17, fontWeight: 900, color: '#b91c1c', textAlign: 'right', padding: '5px 0', borderTop: '1px solid #fde68a' }}>GHC {(data.amountDue + data.previousBalance! + (data.oldDebtTotal ?? 0)).toFixed(2)}</td>
+                          <td style={{ fontSize: 17, fontWeight: 900, color: '#b91c1c', textAlign: 'right', padding: '5px 0', borderTop: '1px solid #fde68a' }}>GHC {(data.amountDue + data.previousBalance! + (data.oldDebtTotal ?? 0) + (data.reconnectionFee ?? 0)).toFixed(2)}</td>
                         </tr>
                       </tbody></table>
                     </td>
@@ -506,9 +569,15 @@ export default function BillSheet({ open, onClose, data }: Props) {
                           <td style={{ fontSize: 14, color: '#666', padding: '3px 0' }}>Old Debt</td>
                           <td style={{ fontSize: 14, fontWeight: 600, color: '#b91c1c', textAlign: 'right', padding: '3px 0' }}>GHC {data.oldDebtTotal!.toFixed(2)}</td>
                         </tr>
+                        {(data.reconnectionFee ?? 0) > 0 && (
+                          <tr>
+                            <td style={{ fontSize: 14, color: '#666', padding: '3px 0' }}>Reconnection Fee</td>
+                            <td style={{ fontSize: 14, fontWeight: 600, color: '#b91c1c', textAlign: 'right', padding: '3px 0' }}>GHC {data.reconnectionFee!.toFixed(2)}</td>
+                          </tr>
+                        )}
                         <tr>
                           <td style={{ fontSize: 15, fontWeight: 700, color: '#111', padding: '5px 0', borderTop: '1px solid #fecaca' }}>Grand Total</td>
-                          <td style={{ fontSize: 17, fontWeight: 900, color: '#b91c1c', textAlign: 'right', padding: '5px 0', borderTop: '1px solid #fecaca' }}>GHC {(data.amountDue + data.oldDebtTotal!).toFixed(2)}</td>
+                          <td style={{ fontSize: 17, fontWeight: 900, color: '#b91c1c', textAlign: 'right', padding: '5px 0', borderTop: '1px solid #fecaca' }}>GHC {(data.amountDue + data.oldDebtTotal! + (data.reconnectionFee ?? 0)).toFixed(2)}</td>
                         </tr>
                       </tbody></table>
                     </td>

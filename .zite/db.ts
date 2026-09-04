@@ -15,6 +15,8 @@
 //     sort is currently IGNORED here — it is stripped before the request.
 //       (it does work on zite.auth.findAllUsers). Order in SQL instead.
 //     limit defaults to 500, max 2000; offset is a row count (a number)
+//     a filter value of `undefined` is REJECTED (it would query unfiltered
+//       and match an arbitrary record). Check the value first.
 //   .findOne({ id?, filters?, fields? }) → T | undefined
 //   .create({ record }) → T
 //   .update({ id, record }) → { id: string, fields: Partial<T> }

@@ -3,7 +3,7 @@ import { zite } from 'zitejs/db';
 import { createEndpoint } from 'zitejs/backend';
 import { sendSms } from '../utils/sms';
 
-const RECONNECTION_FEE = 50;
+const RECONNECTION_FEE = 0;
 
 /** Check if a disconnected customer qualifies for auto-reactivation and do it */
 async function tryReactivate(customerName: string): Promise<boolean> {

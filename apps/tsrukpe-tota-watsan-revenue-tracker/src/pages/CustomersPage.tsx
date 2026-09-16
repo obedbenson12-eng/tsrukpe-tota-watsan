@@ -37,7 +37,7 @@ export default function CustomersPage() {
   const [otpSending, setOtpSending] = useState(false);
   const [otpVerifying, setOtpVerifying] = useState(false);
 
-  const REGISTRATION_FEE = 50;
+  const REGISTRATION_FEE = 100;
 
   const load = useCallback(async () => {
     try {

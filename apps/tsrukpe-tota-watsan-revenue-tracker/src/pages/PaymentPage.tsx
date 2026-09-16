@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   submitPayment, getCustomers, getCustomerBill,
   initializeCharge, verifyPaystackPayment,
+  sendDisconnectionOtp,
   GetCustomersOutputType,
 } from 'zitejs/api';
 import { Input } from '@project/components/ui/input';
@@ -13,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import {
   CheckCircle, Printer, ClipboardList, Search, UserCheck, X,
   MapPin, Phone, Zap, MessageSquare, AlertCircle, UserPlus,
-  Download, Receipt, ExternalLink, Loader2, WifiOff, RefreshCw,
+  Download, Receipt, ExternalLink, Loader2, WifiOff, RefreshCw, ShieldCheck,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { getLogoBase64, printBanner, printBaseStyle, openPrintWindow } from '@/utils/printUtils';
@@ -81,9 +82,14 @@ export default function PaymentPage() {
   const [billInfo, setBillInfo] = useState<BillInfo | null>(null);
   const [billLoading, setBillLoading] = useState(false);
   const [redirecting, setRedirecting] = useState(false);
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpCode, setOtpCode] = useState('');
+  const [otpSending, setOtpSending] = useState(false);
+  const [otpVerifying, setOtpVerifying] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
 
-  const isMoMo = form.paymentMethod === 'Mobile Money';
+  const isDisconnected = selectedCustomer?.status === 'Disconnected';
+  const isMoMo = !isDisconnected && form.paymentMethod === 'Mobile Money';
 
   // Load customers — then auto-select if ?customer= param is present
   useEffect(() => {
@@ -204,6 +210,12 @@ export default function PaymentPage() {
     setPhoneNumber(c.phoneNumber ?? '');
     setSearchQuery('');
     setShowDropdown(false);
+    setOtpSent(false);
+    setOtpCode('');
+    // Force Cash for disconnected customers
+    if (c.status === 'Disconnected') {
+      setForm(f => ({ ...f, paymentMethod: 'Cash' }));
+    }
     if (c.fullName) {
       setBillLoading(true);
       setBillInfo(null);
@@ -222,9 +234,80 @@ export default function PaymentPage() {
   const clearCustomer = () => {
     setSelectedCustomer(null); setPhoneNumber('');
     setBillInfo(null); setForm(defaultForm);
+    setOtpSent(false); setOtpCode('');
   };
 
   const set = (k: string, v: string) => setForm(f => ({ ...f, [k]: v }));
+
+  const handleSendOtp = async () => {
+    if (!selectedCustomer) return;
+    if (!form.amountPaid || parseFloat(form.amountPaid) <= 0) { toast.error('Enter a valid amount first.'); return; }
+    if (!form.collectedBy.trim()) { toast.error('Enter Collected By first.'); return; }
+    setOtpSending(true);
+    try {
+      const res = await sendDisconnectionOtp({
+        customerName: selectedCustomer.fullName ?? '',
+        amount: parseFloat(form.amountPaid),
+        action: 'send',
+      });
+      if (res.success) {
+        setOtpSent(true);
+        toast.success('OTP sent to admin for verification.');
+      } else {
+        toast.error(res.message);
+      }
+    } catch { toast.error('Failed to send OTP. Try again.'); }
+    finally { setOtpSending(false); }
+  };
+
+  const handleVerifyAndSubmit = async () => {
+    if (!selectedCustomer) return;
+    if (!otpCode.trim()) { toast.error('Enter the OTP code.'); return; }
+    setOtpVerifying(true);
+    try {
+      const res = await sendDisconnectionOtp({
+        customerName: selectedCustomer.fullName ?? '',
+        amount: parseFloat(form.amountPaid),
+        action: 'verify',
+        otpCode: otpCode.trim(),
+      });
+      if (!res.success) { toast.error(res.message); setOtpVerifying(false); return; }
+      // OTP verified — submit the payment
+      await handleSubmitDirect();
+    } catch { toast.error('Verification failed. Try again.'); }
+    finally { setOtpVerifying(false); }
+  };
+
+  const handleSubmitDirect = async () => {
+    if (!selectedCustomer) return;
+    setLoading(true);
+    try {
+      const res = await submitPayment({
+        fullName: selectedCustomer.fullName ?? '',
+        housePlotNumber: selectedCustomer.location ?? '',
+        phoneNumber,
+        amountPaid: parseFloat(form.amountPaid),
+        paymentType: form.paymentType,
+        paymentMethod: form.paymentMethod,
+        paymentDate: form.paymentDate,
+        collectedBy: form.collectedBy,
+        notes: form.notes,
+      });
+      setSuccess({
+        id: res.id, receiptNumber: res.receiptNumber,
+        fullName: selectedCustomer.fullName ?? '',
+        amount: parseFloat(form.amountPaid).toLocaleString('en-GH', { minimumFractionDigits: 2 }),
+        type: form.paymentType, date: form.paymentDate,
+        collectedBy: form.collectedBy, method: form.paymentMethod,
+        location: selectedCustomer.location ?? '', timestamp: res.timestamp,
+        smsSent: res.smsSent,
+        billUpdated: res.billUpdated, billStatus: res.billStatus, billBalance: res.billBalance,
+        customerReactivated: res.customerReactivated,
+        creditBalance: res.creditBalance,
+      });
+    } catch { toast.error('Failed to submit payment. Please try again.'); }
+    finally { setLoading(false); }
+  };
 
   const handlePayWithPaystack = async () => {
     if (!selectedCustomer) { toast.error('Please select a customer.'); return; }
@@ -278,33 +361,12 @@ export default function PaymentPage() {
         return;
       }
     }
-    setLoading(true);
-    try {
-      const res = await submitPayment({
-        fullName: selectedCustomer.fullName ?? '',
-        housePlotNumber: selectedCustomer.location ?? '',
-        phoneNumber,
-        amountPaid: parseFloat(form.amountPaid),
-        paymentType: form.paymentType,
-        paymentMethod: form.paymentMethod,
-        paymentDate: form.paymentDate,
-        collectedBy: form.collectedBy,
-        notes: form.notes,
-      });
-      setSuccess({
-        id: res.id, receiptNumber: res.receiptNumber,
-        fullName: selectedCustomer.fullName ?? '',
-        amount: parseFloat(form.amountPaid).toLocaleString('en-GH', { minimumFractionDigits: 2 }),
-        type: form.paymentType, date: form.paymentDate,
-        collectedBy: form.collectedBy, method: form.paymentMethod,
-        location: selectedCustomer.location ?? '', timestamp: res.timestamp,
-        smsSent: res.smsSent,
-        billUpdated: res.billUpdated, billStatus: res.billStatus, billBalance: res.billBalance,
-        customerReactivated: res.customerReactivated,
-        creditBalance: res.creditBalance,
-      });
-    } catch { toast.error('Failed to submit payment. Please try again.'); }
-    finally { setLoading(false); }
+    // For disconnected customers, require OTP flow instead of direct submit
+    if (isDisconnected) {
+      if (!otpSent) { toast.error('Please send OTP verification first.'); return; }
+      return; // OTP verify button handles submission
+    }
+    await handleSubmitDirect();
   };
 
   // ── Verifying (after Paystack redirect back) ───────────────────────────────
@@ -384,7 +446,7 @@ export default function PaymentPage() {
             </Button>
           </div>
           <Button className="w-full bg-primary text-primary-foreground font-bold"
-            onClick={() => { setSuccess(null); setSelectedCustomer(null); setForm(defaultForm); setPhoneNumber(''); setBillInfo(null); }}>
+            onClick={() => { setSuccess(null); setSelectedCustomer(null); setForm(defaultForm); setPhoneNumber(''); setBillInfo(null); setOtpSent(false); setOtpCode(''); }}>
             New Payment
           </Button>
           <button onClick={() => navigate('/records')} className="mt-3 text-sm text-primary hover:underline flex items-center gap-1 mx-auto">
@@ -616,14 +678,20 @@ export default function PaymentPage() {
 
               <div>
                 <Label className="text-sm font-medium">Payment Method <span className="text-destructive">*</span></Label>
-                <Select value={form.paymentMethod} onValueChange={v => set('paymentMethod', v)}>
-                  <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Cash">Cash</SelectItem>
-                    <SelectItem value="Mobile Money">Mobile Money (Paystack)</SelectItem>
-                    <SelectItem value="Bank Transfer">Bank Transfer</SelectItem>
-                  </SelectContent>
-                </Select>
+                {isDisconnected ? (
+                  <div className="mt-1 flex items-center gap-2 bg-muted border border-border rounded-lg px-3 py-2.5 text-sm font-medium text-foreground">
+                    Cash Only (Disconnected Account)
+                  </div>
+                ) : (
+                  <Select value={form.paymentMethod} onValueChange={v => set('paymentMethod', v)}>
+                    <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Cash">Cash</SelectItem>
+                      <SelectItem value="Mobile Money">Mobile Money (Paystack)</SelectItem>
+                      <SelectItem value="Bank Transfer">Bank Transfer</SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
               </div>
 
               {/* MoMo info banner */}
@@ -659,6 +727,45 @@ export default function PaymentPage() {
             </div>
           )}
 
+          {/* OTP Verification for disconnected customers */}
+          {selectedCustomer && isDisconnected && (
+            <div className="bg-card rounded-2xl shadow-sm border border-border p-6 space-y-4">
+              <h3 className="font-bold text-foreground text-base flex items-center gap-2">
+                <ShieldCheck size={18} className="text-primary" /> 3. Admin OTP Verification
+              </h3>
+              <p className="text-xs text-muted-foreground">
+                An OTP code will be sent to the admin phone for verification before this disconnection payment can be confirmed.
+              </p>
+              {!otpSent ? (
+                <Button type="button" onClick={handleSendOtp} disabled={otpSending}
+                  className="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-3 rounded-xl flex items-center justify-center gap-2">
+                  {otpSending ? <><Loader2 size={16} className="animate-spin" /> Sending OTP…</> : <><Phone size={16} /> Send OTP to Admin</>}
+                </Button>
+              ) : (
+                <div className="space-y-3">
+                  <div className="flex items-center gap-2 bg-primary/5 border border-primary/20 rounded-lg px-3 py-2">
+                    <CheckCircle size={13} className="text-primary flex-shrink-0" />
+                    <p className="text-xs text-primary font-medium">OTP sent! Enter the 6-digit code from the admin.</p>
+                  </div>
+                  <Input
+                    value={otpCode} onChange={e => setOtpCode(e.target.value)}
+                    placeholder="Enter 6-digit OTP code"
+                    maxLength={6} className="text-center text-lg font-bold tracking-widest"
+                  />
+                  <div className="flex gap-2">
+                    <Button type="button" variant="outline" size="sm" onClick={handleSendOtp} disabled={otpSending} className="flex-1">
+                      {otpSending ? 'Resending…' : 'Resend OTP'}
+                    </Button>
+                    <Button type="button" onClick={handleVerifyAndSubmit} disabled={otpVerifying || loading || !otpCode.trim()}
+                      className="flex-1 bg-primary text-primary-foreground font-bold">
+                      {otpVerifying || loading ? <><Loader2 size={14} className="animate-spin" /> Verifying…</> : 'Verify & Confirm Payment'}
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Action buttons */}
           {selectedCustomer && isMoMo && (
             <Button type="button" onClick={handlePayWithPaystack} disabled={redirecting}
@@ -668,7 +775,7 @@ export default function PaymentPage() {
                 : <><ExternalLink size={18} /> Pay with Paystack</>}
             </Button>
           )}
-          {selectedCustomer && !isMoMo && (
+          {selectedCustomer && !isMoMo && !isDisconnected && (
             <Button type="submit" disabled={loading} className="w-full bg-primary text-primary-foreground font-bold py-4 rounded-xl text-base">
               {loading ? 'Recording…' : 'Record Payment & Generate Receipt'}
             </Button>

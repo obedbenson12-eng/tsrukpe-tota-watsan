@@ -439,8 +439,8 @@ export default function CustomerForm({ customer, onSaved, onCancel }: Props) {
       </div>
 
       <div className="flex gap-3 pt-1">
-        <Button type="button" variant="outline" className="flex-1" onClick={onCancel} disabled={loading}>Cancel</Button>
-        <Button type="submit" disabled={loading} className="flex-1 bg-primary text-primary-foreground font-bold">
+        <Button type="button" variant="outline" size="sm" className="flex-1" onClick={onCancel} disabled={loading}>Cancel</Button>
+        <Button type="submit" size="sm" disabled={loading} className="flex-1 bg-primary text-primary-foreground font-bold">
           {loading ? 'Saving...' : customer ? 'Update Customer' : 'Add Customer'}
         </Button>
       </div>

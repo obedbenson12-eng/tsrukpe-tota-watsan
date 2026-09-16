@@ -1,9 +1,9 @@
 import { useEffect, useState, useCallback } from 'react';
-import { getCustomers, GetCustomersOutputType } from 'zitejs/api';
+import { getCustomers, GetCustomersOutputType, submitPayment, sendDisconnectionOtp } from 'zitejs/api';
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@project/components/ui/dialog';
-import { UserPlus, Search, Pencil, MapPin, Phone, Zap, FileText, Hash, Printer, BadgeCheck } from 'lucide-react';
+import { UserPlus, Search, Pencil, MapPin, Phone, Zap, FileText, Hash, Printer, BadgeCheck, Loader2, ShieldCheck, CheckCircle } from 'lucide-react';
 import { printRegistrationForm } from '@/utils/registrationFormPrint';
 import { toast } from 'sonner';
 import { getLogoBase64, printBanner, printBaseStyle, openPrintWindow } from '@/utils/printUtils';
@@ -29,6 +29,15 @@ export default function CustomersPage() {
   const [search, setSearch] = useState('');
   const [formOpen, setFormOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<Customer | undefined>();
+  const [feeDialogOpen, setFeeDialogOpen] = useState(false);
+  const [feeCollectedBy, setFeeCollectedBy] = useState('');
+  const [feeLoading, setFeeLoading] = useState(false);
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpCode, setOtpCode] = useState('');
+  const [otpSending, setOtpSending] = useState(false);
+  const [otpVerifying, setOtpVerifying] = useState(false);
+
+  const REGISTRATION_FEE = 50;
 
   const load = useCallback(async () => {
     try {
@@ -41,8 +50,43 @@ export default function CustomersPage() {
 
   useEffect(() => { load(); }, [load]);
 
-  const openAdd = () => { setEditTarget(undefined); setFormOpen(true); };
+  const openAdd = () => { setEditTarget(undefined); setFeeDialogOpen(true); setFeeCollectedBy(''); setOtpSent(false); setOtpCode(''); };
   const openEdit = (c: Customer) => { setEditTarget(c); setFormOpen(true); };
+
+  const handleSendFeeOtp = async () => {
+    if (!feeCollectedBy.trim()) { toast.error('Enter the staff name first.'); return; }
+    setOtpSending(true);
+    try {
+      const res = await sendDisconnectionOtp({ customerName: 'New Registration', amount: REGISTRATION_FEE, action: 'send' });
+      if (res.success) { setOtpSent(true); toast.success('OTP sent to admin for verification.'); }
+      else toast.error(res.message);
+    } catch { toast.error('Failed to send OTP.'); }
+    finally { setOtpSending(false); }
+  };
+
+  const handleVerifyFeeOtp = async () => {
+    if (!otpCode.trim()) { toast.error('Enter the OTP code.'); return; }
+    setOtpVerifying(true);
+    try {
+      const res = await sendDisconnectionOtp({ customerName: 'New Registration', amount: REGISTRATION_FEE, action: 'verify', otpCode: otpCode.trim() });
+      if (!res.success) { toast.error(res.message); setOtpVerifying(false); return; }
+      // OTP verified — record the fee payment and open form
+      setFeeLoading(true);
+      await submitPayment({
+        fullName: 'New Registration (pending)',
+        amountPaid: REGISTRATION_FEE,
+        paymentType: 'New Connection Fee',
+        paymentMethod: 'Cash',
+        paymentDate: new Date().toISOString().split('T')[0],
+        collectedBy: feeCollectedBy.trim(),
+        notes: 'Registration fee collected before customer registration',
+      });
+      toast.success('Registration fee recorded! Opening registration form.');
+      setFeeDialogOpen(false);
+      setFormOpen(true);
+    } catch { toast.error('Failed to process. Try again.'); }
+    finally { setOtpVerifying(false); setFeeLoading(false); }
+  };
 
   const handleSaved = (saved: Customer) => {
     const isNew = !customers.find((c) => c.id === saved.id);
@@ -237,6 +281,54 @@ ${printBanner(logoSrc)}
           </div>
         )}
       </div>
+
+      {/* ── Registration Fee Payment Dialog ──────────────────────────── */}
+      <Dialog open={feeDialogOpen} onOpenChange={setFeeDialogOpen}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-base">
+              <ShieldCheck size={18} className="text-primary" /> Registration Fee
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="bg-primary/5 border border-primary/20 rounded-xl p-4 text-center">
+              <p className="text-xs text-muted-foreground mb-1">Registration Fee (Cash)</p>
+              <p className="text-2xl font-black text-primary">GHC {REGISTRATION_FEE.toFixed(2)}</p>
+            </div>
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              Collect the registration fee from the customer before proceeding with registration. OTP verification is required.
+            </p>
+            <div>
+              <label className="text-sm font-medium">Collected By <span className="text-destructive">*</span></label>
+              <Input value={feeCollectedBy} onChange={e => setFeeCollectedBy(e.target.value)} placeholder="Staff name" className="mt-1" />
+            </div>
+
+            {!otpSent ? (
+              <Button type="button" onClick={handleSendFeeOtp} disabled={otpSending || !feeCollectedBy.trim()}
+                className="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-2.5 rounded-xl text-sm flex items-center justify-center gap-2">
+                {otpSending ? <><Loader2 size={14} className="animate-spin" /> Sending OTP…</> : <><Phone size={14} /> Send OTP to Admin</>}
+              </Button>
+            ) : (
+              <div className="space-y-3">
+                <div className="flex items-center gap-2 bg-primary/5 border border-primary/20 rounded-lg px-3 py-2">
+                  <CheckCircle size={13} className="text-primary flex-shrink-0" />
+                  <p className="text-xs text-primary font-medium">OTP sent! Enter the 6-digit code.</p>
+                </div>
+                <Input value={otpCode} onChange={e => setOtpCode(e.target.value)} placeholder="Enter 6-digit OTP" maxLength={6} className="text-center text-lg font-bold tracking-widest" />
+                <div className="flex gap-2">
+                  <Button type="button" variant="outline" size="sm" onClick={handleSendFeeOtp} disabled={otpSending} className="flex-1 text-xs">
+                    {otpSending ? 'Resending…' : 'Resend'}
+                  </Button>
+                  <Button type="button" size="sm" onClick={handleVerifyFeeOtp} disabled={otpVerifying || feeLoading || !otpCode.trim()}
+                    className="flex-1 bg-primary text-primary-foreground font-bold text-xs">
+                    {otpVerifying || feeLoading ? <><Loader2 size={12} className="animate-spin" /> Verifying…</> : 'Confirm'}
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* ── Add / Edit Customer Form Dialog ──────────────────────────────── */}
       <Dialog open={formOpen} onOpenChange={setFormOpen}>

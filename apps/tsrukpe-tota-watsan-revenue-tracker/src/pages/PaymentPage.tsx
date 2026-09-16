@@ -756,9 +756,9 @@ export default function PaymentPage() {
                     <Button type="button" variant="outline" size="sm" onClick={handleSendOtp} disabled={otpSending} className="flex-1">
                       {otpSending ? 'Resending…' : 'Resend OTP'}
                     </Button>
-                    <Button type="button" onClick={handleVerifyAndSubmit} disabled={otpVerifying || loading || !otpCode.trim()}
-                      className="flex-1 bg-primary text-primary-foreground font-bold">
-                      {otpVerifying || loading ? <><Loader2 size={14} className="animate-spin" /> Verifying…</> : 'Verify & Confirm Payment'}
+                    <Button type="button" size="sm" onClick={handleVerifyAndSubmit} disabled={otpVerifying || loading || !otpCode.trim()}
+                      className="flex-1 bg-primary text-primary-foreground font-bold text-xs">
+                      {otpVerifying || loading ? <><Loader2 size={12} className="animate-spin" /> Verifying…</> : 'Confirm'}
                     </Button>
                   </div>
                 </div>

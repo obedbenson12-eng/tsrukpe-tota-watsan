@@ -12,7 +12,6 @@ const navLinks = [
   { href: '/history', label: 'Customer History' },
   { href: '/owing', label: 'Owing Customers' },
   { href: '/bill-sheets', label: 'Bill Sheets' },
-  { href: '/about', label: 'About Us' },
 ];
 
 function useTheme() {

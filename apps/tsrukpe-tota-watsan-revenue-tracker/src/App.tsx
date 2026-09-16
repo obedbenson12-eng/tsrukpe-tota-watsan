@@ -58,7 +58,6 @@ function ProtectedLayout() {
               <Route path="/bill-sheets" element={<BillSheetsPage />} />
               <Route path="/owing" element={<OwingCustomersPage />} />
               <Route path="/accounting-report" element={<AccountingReportPage />} />
-              <Route path="/about"   element={<AboutPage />} />
               <Route path="*"        element={<Navigate to="/" replace />} />
             </Routes>
           </Suspense>
@@ -69,12 +68,21 @@ function ProtectedLayout() {
   );
 }
 
+function AppRoutes() {
+  return (
+    <Routes>
+      <Route path="/about" element={<Suspense fallback={<PageSpinner />}><AboutPage /></Suspense>} />
+      <Route path="*" element={<ProtectedLayout />} />
+    </Routes>
+  );
+}
+
 export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
         <SplashScreen />
-        <ProtectedLayout />
+        <AppRoutes />
         <Toaster position="top-right" />
         <UpdateBanner />
       </BrowserRouter>

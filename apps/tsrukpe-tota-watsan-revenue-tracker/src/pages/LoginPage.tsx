@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Eye, EyeOff, LogIn, Lock, User, Droplets, AlertTriangle } from 'lucide-react';
+import { Eye, EyeOff, LogIn, Lock, User, Droplets, AlertTriangle, Info } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { Input } from '@project/components/ui/input';
 import { Button } from '@project/components/ui/button';
 import { Label } from '@project/components/ui/label';
+import { Link } from 'react-router-dom';
 
 export default function LoginPage() {
   const { login, daysUntilExpiry } = useAuth();
@@ -161,6 +162,9 @@ export default function LoginPage() {
         <p className="text-center text-white/50 text-xs mt-4 drop-shadow">
           © {new Date().getFullYear()} Tsrukpe-Tota WATSAN. All rights reserved.
         </p>
+        <Link to="/about" className="flex items-center justify-center gap-1.5 text-white/70 hover:text-white text-sm mt-3 transition-colors">
+          <Info size={14} /> About Us
+        </Link>
       </div>
     </div>
   );

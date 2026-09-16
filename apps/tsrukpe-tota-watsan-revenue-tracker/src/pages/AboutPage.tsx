@@ -1,6 +1,7 @@
-import { Droplets, Users, Target, Phone, MapPin, CheckCircle, Mail, X, Square as LucideIcon } from 'lucide-react';
+import { Droplets, Users, Target, Phone, MapPin, CheckCircle, Mail, X, Square as LucideIcon, ArrowLeft } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useState, ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 
 const committeeGroups = [
   { role: 'Chairman', roleDesc: 'Committee Chairman', names: ['AMEWOTSE EDWIN'] },
@@ -118,6 +119,13 @@ export default function AboutPage() {
 
   return (
     <div className="min-h-screen bg-muted">
+
+      {/* Back to login link */}
+      <div className="bg-primary/95 px-4 py-2.5">
+        <Link to="/" className="inline-flex items-center gap-1.5 text-primary-foreground/80 hover:text-primary-foreground text-sm transition-colors">
+          <ArrowLeft size={15} /> Back to Login
+        </Link>
+      </div>
 
       {/* Hero */}
       <section className="bg-primary text-primary-foreground py-16 px-4 relative overflow-hidden">

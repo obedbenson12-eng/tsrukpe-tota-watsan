@@ -236,7 +236,7 @@ export default function RecordsPage() {
                 <SelectItem value="all">All Types</SelectItem>
                 <SelectItem value="Monthly Water Bill">Water Bill</SelectItem>
                 <SelectItem value="New Connection Fee">New Connection Fee</SelectItem>
-                <SelectItem value="Reconnection Fee">Reconnection Fee</SelectItem>
+                <SelectItem value="Sanitation Levy">Sanitation Levy</SelectItem>
                 <SelectItem value="Sanitation Levy">Sanitation Levy</SelectItem>
                 <SelectItem value="Credit Applied">Credit Applied</SelectItem>
                 <SelectItem value="Other">Other</SelectItem>

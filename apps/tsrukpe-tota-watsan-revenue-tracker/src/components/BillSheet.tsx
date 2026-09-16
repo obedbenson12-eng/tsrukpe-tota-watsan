@@ -313,7 +313,7 @@ function buildPrintHtml(data: BillSheetData, logoSrc: string): string {
           </tr>
           <tr>
             <td style="padding:4px 0;font-size:13px;color:#333;vertical-align:top;width:20px;font-weight:700;">3.</td>
-            <td style="padding:4px 0;font-size:13px;color:#333;line-height:1.6;"><b style="color:#b91c1c;">Reconnection Fee:</b> A reconnection charge of <b>GH&#8373; 50.00</b> applies after disconnection, in addition to settlement of all outstanding bills.</td>
+            <td style="padding:4px 0;font-size:13px;color:#333;line-height:1.6;"><b style="color:#b91c1c;">Reconnection:</b> A disconnected connection can be restored after settling all outstanding bills.</td>
           </tr>
           <tr>
             <td style="padding:4px 0;font-size:13px;color:#333;vertical-align:top;width:20px;font-weight:700;">4.</td>
@@ -597,7 +597,7 @@ export default function BillSheet({ open, onClose, data }: Props) {
                 {[
                   { label: 'Payment Due:', labelColor: '#1e3a8a', text: <>This bill must be paid within <b>thirty (30) days</b> from the date of issue.</> },
                   { label: 'Late Payment:', labelColor: '#b91c1c', text: <>Failure to pay within the 30-day period may result in <b>temporary disconnection</b> of water supply.</> },
-                  { label: 'Reconnection Fee:', labelColor: '#b91c1c', text: <>A reconnection charge of <b>GH₵ 50.00</b> applies after disconnection, in addition to settlement of all outstanding bills.</> },
+                  { label: 'Reconnection:', labelColor: '#b91c1c', text: <>A disconnected connection can be restored after settling all outstanding bills.</> },
                   { label: 'Payment Point:', labelColor: '#1e3a8a', text: <>Pay at the <b>Tsrukpe-Tota Post Office Square</b>.</> },
                 ].map((item, i) => (
                   <tr key={i}>

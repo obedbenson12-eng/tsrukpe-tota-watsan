@@ -361,7 +361,7 @@ export async function printRegistrationForm(customer: Customer) {
     <p>6.3 Failure to pay within the <b>30-day period</b> may result in:</p>
     <ul class="tc-bullet-list">
       <li>Temporary disconnection of water supply</li>
-      <li>Payment of reconnection charges before restoration of service</li>
+      <li>Payment of outstanding bills before restoration of service</li>
     </ul>
   </div>
 
@@ -404,7 +404,7 @@ export async function printRegistrationForm(customer: Customer) {
       <li>Damages water infrastructure</li>
       <li>Violates any WATSAN regulations</li>
     </ul>
-    <p>Reconnection will only occur after settlement of all outstanding bills and applicable fees <b>50 Ghana Cedis (GH₵50.00)</b>.</p>
+    <p>Reconnection will only occur after settlement of all outstanding bills.</p>
   </div>
 
   <!-- 11. Amendments -->

@@ -168,7 +168,7 @@ export default function CustomerForm({ customer, onSaved, onCancel }: Props) {
 
     // Prevent changing system-disconnected status via form
     if (systemDisconnected && form.status !== 'Disconnected') {
-      toast.error('Cannot reactivate — customer must pay outstanding debt and reconnection fee first.');
+      toast.error('Cannot reactivate — customer must pay outstanding debt first.');
       return;
     }
 
@@ -418,7 +418,7 @@ export default function CustomerForm({ customer, onSaved, onCancel }: Props) {
                 <span className="text-sm font-semibold text-destructive">Disconnected</span>
               </div>
               <p className="text-xs text-destructive mt-1.5 leading-relaxed">
-                This customer was disconnected due to unpaid bills. Status cannot be changed to Active until all outstanding debt is cleared and the reconnection fee is paid via the <strong>Collect Revenue</strong> page.
+                This customer was disconnected due to unpaid bills. Status cannot be changed to Active until all outstanding debt is cleared via the <strong>Collect Revenue</strong> page.
               </p>
             </>
           ) : (

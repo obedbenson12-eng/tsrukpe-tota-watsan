@@ -58,7 +58,7 @@ export default createEndpoint({
       billStatus = 'Paid';
     }
 
-    // Check if ALL outstanding bills are meter-fee-only (no reconnection fee needed)
+    // Check if ALL outstanding bills are meter-fee-only
     const meterFeeOnly = outstanding.every(
       (r) => (r.notes && r.notes.toLowerCase().includes('meter fee'))
         || ((r.previousReading ?? 0) === 0 && (r.currentReading ?? 0) === 0 && (r.unitsConsumed ?? 0) === 0 && (r.amountDue ?? 0) <= 2)

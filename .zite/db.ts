@@ -122,43 +122,6 @@ export type CustomersRecordInput = {
   creditBalance: string | number | null;
 };
 
-/** A record in the "Payments" table, as it is read back. */
-export type PaymentsRecordType = {
-  id: string;
-  /** Primary field. "Full Name" */
-  fullName?: string;
-  housePlotNumber?: string;
-  phoneNumber?: string;
-  /** "Amount Paid". Value is a raw number; display as currency with symbol "₵", 2 decimal places, format: local (e.g. 1,000,000.50) */
-  amountPaid?: number;
-  paymentType?: "Monthly Water Bill" | "New Connection Fee" | "Reconnection Fee" | "Sanitation Levy" | "Credit Applied" | "Other" | "OTP" | string;
-  paymentMethod?: "Cash" | "Mobile Money" | "Bank Transfer" | "Credit Balance" | "OTP" | string;
-  /** "Payment Date". Date-only field (YYYY-MM-DD string), null when unset, display as "local" format */
-  paymentDate?: string;
-  receiptNumber?: string;
-  status?: "Confirmed" | "Pending" | string;
-  notes?: string;
-  collectedBy?: string;
-  /** "Payment Timestamp". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
-  paymentTimestamp?: string;
-};
-
-/** What you may write when creating or updating a record in the "Payments" table. */
-export type PaymentsRecordInput = {
-  fullName: string | null;
-  housePlotNumber: string | null;
-  phoneNumber: string | null;
-  amountPaid: string | number | null;
-  paymentType: "Monthly Water Bill" | "New Connection Fee" | "Reconnection Fee" | "Sanitation Levy" | "Credit Applied" | "Other" | "OTP" | string | null;
-  paymentMethod: "Cash" | "Mobile Money" | "Bank Transfer" | "Credit Balance" | "OTP" | string | null;
-  paymentDate: string | Date | null;
-  receiptNumber: string | null;
-  status: "Confirmed" | "Pending" | string | null;
-  notes: string | null;
-  collectedBy: string | null;
-  paymentTimestamp: string | Date | null;
-};
-
 /** A record in the "Password Metadata" table, as it is read back. */
 export type PasswordMetadataRecordType = {
   id: string;
@@ -262,6 +225,43 @@ export type StaffCredentialsRecordInput = {
   isActive: string | boolean | null;
 };
 
+/** A record in the "Payments" table, as it is read back. */
+export type PaymentsRecordType = {
+  id: string;
+  /** Primary field. "Full Name" */
+  fullName?: string;
+  housePlotNumber?: string;
+  phoneNumber?: string;
+  /** "Amount Paid". Value is a raw number; display as currency with symbol "₵", 2 decimal places, format: local (e.g. 1,000,000.50) */
+  amountPaid?: number;
+  paymentType?: "Monthly Water Bill" | "New Connection Fee" | "Reconnection Fee" | "Sanitation Levy" | "Credit Applied" | "Other" | "OTP" | string;
+  paymentMethod?: "Cash" | "Mobile Money" | "Bank Transfer" | "Credit Balance" | "OTP" | string;
+  /** "Payment Date". Date-only field (YYYY-MM-DD string), null when unset, display as "local" format */
+  paymentDate?: string;
+  receiptNumber?: string;
+  status?: "Confirmed" | "Pending" | string;
+  notes?: string;
+  collectedBy?: string;
+  /** "Payment Timestamp". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  paymentTimestamp?: string;
+};
+
+/** What you may write when creating or updating a record in the "Payments" table. */
+export type PaymentsRecordInput = {
+  fullName: string | null;
+  housePlotNumber: string | null;
+  phoneNumber: string | null;
+  amountPaid: string | number | null;
+  paymentType: "Monthly Water Bill" | "New Connection Fee" | "Reconnection Fee" | "Sanitation Levy" | "Credit Applied" | "Other" | "OTP" | string | null;
+  paymentMethod: "Cash" | "Mobile Money" | "Bank Transfer" | "Credit Balance" | "OTP" | string | null;
+  paymentDate: string | Date | null;
+  receiptNumber: string | null;
+  status: "Confirmed" | "Pending" | string | null;
+  notes: string | null;
+  collectedBy: string | null;
+  paymentTimestamp: string | Date | null;
+};
+
 export interface NotificationLink {
   path?: string;
   params?: Record<string, string>;
@@ -293,11 +293,11 @@ export interface ZiteAuthUser {
 
 export const zite = {
   customers: createTableClient<CustomersRecordType, CustomersRecordInput>('Customers'), // "Customers"
-  payments: createTableClient<PaymentsRecordType, PaymentsRecordInput>('Payments'), // "Payments"
   passwordMetadata: createTableClient<PasswordMetadataRecordType, PasswordMetadataRecordInput>('PasswordMetadata'), // "Password Metadata"
   waterReadings: createTableClient<WaterReadingsRecordType, WaterReadingsRecordInput>('WaterReadings'), // "Water Readings"
   smsVerificationCodes: createTableClient<SmsVerificationCodesRecordType, SmsVerificationCodesRecordInput>('SmsVerificationCodes'), // "SMS Verification Codes"
   staffCredentials: createTableClient<StaffCredentialsRecordType, StaffCredentialsRecordInput>('StaffCredentials'), // "Staff Credentials"
+  payments: createTableClient<PaymentsRecordType, PaymentsRecordInput>('Payments'), // "Payments"
   sql: createSqlClient(),
   auth: createAuthClient<ZiteAuthUser>(),
 };

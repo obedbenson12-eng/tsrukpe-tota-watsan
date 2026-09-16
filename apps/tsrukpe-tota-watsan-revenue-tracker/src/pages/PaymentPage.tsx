@@ -3,7 +3,6 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   submitPayment, getCustomers, getCustomerBill,
   initializeCharge, verifyPaystackPayment,
-  sendDisconnectionOtp,
   GetCustomersOutputType,
 } from 'zitejs/api';
 import { Input } from '@project/components/ui/input';
@@ -14,21 +13,19 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import {
   CheckCircle, Printer, ClipboardList, Search, UserCheck, X,
   MapPin, Phone, Zap, MessageSquare, AlertCircle, UserPlus,
-  Download, Receipt, ExternalLink, Loader2, WifiOff, RefreshCw, ShieldCheck, Send,
+  Download, Receipt, ExternalLink, Loader2, WifiOff, RefreshCw,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { getLogoBase64, printBanner, printBaseStyle, openPrintWindow } from '@/utils/printUtils';
 
 type Customer = GetCustomersOutputType['customers'][0];
 type BillInfo = { hasBill: boolean; amountDue?: number; balance?: number; billStatus?: string; readingMonth?: string; billCount?: number; oldestMonth?: string; };
-const RECONNECTION_FEE = 50;
 type SuccessData = {
   id: string; receiptNumber: string; fullName: string; amount: string;
   type: string; date: string; collectedBy: string; method: string;
   location: string; timestamp: string; smsSent: boolean;
   billUpdated: boolean; billStatus?: string; billBalance?: number;
   customerReactivated?: boolean;
-  debtPaid?: number; reconnectionFeePaid?: number; reconnectionReceiptNumber?: string;
   creditBalance?: number;
 };
 
@@ -44,9 +41,6 @@ async function printReceipt(s: SuccessData, formattedDateTime: string) {
   const balanceRow = s.billUpdated && s.billBalance !== undefined && s.billBalance > 0
     ? `<tr style="border-bottom:1px solid #e5e7eb;"><td style="padding:8px 0;color:#666;font-size:13px;width:150px;">Balance Due</td><td style="padding:8px 0;font-weight:700;font-size:13px;color:#c0392b;">GHC ${s.billBalance.toFixed(2)}</td></tr>`
     : '';
-  const breakdownSection = s.debtPaid !== undefined && s.reconnectionFeePaid !== undefined && s.debtPaid > 0
-    ? `<div style="background:#fff8f8;border:1px solid #fde8e8;border-radius:6px;padding:10px 14px;margin-bottom:14px;"><div style="font-size:10px;font-weight:700;color:#999;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">Payment Breakdown</div><table width="100%" cellpadding="0" cellspacing="0"><tr><td style="font-size:12px;color:#666;padding:2px 0;">Outstanding Bill Debt Cleared</td><td style="font-size:12px;font-weight:700;text-align:right;color:#c0392b;">GHC ${s.debtPaid.toFixed(2)}</td></tr><tr><td style="font-size:12px;color:#666;padding:5px 0 2px;border-top:1px dashed #fde8e8;">Reconnection Fee</td><td style="font-size:12px;font-weight:700;text-align:right;color:#c0392b;padding-top:5px;border-top:1px dashed #fde8e8;">GHC ${s.reconnectionFeePaid!.toFixed(2)}</td></tr></table></div>`
-    : '';
   const rows = [
     ['Customer', s.fullName, false], ['Location', s.location || '—', false],
     ['Amount Paid', `GHC ${s.amount}`, true], ['Payment Type', s.type, false],
@@ -61,7 +55,7 @@ async function printReceipt(s: SuccessData, formattedDateTime: string) {
   <td align="right" style="font-size:10px;color:#888;line-height:1.8;vertical-align:top;"><div style="font-weight:600;">Receipt #${s.receiptNumber}</div><div>${formattedDateTime}</div></td>
 </tr></table>
 <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-bottom:20px;"><tbody>${rows}${balanceRow}</tbody></table>
-${breakdownSection}<table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-bottom:20px;border-radius:6px;overflow:hidden;"><tr>
+<table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-bottom:20px;border-radius:6px;overflow:hidden;"><tr>
   <td style="background:#1e3a8a;padding:14px 16px;vertical-align:middle;border-radius:6px 0 0 6px;"><div style="color:#fff;font-size:12px;opacity:0.85;font-weight:500;">Total Amount Paid</div></td>
   <td style="background:#1e3a8a;padding:14px 18px;text-align:right;vertical-align:middle;border-radius:0 6px 6px 0;white-space:nowrap;"><span style="color:#fff;font-size:22px;font-weight:900;">GHC ${s.amount}</span></td>
 </tr></table>
@@ -87,10 +81,6 @@ export default function PaymentPage() {
   const [billInfo, setBillInfo] = useState<BillInfo | null>(null);
   const [billLoading, setBillLoading] = useState(false);
   const [redirecting, setRedirecting] = useState(false);
-  const [otpSent, setOtpSent] = useState(false);
-  const [otpCode, setOtpCode] = useState('');
-  const [otpVerified, setOtpVerified] = useState(false);
-  const [otpLoading, setOtpLoading] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
 
   const isMoMo = form.paymentMethod === 'Mobile Money';
@@ -105,7 +95,7 @@ export default function PaymentPage() {
         const match = r.customers.find(
           c => c.fullName?.toLowerCase() === preselect.toLowerCase()
         );
-        if (match) selectCustomerFn(match, r.customers);
+        if (match) selectCustomerFn(match);
       }
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -125,7 +115,6 @@ export default function PaymentPage() {
     const ref = searchParams.get('ref');
     if (!ref) return;
 
-    // Try to restore session from URL params first (works across browser contexts / PWA Chrome Custom Tabs)
     let customerName = '';
     let customerLocation = '';
     let phone = '';
@@ -144,7 +133,6 @@ export default function PaymentPage() {
       } catch { /* fall through to localStorage */ }
     }
 
-    // Fallback: try localStorage (works when same browser context)
     if (!customerName) {
       const raw = localStorage.getItem(SESSION_KEY);
       if (raw) {
@@ -159,7 +147,6 @@ export default function PaymentPage() {
       }
     }
 
-    // Clean up stored session
     localStorage.removeItem(SESSION_KEY);
 
     if (!customerName) {
@@ -193,9 +180,6 @@ export default function PaymentPage() {
           billStatus: res.billStatus,
           billBalance: res.billBalance,
           customerReactivated: res.customerReactivated,
-          debtPaid: res.debtPaid,
-          reconnectionFeePaid: res.reconnectionFeePaid,
-          reconnectionReceiptNumber: res.reconnectionReceiptNumber,
         });
       } else {
         toast.error(`Payment not confirmed. Status: ${res.status}. Please try again.`, { duration: 8000 });
@@ -215,7 +199,7 @@ export default function PaymentPage() {
 
   const noResultsFound = customersLoaded && searchQuery.trim().length > 0 && filteredCustomers.length === 0;
 
-  const selectCustomerFn = (c: Customer, _customers?: Customer[]) => {
+  const selectCustomerFn = (c: Customer) => {
     setSelectedCustomer(c);
     setPhoneNumber(c.phoneNumber ?? '');
     setSearchQuery('');
@@ -226,26 +210,7 @@ export default function PaymentPage() {
       getCustomerBill({ customerName: c.fullName })
         .then(res => {
           setBillInfo(res);
-          if (c.status === 'Disconnected') {
-            const outstandingDebt = res.hasBill && res.balance && res.balance > 0 ? res.balance : 0;
-            if (outstandingDebt > 0) {
-              // System-disconnected (has outstanding bills) — debt + GHC 50 reconnection fee via Cash with OTP
-              setForm(f => ({
-                ...f,
-                paymentType: 'Reconnection Payment',
-                paymentMethod: 'Cash',
-                amountPaid: (outstandingDebt + RECONNECTION_FEE).toFixed(2),
-              }));
-            } else {
-              // Staff-registered as Disconnected — no fee, normal payment reactivates account
-              setForm(f => ({
-                ...f,
-                paymentType: 'Monthly Water Bill',
-                paymentMethod: 'Cash',
-                amountPaid: '',
-              }));
-            }
-          } else if (res.hasBill && res.balance && res.balance > 0) {
+          if (res.hasBill && res.balance && res.balance > 0) {
             setForm(f => ({ ...f, amountPaid: res.balance!.toFixed(2) }));
           }
         }).catch(() => setBillInfo(null)).finally(() => setBillLoading(false));
@@ -257,7 +222,6 @@ export default function PaymentPage() {
   const clearCustomer = () => {
     setSelectedCustomer(null); setPhoneNumber('');
     setBillInfo(null); setForm(defaultForm);
-    setOtpSent(false); setOtpCode(''); setOtpVerified(false);
   };
 
   const set = (k: string, v: string) => setForm(f => ({ ...f, [k]: v }));
@@ -266,7 +230,6 @@ export default function PaymentPage() {
     if (!selectedCustomer) { toast.error('Please select a customer.'); return; }
     if (!form.amountPaid || parseFloat(form.amountPaid) <= 0) { toast.error('Enter a valid amount.'); return; }
     if (!form.collectedBy.trim()) { toast.error('Collected By is required.'); return; }
-    // Prevent overpayment on water bill
     if (form.paymentType === 'Monthly Water Bill' && billInfo?.hasBill && billInfo.balance && billInfo.balance > 0) {
       if (parseFloat(form.amountPaid) > billInfo.balance) {
         toast.error(`Amount exceeds outstanding balance of GHC ${billInfo.balance.toFixed(2)}. Please enter exact or lower amount.`);
@@ -274,7 +237,6 @@ export default function PaymentPage() {
       }
     }
 
-    // Save session before redirect
     localStorage.setItem(SESSION_KEY, JSON.stringify({
       customer: selectedCustomer,
       form,
@@ -298,7 +260,6 @@ export default function PaymentPage() {
         return;
       }
 
-      // Redirect to Paystack hosted page
       window.location.href = res.authorizationUrl;
     } catch {
       toast.error('Network error. Could not reach payment server. Please try again.', { duration: 8000 });
@@ -311,7 +272,6 @@ export default function PaymentPage() {
     if (!selectedCustomer) { toast.error('Please select a registered customer.'); return; }
     if (!form.amountPaid || parseFloat(form.amountPaid) <= 0) { toast.error('Enter a valid amount.'); return; }
     if (!form.collectedBy.trim()) { toast.error('Collected By is required.'); return; }
-    // Prevent overpayment on water bill
     if (form.paymentType === 'Monthly Water Bill' && billInfo?.hasBill && billInfo.balance && billInfo.balance > 0) {
       if (parseFloat(form.amountPaid) > billInfo.balance) {
         toast.error(`Amount exceeds outstanding balance of GHC ${billInfo.balance.toFixed(2)}. Please enter exact or lower amount.`);
@@ -387,19 +347,6 @@ export default function PaymentPage() {
               <span>Partial payment. Balance: <strong>GHC {success.billBalance.toFixed(2)}</strong></span>
             </div>
           )}
-          {success.debtPaid !== undefined && success.reconnectionFeePaid !== undefined && (
-            <div className="bg-muted border border-border rounded-xl px-4 py-3 mb-3 text-left space-y-1.5">
-              <p className="text-xs font-bold text-foreground uppercase tracking-wide">Payment Breakdown</p>
-              <div className="flex justify-between text-xs">
-                <span className="text-muted-foreground">Outstanding Bill Debt Cleared</span>
-                <span className="font-semibold text-destructive">GHC {success.debtPaid.toFixed(2)}</span>
-              </div>
-              <div className="flex justify-between text-xs border-t border-border pt-1.5">
-                <span className="text-muted-foreground">Reconnection Fee</span>
-                <span className="font-semibold text-destructive">GHC {success.reconnectionFeePaid.toFixed(2)}</span>
-              </div>
-            </div>
-          )}
           {success.creditBalance !== undefined && success.creditBalance > 0 && (
             <div className="flex items-center gap-2 bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-2.5 mb-3 text-sm text-emerald-700 text-left">
               <CheckCircle size={14} className="flex-shrink-0" />
@@ -409,7 +356,7 @@ export default function PaymentPage() {
           {success.customerReactivated && (
             <div className="flex items-center gap-2 bg-primary/10 border border-primary/20 rounded-xl px-4 py-2.5 mb-3 text-sm text-primary text-left">
               <RefreshCw size={14} className="flex-shrink-0" />
-              <span>Customer account <strong>reactivated</strong> — all debts cleared &amp; reconnection fee paid!</span>
+              <span>Customer account <strong>reactivated</strong> — all debts cleared!</span>
             </div>
           )}
           {success.smsSent && (
@@ -437,7 +384,7 @@ export default function PaymentPage() {
             </Button>
           </div>
           <Button className="w-full bg-primary text-primary-foreground font-bold"
-            onClick={() => { setSuccess(null); setSelectedCustomer(null); setForm(defaultForm); setPhoneNumber(''); setBillInfo(null); setOtpSent(false); setOtpCode(''); setOtpVerified(false); }}>
+            onClick={() => { setSuccess(null); setSelectedCustomer(null); setForm(defaultForm); setPhoneNumber(''); setBillInfo(null); }}>
             New Payment
           </Button>
           <button onClick={() => navigate('/records')} className="mt-3 text-sm text-primary hover:underline flex items-center gap-1 mx-auto">
@@ -494,62 +441,42 @@ export default function PaymentPage() {
                       <Loader2 size={14} className="animate-spin" /> Checking account status...
                     </div>
                   ) : billInfo && (billInfo.balance ?? 0) > 0 ? (
-                    /* ── System-disconnected: has outstanding debt → debt + GHC 50 fee ── */
+                    /* ── Disconnected with outstanding debt ── */
                     <div className="mt-3 bg-destructive/5 border border-destructive/30 rounded-xl overflow-hidden">
                       <div className="flex items-center gap-2 px-4 py-3 bg-destructive/10 border-b border-destructive/20">
                         <WifiOff size={15} className="text-destructive flex-shrink-0" />
-                        <p className="text-sm font-bold text-destructive">Account Disconnected — Outstanding Balance + Reconnection Fee</p>
+                        <p className="text-sm font-bold text-destructive">Account Disconnected — Outstanding Balance</p>
                       </div>
                       <div className="p-4 space-y-3">
                         <p className="text-xs text-muted-foreground leading-relaxed">
-                          This customer was disconnected due to overdue bills. One payment clears the debt <strong>and</strong> pays the reconnection fee — split automatically by the system.
+                          This customer was disconnected due to overdue bills. Pay the outstanding debt to reactivate.
                         </p>
                         <div className="bg-card border border-border rounded-lg overflow-hidden">
-                          <div className="px-3 py-2 bg-muted border-b border-border">
-                            <p className="text-xs font-bold text-foreground uppercase tracking-wide">What the Customer Owes</p>
-                          </div>
                           <div className="divide-y divide-border">
                             <div className="flex items-center justify-between px-3 py-3">
                               <div>
                                 <p className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                                  <span className="bg-destructive text-destructive-foreground rounded-full w-4 h-4 flex-shrink-0 flex items-center justify-center font-bold text-[9px]">1</span>
                                   Outstanding Water Bill Debt
                                   {billInfo.billCount && billInfo.billCount > 1 && (
                                     <span className="text-[10px] text-muted-foreground font-normal">({billInfo.billCount} bills)</span>
                                   )}
                                 </p>
                                 {billInfo.oldestMonth && (
-                                  <p className="text-[10px] text-muted-foreground mt-0.5 ml-5">From {billInfo.oldestMonth} onwards</p>
+                                  <p className="text-[10px] text-muted-foreground mt-0.5">From {billInfo.oldestMonth} onwards</p>
                                 )}
                               </div>
                               <span className="text-base font-black text-destructive ml-4">GHC {billInfo.balance!.toFixed(2)}</span>
-                            </div>
-                            <div className="flex items-center justify-between px-3 py-3">
-                              <p className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                                <span className="bg-destructive text-destructive-foreground rounded-full w-4 h-4 flex-shrink-0 flex items-center justify-center font-bold text-[9px]">2</span>
-                                Reconnection Fee (Fixed)
-                              </p>
-                              <span className="text-base font-black text-destructive ml-4">GHC {RECONNECTION_FEE}.00</span>
-                            </div>
-                            <div className="flex items-center justify-between px-3 py-3 bg-destructive/5">
-                              <div>
-                                <p className="text-sm font-bold text-foreground">Total to Pay</p>
-                                <p className="text-[10px] text-muted-foreground mt-0.5">Pre-filled in the form below</p>
-                              </div>
-                              <span className="text-xl font-black text-destructive ml-4">
-                                GHC {(billInfo.balance! + RECONNECTION_FEE).toFixed(2)}
-                              </span>
                             </div>
                           </div>
                         </div>
                         <div className="flex items-center gap-2 bg-primary/5 border border-primary/20 rounded-lg px-3 py-2">
                           <CheckCircle size={13} className="text-primary flex-shrink-0" />
-                          <p className="text-xs text-primary font-medium">Account will be <strong>automatically reactivated</strong> once payment is confirmed</p>
+                          <p className="text-xs text-primary font-medium">Account will be <strong>automatically reactivated</strong> once all debt is cleared</p>
                         </div>
                       </div>
                     </div>
                   ) : (
-                    /* ── Staff-registered as Disconnected: no debt, no reconnection fee ── */
+                    /* ── Staff-registered as Disconnected: no debt ── */
                     <div className="mt-3 bg-amber-50 border border-amber-200 rounded-xl overflow-hidden">
                       <div className="flex items-center gap-2 px-4 py-3 bg-amber-100 border-b border-amber-200">
                         <WifiOff size={15} className="text-amber-700 flex-shrink-0" />
@@ -557,15 +484,11 @@ export default function PaymentPage() {
                       </div>
                       <div className="p-4 space-y-3">
                         <p className="text-xs text-amber-800 leading-relaxed">
-                          This account was manually set as <strong>Disconnected</strong> during registration. There is no outstanding debt, so <strong>no reconnection fee applies</strong>.
+                          This account was manually set as <strong>Disconnected</strong> during registration. There is no outstanding debt.
                         </p>
                         <div className="bg-white border border-amber-200 rounded-lg px-4 py-3 flex items-center justify-between">
                           <span className="text-xs font-semibold text-amber-800">Outstanding Balance</span>
                           <span className="text-sm font-bold text-green-700">None ✓</span>
-                        </div>
-                        <div className="bg-white border border-amber-200 rounded-lg px-4 py-3 flex items-center justify-between">
-                          <span className="text-xs font-semibold text-amber-800">Reconnection Fee</span>
-                          <span className="text-sm font-bold text-green-700">Not applicable ✓</span>
                         </div>
                         <div className="flex items-center gap-2 bg-primary/5 border border-primary/20 rounded-lg px-3 py-2">
                           <CheckCircle size={13} className="text-primary flex-shrink-0" />
@@ -664,12 +587,7 @@ export default function PaymentPage() {
               <div>
                 <Label className="text-sm font-medium">
                   Amount (GHC) <span className="text-destructive">*</span>
-                  {selectedCustomer?.status === 'Disconnected' && (
-                    <span className="ml-2 text-xs text-destructive font-normal">
-                      (includes GHC {RECONNECTION_FEE}.00 reconnection fee)
-                    </span>
-                  )}
-                  {selectedCustomer?.status !== 'Disconnected' && billInfo?.hasBill && billInfo.balance && billInfo.balance > 0 && (
+                  {billInfo?.hasBill && billInfo.balance && billInfo.balance > 0 && (
                     <span className="ml-2 text-xs text-amber-600 font-normal">
                       {billInfo.billCount && billInfo.billCount > 1
                         ? `(${billInfo.billCount} bills, GHC ${billInfo.balance.toFixed(2)} total)`
@@ -689,9 +607,7 @@ export default function PaymentPage() {
                   <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="Monthly Water Bill">Water Bill</SelectItem>
-                    <SelectItem value="Reconnection Payment">Reconnection Payment</SelectItem>
                     <SelectItem value="New Connection Fee">New Connection Fee</SelectItem>
-                    <SelectItem value="Reconnection Fee">Reconnection Fee</SelectItem>
                     <SelectItem value="Sanitation Levy">Sanitation Levy</SelectItem>
                     <SelectItem value="Other">Other</SelectItem>
                   </SelectContent>
@@ -700,22 +616,14 @@ export default function PaymentPage() {
 
               <div>
                 <Label className="text-sm font-medium">Payment Method <span className="text-destructive">*</span></Label>
-                {form.paymentType === 'Reconnection Payment' ? (
-                  <div className="mt-1 flex items-center gap-2 border border-border rounded-lg px-3 py-2.5 bg-muted">
-                    <ShieldCheck size={14} className="text-primary flex-shrink-0" />
-                    <span className="text-sm font-semibold text-foreground">Cash (OTP Verified)</span>
-                    <span className="ml-auto text-xs text-muted-foreground bg-primary/10 text-primary px-2 py-0.5 rounded-full font-medium">Required</span>
-                  </div>
-                ) : (
-                  <Select value={form.paymentMethod} onValueChange={v => set('paymentMethod', v)}>
-                    <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Cash">Cash</SelectItem>
-                      <SelectItem value="Mobile Money">Mobile Money (Paystack)</SelectItem>
-                      <SelectItem value="Bank Transfer">Bank Transfer</SelectItem>
-                    </SelectContent>
-                  </Select>
-                )}
+                <Select value={form.paymentMethod} onValueChange={v => set('paymentMethod', v)}>
+                  <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Cash">Cash</SelectItem>
+                    <SelectItem value="Mobile Money">Mobile Money (Paystack)</SelectItem>
+                    <SelectItem value="Bank Transfer">Bank Transfer</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
 
               {/* MoMo info banner */}
@@ -751,106 +659,8 @@ export default function PaymentPage() {
             </div>
           )}
 
-          {/* OTP Verification for Reconnection Payments */}
-          {selectedCustomer && form.paymentType === 'Reconnection Payment' && (
-            <div className="bg-card rounded-2xl shadow-sm border border-border p-6 space-y-4">
-              <h3 className="font-bold text-foreground text-base flex items-center gap-2">
-                <ShieldCheck size={18} className="text-primary" /> 3. OTP Verification
-              </h3>
-              <p className="text-xs text-muted-foreground">
-                An OTP code will be sent to the admin phone for verification before this reconnection payment can be confirmed.
-              </p>
-
-              {!otpSent ? (
-                <Button
-                  type="button"
-                  onClick={async () => {
-                    if (!form.amountPaid || parseFloat(form.amountPaid) <= 0) { toast.error('Enter a valid amount first.'); return; }
-                    if (!form.collectedBy.trim()) { toast.error('Enter "Collected By" first.'); return; }
-                    setOtpLoading(true);
-                    try {
-                      const res = await sendDisconnectionOtp({ customerName: selectedCustomer.fullName ?? '', amount: parseFloat(form.amountPaid), action: 'send' });
-                      if (res.success) {
-                        setOtpSent(true);
-                        toast.success('OTP sent to admin phone for verification.');
-                      } else {
-                        toast.error(res.message);
-                      }
-                    } catch { toast.error('Failed to send OTP. Please try again.'); }
-                    finally { setOtpLoading(false); }
-                  }}
-                  disabled={otpLoading}
-                  className="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-3 rounded-xl flex items-center justify-center gap-2"
-                >
-                  {otpLoading ? <><Loader2 size={16} className="animate-spin" /> Sending OTP…</> : <><Send size={16} /> Send OTP to Admin</>}
-                </Button>
-              ) : !otpVerified ? (
-                <div className="space-y-3">
-                  <div className="flex items-center gap-2 bg-primary/5 border border-primary/20 rounded-xl px-4 py-2.5 text-sm text-primary">
-                    <Send size={14} className="flex-shrink-0" />
-                    <span>OTP sent! Enter the code received by admin.</span>
-                  </div>
-                  <Input
-                    type="text"
-                    inputMode="numeric"
-                    maxLength={6}
-                    value={otpCode}
-                    onChange={e => setOtpCode(e.target.value.replace(/\D/g, ''))}
-                    placeholder="Enter 6-digit OTP"
-                    className="text-center text-2xl font-bold tracking-[0.5em] py-4"
-                  />
-                  <div className="flex gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={async () => {
-                        setOtpLoading(true);
-                        try {
-                          const res = await sendDisconnectionOtp({ customerName: selectedCustomer.fullName ?? '', amount: parseFloat(form.amountPaid), action: 'send' });
-                          if (res.success) { toast.success('New OTP sent.'); setOtpCode(''); }
-                          else toast.error(res.message);
-                        } catch { toast.error('Failed to resend.'); }
-                        finally { setOtpLoading(false); }
-                      }}
-                      disabled={otpLoading}
-                      className="flex-1"
-                    >
-                      Resend
-                    </Button>
-                    <Button
-                      type="button"
-                      onClick={async () => {
-                        if (otpCode.length !== 6) { toast.error('Enter the 6-digit code.'); return; }
-                        setOtpLoading(true);
-                        try {
-                          const res = await sendDisconnectionOtp({ customerName: selectedCustomer.fullName ?? '', amount: parseFloat(form.amountPaid), action: 'verify', otpCode });
-                          if (res.success) {
-                            setOtpVerified(true);
-                            toast.success('OTP verified! You can now confirm payment.');
-                          } else {
-                            toast.error(res.message);
-                          }
-                        } catch { toast.error('Verification failed. Please try again.'); }
-                        finally { setOtpLoading(false); }
-                      }}
-                      disabled={otpLoading || otpCode.length !== 6}
-                      className="flex-1 bg-primary text-primary-foreground font-bold"
-                    >
-                      {otpLoading ? <Loader2 size={16} className="animate-spin" /> : 'Verify OTP'}
-                    </Button>
-                  </div>
-                </div>
-              ) : (
-                <div className="flex items-center gap-2 bg-green-50 border border-green-200 rounded-xl px-4 py-3 text-sm text-green-700">
-                  <CheckCircle size={16} className="flex-shrink-0" />
-                  <span className="font-semibold">OTP Verified — Payment can be confirmed below</span>
-                </div>
-              )}
-            </div>
-          )}
-
           {/* Action buttons */}
-          {selectedCustomer && isMoMo && form.paymentType !== 'Reconnection Payment' && (
+          {selectedCustomer && isMoMo && (
             <Button type="button" onClick={handlePayWithPaystack} disabled={redirecting}
               className="w-full bg-primary text-primary-foreground font-bold py-4 rounded-xl text-base flex items-center justify-center gap-2">
               {redirecting
@@ -858,13 +668,7 @@ export default function PaymentPage() {
                 : <><ExternalLink size={18} /> Pay with Paystack</>}
             </Button>
           )}
-          {selectedCustomer && form.paymentType === 'Reconnection Payment' && (
-            <Button type="submit" disabled={loading || !otpVerified}
-              className="w-full bg-primary text-primary-foreground font-bold py-4 rounded-xl text-base flex items-center justify-center gap-2">
-              {loading ? 'Recording…' : !otpVerified ? <><ShieldCheck size={16} /> Verify OTP First</> : 'Confirm & Generate Receipt'}
-            </Button>
-          )}
-          {selectedCustomer && !isMoMo && form.paymentType !== 'Reconnection Payment' && (
+          {selectedCustomer && !isMoMo && (
             <Button type="submit" disabled={loading} className="w-full bg-primary text-primary-foreground font-bold py-4 rounded-xl text-base">
               {loading ? 'Recording…' : 'Record Payment & Generate Receipt'}
             </Button>

@@ -141,7 +141,6 @@ export default createEndpoint({
         // Calculate disconnection date using same logic as checkDisconnect.ts
         // Countdown starts from 1st of month after oldest unpaid bill's reading month
         const DAYS_BEFORE_DISCONNECT = 30;
-        const RECONNECTION_FEE = 50;
         const oldestMonth = currentBills.length > 0 ? currentBills[0].month : customer.bills[0].month;
         const billDate = new Date(oldestMonth.includes('T') ? oldestMonth : oldestMonth + 'T00:00:00');
         const disconnectStart = new Date(billDate.getFullYear(), billDate.getMonth() + 1, 1);
@@ -164,7 +163,7 @@ export default createEndpoint({
           msg += ` WARNING: Your payment is OVERDUE. You are at risk of IMMEDIATE disconnection.`;
         }
 
-        msg += ` After disconnection, you must pay your full outstanding balance plus GHC ${RECONNECTION_FEE}.00 reconnection fee to be reactivated.`;
+        msg += ` After disconnection, you must pay your full outstanding balance to be reactivated.`;
         msg += ` For enquiries call +233591189163. Thank you, WATSAN.`;
 
         const res = await sendSms(customer.phone.trim(), msg);

@@ -240,7 +240,7 @@ export default function AboutPage() {
             {[
               { name: 'Monthly Water Bill Collection', detail: 'We collect monthly water bills from all registered households and businesses in the Tsrukpe-Tota community.' },
               { name: 'New Water Connection', detail: 'We facilitate new water connections for households and businesses that want to join the community water network.' },
-              { name: 'Reconnection Services', detail: 'Disconnected connections can be restored after settling outstanding bills and paying a reconnection fee.' },
+              { name: 'Reconnection Services', detail: 'Disconnected connections can be restored after settling outstanding bills.' },
               { name: 'Sanitation Levy Collection', detail: 'A monthly sanitation levy is collected to fund community-wide sanitation programs and waste management.' },
               { name: 'Water Quality Monitoring', detail: 'We regularly test and monitor water quality to ensure it meets safe drinking water standards for the community.' },
               { name: 'Community Sanitation Programs', detail: 'We run community clean-up drives and sanitation awareness campaigns to maintain a healthy environment.' },
@@ -265,7 +265,7 @@ export default function AboutPage() {
         {[
           { name: 'Monthly Water Bill Collection', detail: 'We collect monthly water bills from all registered households and businesses in the Tsrukpe-Tota community.' },
           { name: 'New Water Connection', detail: 'We facilitate new water connections for households and businesses that want to join the community water network.' },
-          { name: 'Reconnection Services', detail: 'Disconnected connections can be restored after settling outstanding bills and paying a reconnection fee.' },
+          { name: 'Reconnection Services', detail: 'Disconnected connections can be restored after settling outstanding bills.' },
           { name: 'Sanitation Levy Collection', detail: 'A monthly sanitation levy is collected to fund community-wide sanitation programs and waste management.' },
           { name: 'Water Quality Monitoring', detail: 'We regularly test and monitor water quality to ensure it meets safe drinking water standards for the community.' },
           { name: 'Community Sanitation Programs', detail: 'We run community clean-up drives and sanitation awareness campaigns to maintain a healthy environment.' },

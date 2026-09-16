@@ -171,215 +171,6 @@
       ]
     },
     {
-      "id": "tbywv2Sp1Gk",
-      "sdkName": "payments",
-      "name": "Payments",
-      "primaryFieldId": "fcTGzhSRNdX",
-      "fields": [
-        {
-          "id": "fcTGzhSRNdX",
-          "sdkName": "fullName",
-          "definition": {
-            "name": "Full Name",
-            "type": "single_line_text",
-            "template": {}
-          }
-        },
-        {
-          "id": "fh3nMt1kyHF",
-          "sdkName": "housePlotNumber",
-          "definition": {
-            "name": "Location",
-            "type": "single_line_text",
-            "template": {}
-          }
-        },
-        {
-          "id": "fsXGx1RmTgg",
-          "sdkName": "phoneNumber",
-          "definition": {
-            "name": "Phone Number",
-            "type": "single_line_text",
-            "template": {}
-          }
-        },
-        {
-          "id": "f136EaYEXuQ",
-          "sdkName": "amountPaid",
-          "definition": {
-            "name": "Amount Paid",
-            "type": "currency",
-            "template": {
-              "numberFormat": "local",
-              "decimalPlaces": 2,
-              "currencySymbol": "₵"
-            }
-          }
-        },
-        {
-          "id": "fpyZX8LGWr3",
-          "sdkName": "paymentType",
-          "definition": {
-            "name": "Payment Type",
-            "type": "single_select",
-            "template": {
-              "options": [
-                {
-                  "value": "6YGp",
-                  "label": "Monthly Water Bill",
-                  "color": "purple"
-                },
-                {
-                  "value": "5Lf1",
-                  "label": "New Connection Fee",
-                  "color": "orange"
-                },
-                {
-                  "value": "5REU",
-                  "label": "Reconnection Fee",
-                  "color": "blue"
-                },
-                {
-                  "value": "5RR3",
-                  "label": "Sanitation Levy",
-                  "color": "gray"
-                },
-                {
-                  "value": "o5uf",
-                  "label": "Credit Applied",
-                  "color": "teal"
-                },
-                {
-                  "value": "1HmJ",
-                  "label": "Other",
-                  "color": "yellow"
-                },
-                {
-                  "value": "9Xfk",
-                  "label": "OTP",
-                  "color": "red"
-                }
-              ],
-              "disableColors": false
-            }
-          }
-        },
-        {
-          "id": "ffWo3G7uraH",
-          "sdkName": "paymentMethod",
-          "definition": {
-            "name": "Payment Method",
-            "type": "single_select",
-            "template": {
-              "options": [
-                {
-                  "value": "9Fkj",
-                  "label": "Cash",
-                  "color": "purple"
-                },
-                {
-                  "value": "6sM4",
-                  "label": "Mobile Money",
-                  "color": "orange"
-                },
-                {
-                  "value": "77mx",
-                  "label": "Bank Transfer",
-                  "color": "blue"
-                },
-                {
-                  "value": "1j42",
-                  "label": "Credit Balance",
-                  "color": "cyan"
-                },
-                {
-                  "value": "a8i4",
-                  "label": "OTP",
-                  "color": "gray"
-                }
-              ],
-              "disableColors": false
-            }
-          }
-        },
-        {
-          "id": "f9SyjVVDtQa",
-          "sdkName": "paymentDate",
-          "definition": {
-            "name": "Payment Date",
-            "type": "date",
-            "template": {
-              "dateFormat": "local"
-            }
-          }
-        },
-        {
-          "id": "f9uv6iG52T5",
-          "sdkName": "receiptNumber",
-          "definition": {
-            "name": "Receipt Number",
-            "type": "single_line_text",
-            "template": {}
-          }
-        },
-        {
-          "id": "fcZ6atKE5pe",
-          "sdkName": "status",
-          "definition": {
-            "name": "Status",
-            "type": "single_select",
-            "template": {
-              "options": [
-                {
-                  "value": "uXN7",
-                  "label": "Confirmed",
-                  "color": "green"
-                },
-                {
-                  "value": "eQsx",
-                  "label": "Pending",
-                  "color": "yellow"
-                }
-              ],
-              "disableColors": false
-            }
-          }
-        },
-        {
-          "id": "f66xua75mhP",
-          "sdkName": "notes",
-          "definition": {
-            "name": "Notes",
-            "type": "long_text",
-            "template": {}
-          }
-        },
-        {
-          "id": "fuyL9y3FspK",
-          "sdkName": "collectedBy",
-          "definition": {
-            "name": "Collected By",
-            "type": "single_line_text",
-            "template": {}
-          }
-        },
-        {
-          "id": "fx8mRt1YHV6",
-          "sdkName": "paymentTimestamp",
-          "definition": {
-            "name": "Payment Timestamp",
-            "type": "datetime",
-            "template": {
-              "timezone": "",
-              "dateFormat": "local",
-              "timeFormat": "12h",
-              "displayTimeZone": false
-            }
-          }
-        }
-      ]
-    },
-    {
       "id": "tkBHyxA1tKj",
       "sdkName": "passwordMetadata",
       "name": "Password Metadata",
@@ -712,6 +503,215 @@
             "type": "checkbox",
             "template": {
               "defaultValue": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "tbywv2Sp1Gk",
+      "sdkName": "payments",
+      "name": "Payments",
+      "primaryFieldId": "fcTGzhSRNdX",
+      "fields": [
+        {
+          "id": "fcTGzhSRNdX",
+          "sdkName": "fullName",
+          "definition": {
+            "name": "Full Name",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fh3nMt1kyHF",
+          "sdkName": "housePlotNumber",
+          "definition": {
+            "name": "Location",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fsXGx1RmTgg",
+          "sdkName": "phoneNumber",
+          "definition": {
+            "name": "Phone Number",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f136EaYEXuQ",
+          "sdkName": "amountPaid",
+          "definition": {
+            "name": "Amount Paid",
+            "type": "currency",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 2,
+              "currencySymbol": "₵"
+            }
+          }
+        },
+        {
+          "id": "fpyZX8LGWr3",
+          "sdkName": "paymentType",
+          "definition": {
+            "name": "Payment Type",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "6YGp",
+                  "label": "Monthly Water Bill",
+                  "color": "purple"
+                },
+                {
+                  "value": "5Lf1",
+                  "label": "New Connection Fee",
+                  "color": "orange"
+                },
+                {
+                  "value": "5REU",
+                  "label": "Reconnection Fee",
+                  "color": "blue"
+                },
+                {
+                  "value": "5RR3",
+                  "label": "Sanitation Levy",
+                  "color": "gray"
+                },
+                {
+                  "value": "o5uf",
+                  "label": "Credit Applied",
+                  "color": "teal"
+                },
+                {
+                  "value": "1HmJ",
+                  "label": "Other",
+                  "color": "yellow"
+                },
+                {
+                  "value": "9Xfk",
+                  "label": "OTP",
+                  "color": "red"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "ffWo3G7uraH",
+          "sdkName": "paymentMethod",
+          "definition": {
+            "name": "Payment Method",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "9Fkj",
+                  "label": "Cash",
+                  "color": "purple"
+                },
+                {
+                  "value": "6sM4",
+                  "label": "Mobile Money",
+                  "color": "orange"
+                },
+                {
+                  "value": "77mx",
+                  "label": "Bank Transfer",
+                  "color": "blue"
+                },
+                {
+                  "value": "1j42",
+                  "label": "Credit Balance",
+                  "color": "cyan"
+                },
+                {
+                  "value": "a8i4",
+                  "label": "OTP",
+                  "color": "gray"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "f9SyjVVDtQa",
+          "sdkName": "paymentDate",
+          "definition": {
+            "name": "Payment Date",
+            "type": "date",
+            "template": {
+              "dateFormat": "local"
+            }
+          }
+        },
+        {
+          "id": "f9uv6iG52T5",
+          "sdkName": "receiptNumber",
+          "definition": {
+            "name": "Receipt Number",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fcZ6atKE5pe",
+          "sdkName": "status",
+          "definition": {
+            "name": "Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "uXN7",
+                  "label": "Confirmed",
+                  "color": "green"
+                },
+                {
+                  "value": "eQsx",
+                  "label": "Pending",
+                  "color": "yellow"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "f66xua75mhP",
+          "sdkName": "notes",
+          "definition": {
+            "name": "Notes",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fuyL9y3FspK",
+          "sdkName": "collectedBy",
+          "definition": {
+            "name": "Collected By",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fx8mRt1YHV6",
+          "sdkName": "paymentTimestamp",
+          "definition": {
+            "name": "Payment Timestamp",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
             }
           }
         }

@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 
 const navLinks = [
-  { href: '/', label: 'Home' },
+  { href: '/portal', label: 'Home' },
   { href: '/customers', label: 'Customers' },
   { href: '/billing', label: 'Water Billing' },
   { href: '/pay', label: 'Collect Revenue' },

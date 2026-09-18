@@ -162,7 +162,7 @@ export default function LoginPage() {
         <p className="text-center text-white/50 text-xs mt-4 drop-shadow">
           © {new Date().getFullYear()} Tsrukpe-Tota WATSAN. All rights reserved.
         </p>
-        <Link to="/about" className="flex items-center justify-center gap-1.5 text-white/70 hover:text-white text-sm mt-3 transition-colors">
+        <Link to="/" className="flex items-center justify-center gap-1.5 text-white/70 hover:text-white text-sm mt-3 transition-colors">
           <Info size={14} /> About Us
         </Link>
       </div>

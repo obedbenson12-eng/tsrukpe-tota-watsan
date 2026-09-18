@@ -1,4 +1,4 @@
-import { Droplets, Users, Target, Phone, MapPin, CheckCircle, Mail, X, Square as LucideIcon, ArrowLeft } from 'lucide-react';
+import { Droplets, Users, Target, Phone, MapPin, CheckCircle, Mail, X, Square as LucideIcon, Menu, LogIn } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useState, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
@@ -117,15 +117,42 @@ export default function AboutPage() {
   const [serviceOpen, setServiceOpen] = useState<string | null>(null);
   const [contactOpen, setContactOpen] = useState(false);
 
+  const [menuOpen, setMenuOpen] = useState(false);
+
   return (
     <div className="min-h-screen bg-muted">
 
-      {/* Back to login link */}
-      <div className="bg-primary/95 px-4 py-2.5">
-        <Link to="/" className="inline-flex items-center gap-1.5 text-primary-foreground/80 hover:text-primary-foreground text-sm transition-colors">
-          <ArrowLeft size={15} /> Back to Login
-        </Link>
+      {/* Hamburger menu bar */}
+      <div className="bg-primary sticky top-0 z-50 px-4 py-3 flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <img
+            src="https://images.fillout.com/orgid-650474/flowpublicid-6zxgdaf1kb/widgetid-default/4BU4NcVeHKG5hK2qTSGuf6/pasted-image-1776900516807.png"
+            alt="Logo" className="h-8 w-8 rounded-full bg-white object-contain"
+          />
+          <span className="text-primary-foreground font-bold text-sm">WATSAN</span>
+        </div>
+        <button onClick={() => setMenuOpen(!menuOpen)} className="p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors">
+          {menuOpen ? <X size={22} className="text-primary-foreground" /> : <Menu size={22} className="text-primary-foreground" />}
+        </button>
       </div>
+      <AnimatePresence>
+        {menuOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.2 }}
+            className="sticky top-[56px] z-40 bg-card border-b border-border shadow-lg"
+          >
+            <Link to="/login" onClick={() => setMenuOpen(false)}
+              className="flex items-center gap-3 px-5 py-4 text-foreground hover:bg-primary/5 transition-colors">
+              <LogIn size={18} className="text-primary" />
+              <div>
+                <p className="font-semibold text-sm">Staff Login</p>
+                <p className="text-xs text-muted-foreground">Access the staff portal</p>
+              </div>
+            </Link>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Hero */}
       <section className="bg-primary text-primary-foreground py-16 px-4 relative overflow-hidden">

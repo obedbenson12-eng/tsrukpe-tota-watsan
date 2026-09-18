@@ -49,7 +49,8 @@ function ProtectedLayout() {
         <div className="animate-in fade-in duration-200">
           <Suspense fallback={<PageSpinner />}>
             <Routes>
-              <Route path="/"        element={<HomePage />} />
+              <Route path="/login"   element={<HomePage />} />
+              <Route path="/portal"  element={<HomePage />} />
               <Route path="/pay"     element={<PaymentPage />} />
               <Route path="/records" element={<RecordsPage />} />
               <Route path="/customers" element={<CustomersPage />} />
@@ -58,7 +59,7 @@ function ProtectedLayout() {
               <Route path="/bill-sheets" element={<BillSheetsPage />} />
               <Route path="/owing" element={<OwingCustomersPage />} />
               <Route path="/accounting-report" element={<AccountingReportPage />} />
-              <Route path="*"        element={<Navigate to="/" replace />} />
+              <Route path="*"        element={<Navigate to="/portal" replace />} />
             </Routes>
           </Suspense>
         </div>
@@ -71,7 +72,10 @@ function ProtectedLayout() {
 function AppRoutes() {
   return (
     <Routes>
-      <Route path="/about" element={<Suspense fallback={<PageSpinner />}><AboutPage /></Suspense>} />
+      <Route path="/" element={<Suspense fallback={<PageSpinner />}><AboutPage /></Suspense>} />
+      <Route path="/about" element={<Navigate to="/" replace />} />
+      <Route path="/login" element={<ProtectedLayout />} />
+      <Route path="/portal/*" element={<ProtectedLayout />} />
       <Route path="*" element={<ProtectedLayout />} />
     </Routes>
   );

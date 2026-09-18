@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { zite } from 'zitejs/db';
 import { createEndpoint } from 'zitejs/backend';
 
-const EXPIRY_DAYS = 90;
+const EXPIRY_DAYS = 1;
 
 /** Simple hash — not cryptographic but sufficient for this internal app */
 function simpleHash(str: string): string {

@@ -50,14 +50,17 @@ export default function CustomersPage() {
 
   useEffect(() => { load(); }, [load]);
 
-  const openAdd = () => { setEditTarget(undefined); setFeeDialogOpen(true); setFeeCollectedBy(''); setOtpSent(false); setOtpCode(''); };
+  const openAdd = () => { setEditTarget(undefined); setFormOpen(true); };
   const openEdit = (c: Customer) => { setEditTarget(c); setFormOpen(true); };
+
+  const [pendingCustomer, setPendingCustomer] = useState<Customer | null>(null);
 
   const handleSendFeeOtp = async () => {
     if (!feeCollectedBy.trim()) { toast.error('Enter the staff name first.'); return; }
     setOtpSending(true);
     try {
-      const res = await sendDisconnectionOtp({ customerName: 'New Registration', amount: REGISTRATION_FEE, action: 'send' });
+      const name = pendingCustomer?.fullName ?? 'New Registration';
+      const res = await sendDisconnectionOtp({ customerName: name, amount: REGISTRATION_FEE, action: 'send' });
       if (res.success) { setOtpSent(true); toast.success('OTP sent to admin for verification.'); }
       else toast.error(res.message);
     } catch { toast.error('Failed to send OTP.'); }
@@ -68,22 +71,29 @@ export default function CustomersPage() {
     if (!otpCode.trim()) { toast.error('Enter the OTP code.'); return; }
     setOtpVerifying(true);
     try {
-      const res = await sendDisconnectionOtp({ customerName: 'New Registration', amount: REGISTRATION_FEE, action: 'verify', otpCode: otpCode.trim() });
+      const name = pendingCustomer?.fullName ?? 'New Registration';
+      const res = await sendDisconnectionOtp({ customerName: name, amount: REGISTRATION_FEE, action: 'verify', otpCode: otpCode.trim() });
       if (!res.success) { toast.error(res.message); setOtpVerifying(false); return; }
-      // OTP verified — record the fee payment and open form
+      // OTP verified — record the fee payment
       setFeeLoading(true);
       await submitPayment({
-        fullName: 'New Registration (pending)',
+        fullName: pendingCustomer?.fullName ?? 'New Registration',
+        housePlotNumber: pendingCustomer?.location,
+        phoneNumber: pendingCustomer?.phoneNumber,
         amountPaid: REGISTRATION_FEE,
         paymentType: 'New Connection Fee',
         paymentMethod: 'Cash',
         paymentDate: new Date().toISOString().split('T')[0],
         collectedBy: feeCollectedBy.trim(),
-        notes: 'Registration fee collected before customer registration',
+        notes: `Registration fee for ${pendingCustomer?.fullName ?? 'new customer'}`,
       });
-      toast.success('Registration fee recorded! Opening registration form.');
+      toast.success('Registration fee paid! Registration complete.');
       setFeeDialogOpen(false);
-      setFormOpen(true);
+      setPendingCustomer(null);
+      // Print the registration form now
+      if (pendingCustomer) {
+        setTimeout(() => printRegistrationForm(pendingCustomer), 400);
+      }
     } catch { toast.error('Failed to process. Try again.'); }
     finally { setOtpVerifying(false); setFeeLoading(false); }
   };
@@ -96,7 +106,12 @@ export default function CustomersPage() {
     });
     setFormOpen(false);
     if (isNew) {
-      setTimeout(() => printRegistrationForm(saved), 400);
+      // New customer — open fee dialog to complete registration
+      setPendingCustomer(saved);
+      setFeeCollectedBy('');
+      setOtpSent(false);
+      setOtpCode('');
+      setFeeDialogOpen(true);
     }
   };
 
@@ -287,7 +302,7 @@ ${printBanner(logoSrc)}
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-base">
-              <ShieldCheck size={18} className="text-primary" /> Registration Fee
+              <ShieldCheck size={18} className="text-primary" /> Complete Registration
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
@@ -296,7 +311,7 @@ ${printBanner(logoSrc)}
               <p className="text-2xl font-black text-primary">GHC {REGISTRATION_FEE.toFixed(2)}</p>
             </div>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              Collect the registration fee from the customer before proceeding with registration. OTP verification is required.
+              {pendingCustomer?.fullName ? <><strong>{pendingCustomer.fullName}</strong> has been saved. </> : ''}Collect the registration fee to complete the registration. OTP verification is required.
             </p>
             <div>
               <label className="text-sm font-medium">Collected By <span className="text-destructive">*</span></label>

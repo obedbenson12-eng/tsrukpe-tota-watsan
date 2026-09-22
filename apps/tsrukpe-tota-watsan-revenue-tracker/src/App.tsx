@@ -59,7 +59,7 @@ function ProtectedLayout() {
               <Route path="/bill-sheets" element={<BillSheetsPage />} />
               <Route path="/owing" element={<OwingCustomersPage />} />
               <Route path="/accounting-report" element={<AccountingReportPage />} />
-              <Route path="*"        element={<Navigate to="/portal" replace />} />
+              <Route path="*"        element={<HomePage />} />
             </Routes>
           </Suspense>
         </div>
@@ -74,9 +74,7 @@ function AppRoutes() {
     <Routes>
       <Route path="/" element={<Suspense fallback={<PageSpinner />}><AboutPage /></Suspense>} />
       <Route path="/about" element={<Navigate to="/" replace />} />
-      <Route path="/login" element={<ProtectedLayout />} />
-      <Route path="/portal/*" element={<ProtectedLayout />} />
-      <Route path="*" element={<ProtectedLayout />} />
+      <Route path="/*" element={<ProtectedLayout />} />
     </Routes>
   );
 }

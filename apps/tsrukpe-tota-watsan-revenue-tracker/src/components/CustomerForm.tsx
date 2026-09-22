@@ -15,6 +15,8 @@ interface Props {
   customer?: Customer;
   onSaved: (customer: Customer) => void;
   onCancel: () => void;
+  /** When true, new customers are NOT saved to backend — form data is passed back for the parent to save after fee payment */
+  deferSave?: boolean;
 }
 
 const blank = {
@@ -85,7 +87,7 @@ function formatGpsInput(raw: string): string {
   return `${cleanLetters}-${digits.slice(0, 5)}-${digits.slice(5, 10)}`;
 }
 
-export default function CustomerForm({ customer, onSaved, onCancel }: Props) {
+export default function CustomerForm({ customer, onSaved, onCancel, deferSave }: Props) {
   const isNew = !customer;
 
   const [form, setForm] = useState(customer ? {
@@ -192,6 +194,12 @@ export default function CustomerForm({ customer, onSaved, onCancel }: Props) {
 
     setLoading(true);
     try {
+      if (isNew && deferSave) {
+        // Don't save yet — pass form data back to parent for fee payment first
+        onSaved({ ...form, meterNumber: form.meterNumber, id: '', creditBalance: 0 } as any);
+        toast.success('Customer details captured. Please complete the registration fee.');
+        return;
+      }
       const res = await saveCustomer({ ...form, id: customer?.id, areaCode: form.areaCode });
       const finalMeter = res.meterNumber ?? form.meterNumber;
       if (isNew && res.meterNumber) setAssignedMeter(res.meterNumber);
@@ -441,7 +449,7 @@ export default function CustomerForm({ customer, onSaved, onCancel }: Props) {
       <div className="flex gap-3 pt-1">
         <Button type="button" variant="outline" size="sm" className="flex-1" onClick={onCancel} disabled={loading}>Cancel</Button>
         <Button type="submit" size="sm" disabled={loading} className="flex-1 bg-primary text-primary-foreground font-bold">
-          {loading ? 'Saving...' : customer ? 'Update Customer' : 'Add Customer'}
+          {loading ? 'Saving...' : customer ? 'Update Customer' : 'Proceed to Payment'}
         </Button>
       </div>
     </form>

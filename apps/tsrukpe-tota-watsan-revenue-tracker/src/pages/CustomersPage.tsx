@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { getCustomers, GetCustomersOutputType, submitPayment, sendDisconnectionOtp } from 'zitejs/api';
+import { getCustomers, GetCustomersOutputType, submitPayment, sendDisconnectionOtp, saveCustomer } from 'zitejs/api';
 import { Button } from '@project/components/ui/button';
 import { Input } from '@project/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@project/components/ui/dialog';
@@ -53,13 +53,13 @@ export default function CustomersPage() {
   const openAdd = () => { setEditTarget(undefined); setFormOpen(true); };
   const openEdit = (c: Customer) => { setEditTarget(c); setFormOpen(true); };
 
-  const [pendingCustomer, setPendingCustomer] = useState<Customer | null>(null);
+  const [pendingFormData, setPendingFormData] = useState<Customer | null>(null);
 
   const handleSendFeeOtp = async () => {
     if (!feeCollectedBy.trim()) { toast.error('Enter the staff name first.'); return; }
     setOtpSending(true);
     try {
-      const name = pendingCustomer?.fullName ?? 'New Registration';
+      const name = pendingFormData?.fullName ?? 'New Registration';
       const res = await sendDisconnectionOtp({ customerName: name, amount: REGISTRATION_FEE, action: 'send' });
       if (res.success) { setOtpSent(true); toast.success('OTP sent to admin for verification.'); }
       else toast.error(res.message);
@@ -69,49 +69,79 @@ export default function CustomersPage() {
 
   const handleVerifyFeeOtp = async () => {
     if (!otpCode.trim()) { toast.error('Enter the OTP code.'); return; }
+    if (!pendingFormData) return;
     setOtpVerifying(true);
     try {
-      const name = pendingCustomer?.fullName ?? 'New Registration';
+      const name = pendingFormData.fullName ?? 'New Registration';
       const res = await sendDisconnectionOtp({ customerName: name, amount: REGISTRATION_FEE, action: 'verify', otpCode: otpCode.trim() });
       if (!res.success) { toast.error(res.message); setOtpVerifying(false); return; }
-      // OTP verified — record the fee payment
+
       setFeeLoading(true);
+
+      // 1. Record the fee payment
       await submitPayment({
-        fullName: pendingCustomer?.fullName ?? 'New Registration',
-        housePlotNumber: pendingCustomer?.location,
-        phoneNumber: pendingCustomer?.phoneNumber,
+        fullName: pendingFormData.fullName ?? '',
+        housePlotNumber: pendingFormData.location,
+        phoneNumber: pendingFormData.phoneNumber,
         amountPaid: REGISTRATION_FEE,
         paymentType: 'New Connection Fee',
         paymentMethod: 'Cash',
         paymentDate: new Date().toISOString().split('T')[0],
         collectedBy: feeCollectedBy.trim(),
-        notes: `Registration fee for ${pendingCustomer?.fullName ?? 'new customer'}`,
+        notes: `Registration fee for ${pendingFormData.fullName}`,
       });
-      toast.success('Registration fee paid! Registration complete.');
+
+      // 2. NOW save the customer to the system
+      const saved = await saveCustomer({
+        fullName: pendingFormData.fullName ?? '',
+        location: pendingFormData.location ?? '',
+        phoneNumber: pendingFormData.phoneNumber ?? '',
+        email: (pendingFormData as any).email ?? '',
+        connectionType: pendingFormData.connectionType ?? 'Domestic',
+        status: pendingFormData.status ?? 'Active',
+        meterNumber: pendingFormData.meterNumber ?? '',
+        dateRegistered: pendingFormData.dateRegistered ?? new Date().toISOString().split('T')[0],
+        notes: pendingFormData.notes ?? '',
+        postalAddress: pendingFormData.postalAddress ?? '',
+        houseNumber: pendingFormData.houseNumber ?? '',
+        areaCode: (pendingFormData as any).areaCode ?? '',
+      });
+
+      // Add to list
+      const finalCustomer = {
+        ...pendingFormData,
+        id: saved.id,
+        meterNumber: saved.meterNumber ?? pendingFormData.meterNumber,
+      } as Customer;
+      setCustomers(prev => [finalCustomer, ...prev]);
+
+      toast.success('Registration complete! Customer added to the system.');
       setFeeDialogOpen(false);
-      setPendingCustomer(null);
-      // Print the registration form now
-      if (pendingCustomer) {
-        setTimeout(() => printRegistrationForm(pendingCustomer), 400);
-      }
+      setPendingFormData(null);
+
+      // Print registration form
+      setTimeout(() => printRegistrationForm(finalCustomer), 400);
     } catch { toast.error('Failed to process. Try again.'); }
     finally { setOtpVerifying(false); setFeeLoading(false); }
   };
 
   const handleSaved = (saved: Customer) => {
-    const isNew = !customers.find((c) => c.id === saved.id);
-    setCustomers((prev) => {
-      const exists = prev.find((c) => c.id === saved.id);
-      return exists ? prev.map((c) => c.id === saved.id ? saved : c) : [saved, ...prev];
-    });
-    setFormOpen(false);
+    const isNew = !saved.id; // deferred save returns empty id
     if (isNew) {
-      // New customer — open fee dialog to complete registration
-      setPendingCustomer(saved);
+      // New customer — details captured but NOT saved yet. Open fee dialog.
+      setPendingFormData(saved);
       setFeeCollectedBy('');
       setOtpSent(false);
       setOtpCode('');
+      setFormOpen(false);
       setFeeDialogOpen(true);
+    } else {
+      // Edit — already saved
+      setCustomers((prev) => {
+        const exists = prev.find((c) => c.id === saved.id);
+        return exists ? prev.map((c) => c.id === saved.id ? saved : c) : [saved, ...prev];
+      });
+      setFormOpen(false);
     }
   };
 
@@ -311,7 +341,7 @@ ${printBanner(logoSrc)}
               <p className="text-2xl font-black text-primary">GHC {REGISTRATION_FEE.toFixed(2)}</p>
             </div>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              {pendingCustomer?.fullName ? <><strong>{pendingCustomer.fullName}</strong> has been saved. </> : ''}Collect the registration fee to complete the registration. OTP verification is required.
+              {pendingFormData?.fullName ? <><strong>{pendingFormData.fullName}</strong>'s details have been captured. </> : ''}Collect the registration fee to complete and save the registration. OTP verification is required.
             </p>
             <div>
               <label className="text-sm font-medium">Collected By <span className="text-destructive">*</span></label>
@@ -355,6 +385,7 @@ ${printBanner(logoSrc)}
             customer={editTarget}
             onSaved={handleSaved}
             onCancel={() => setFormOpen(false)}
+            deferSave={!editTarget}
           />
         </DialogContent>
       </Dialog>

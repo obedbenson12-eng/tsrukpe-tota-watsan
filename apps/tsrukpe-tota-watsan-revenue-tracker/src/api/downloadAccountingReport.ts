@@ -149,7 +149,7 @@ export default createEndpoint({
         <td class="num" style="color:#0d9488;">${m.creditApplied.toFixed(2)}</td>
         <td class="num" style="font-weight:700;">${m.totalCollected.toFixed(2)}</td>
         <td class="num outstanding">${m.outstanding.toFixed(2)}</td>
-        <td class="num"><span style="background:${rateBg(m.rate)};color:${rateColor(m.rate)};padding:2px 8px;border-radius:10px;font-weight:700;font-size:11pt;">${m.rate}%</span></td>
+        <td class="num"><span style="background:${rateBg(m.rate)};color:${rateColor(m.rate)};padding:2px 8px;border-radius:10px;font-weight:700;font-size:14pt;">${m.rate}%</span></td>
       </tr>
     `).join('');
 
@@ -160,14 +160,14 @@ export default createEndpoint({
   <style>
     @page { size: A4 landscape; margin: 0.5in 0.45in; }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; color: #1a1a2e; font-size: 13.5pt; line-height: 1.5; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; color: #1a1a2e; font-size: 17pt; line-height: 1.5; }
 
     .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid #1e3a5f; padding-bottom: 12px; margin-bottom: 18px; }
-    .header-left h1 { font-size: 21.5pt; color: #1e3a5f; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 2px; }
-    .header-left .subtitle { font-size: 13.5pt; color: #334155; font-weight: 600; }
-    .header-left .period { font-size: 11.5pt; color: #64748b; margin-top: 2px; }
-    .header-right { text-align: right; font-size: 12pt; color: #475569; }
-    .header-right .date { font-weight: 700; font-size: 13.5pt; color: #1e3a5f; }
+    .header-left h1 { font-size: 27pt; color: #1e3a5f; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 2px; }
+    .header-left .subtitle { font-size: 17pt; color: #334155; font-weight: 600; }
+    .header-left .period { font-size: 14.5pt; color: #64748b; margin-top: 2px; }
+    .header-right { text-align: right; font-size: 15pt; color: #475569; }
+    .header-right .date { font-weight: 700; font-size: 17pt; color: #1e3a5f; }
 
     .summary { display: flex; gap: 8px; margin-bottom: 18px; }
     .summary-card { flex: 1; border: 1.5px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; text-align: center; }
@@ -175,20 +175,20 @@ export default createEndpoint({
     .summary-card.credit { border-color: #0d9488; background: #f0fdfa; }
     .summary-card.danger { border-color: #dc2626; background: #fef2f2; }
     .summary-card.rate-card { border-color: #16a34a; background: #f0fdf4; }
-    .summary-card .value { font-size: 19pt; font-weight: 800; color: #1a1a2e; }
+    .summary-card .value { font-size: 24pt; font-weight: 800; color: #1a1a2e; }
     .summary-card.danger .value { color: #dc2626; }
     .summary-card.highlight .value { color: #1e3a5f; }
     .summary-card.credit .value { color: #0d9488; }
     .summary-card.rate-card .value { color: #16a34a; }
-    .summary-card .label { font-size: 9.5pt; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 2px; }
-    .summary-card .sub { font-size: 9pt; color: #94a3b8; margin-top: 1px; }
+    .summary-card .label { font-size: 12pt; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 2px; }
+    .summary-card .sub { font-size: 11pt; color: #94a3b8; margin-top: 1px; }
 
-    .section-title { font-size: 15pt; font-weight: 700; color: #1e3a5f; margin: 16px 0 8px; border-left: 4px solid #1e3a5f; padding-left: 10px; }
+    .section-title { font-size: 19pt; font-weight: 700; color: #1e3a5f; margin: 16px 0 8px; border-left: 4px solid #1e3a5f; padding-left: 10px; }
 
     .detail-grid { display: flex; gap: 10px; margin-bottom: 18px; }
     .detail-box { flex: 1; border: 1px solid #e2e8f0; border-radius: 6px; padding: 12px; }
-    .detail-box h4 { font-size: 12pt; font-weight: 700; color: #1e3a5f; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.04em; }
-    .detail-row { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px dashed #f1f5f9; font-size: 12pt; }
+    .detail-box h4 { font-size: 15pt; font-weight: 700; color: #1e3a5f; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .detail-row { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px dashed #f1f5f9; font-size: 15pt; }
     .detail-row:last-child { border-bottom: none; }
     .detail-row .label { color: #64748b; }
     .detail-row .val { font-weight: 700; color: #1a1a2e; }
@@ -198,26 +198,26 @@ export default createEndpoint({
     .detail-row .val.teal { color: #0d9488; }
 
     table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; margin-bottom: 16px; }
-    thead th { text-align: left; font-size: 10pt; font-weight: 700; color: #fff; background: #1e3a5f; padding: 7px 6px; text-transform: uppercase; letter-spacing: 0.04em; }
+    thead th { text-align: left; font-size: 12.5pt; font-weight: 700; color: #fff; background: #1e3a5f; padding: 7px 6px; text-transform: uppercase; letter-spacing: 0.04em; }
     thead th.num { text-align: right; }
     thead th:first-child { border-radius: 5px 0 0 0; }
     thead th:last-child { border-radius: 0 5px 0 0; }
-    tbody td { padding: 6px 6px; border-bottom: 1px solid #e8ecf0; font-size: 11.5pt; }
+    tbody td { padding: 6px 6px; border-bottom: 1px solid #e8ecf0; font-size: 14.5pt; }
     tbody td.num { text-align: right; }
     tbody td.name { font-weight: 600; }
     tbody td.outstanding { color: #dc2626; font-weight: 600; }
     tr.even { background: #f8fafc; }
     tr.odd { background: #fff; }
 
-    tfoot td { padding: 8px 6px; font-weight: 800; font-size: 12pt; background: #f0f4f8; border-top: 2px solid #1e3a5f; }
+    tfoot td { padding: 8px 6px; font-weight: 800; font-size: 15pt; background: #f0f4f8; border-top: 2px solid #1e3a5f; }
     tfoot td.num { text-align: right; }
     tfoot td.outstanding { color: #dc2626; }
 
     .footer { border-top: 1.5px solid #e2e8f0; padding-top: 10px; margin-top: 12px; }
-    .footer p { font-size: 10pt; color: #94a3b8; }
-    .footer .org { font-weight: 700; color: #1e3a5f; font-size: 11.5pt; }
+    .footer p { font-size: 12.5pt; color: #94a3b8; }
+    .footer .org { font-weight: 700; color: #1e3a5f; font-size: 14.5pt; }
 
-    .note-box { background: #fffbeb; border: 1px solid #fde68a; border-radius: 6px; padding: 10px 12px; margin-bottom: 16px; font-size: 11.5pt; color: #92400e; }
+    .note-box { background: #fffbeb; border: 1px solid #fde68a; border-radius: 6px; padding: 10px 12px; margin-bottom: 16px; font-size: 14.5pt; color: #92400e; }
     .note-box strong { color: #78350f; }
   </style>
 </head>

@@ -48,10 +48,10 @@ export default function HomePage() {
   useEffect(() => { load(); }, []);
 
   const statCards = [
-    { label: 'Total Revenue', value: stats ? `GHC ${stats.totalRevenue.toLocaleString('en-GH', { minimumFractionDigits: 2 })}` : null, icon: Wallet, iconBg: 'bg-primary', textColor: 'text-foreground' },
-    { label: 'This Month', value: stats ? `GHC ${stats.monthlyRevenue.toLocaleString('en-GH', { minimumFractionDigits: 2 })}` : null, icon: TrendingUp, iconBg: 'bg-primary/80', textColor: 'text-foreground' },
-    { label: 'Confirmed', value: stats ? String(stats.confirmedPayments) : null, icon: CheckCircle, iconBg: 'bg-green-600', textColor: 'text-green-700' },
-    { label: 'Pending', value: stats ? String(stats.pendingPayments) : null, icon: Clock, iconBg: 'bg-amber-500', textColor: 'text-amber-700' },
+    { label: 'Total Revenue', value: stats ? `GHC ${stats.totalRevenue.toLocaleString('en-GH', { minimumFractionDigits: 2 })}` : null, icon: Wallet, iconBg: 'bg-primary', textColor: 'text-white', bg: 'https://images.fillout.com/650474/6zxgdaf1kb/generated-images/k4JiLWXKSMvfYfiGQnWxRM/img_hlaVgLUWPrNG5YoU.jpg' },
+    { label: 'This Month', value: stats ? `GHC ${stats.monthlyRevenue.toLocaleString('en-GH', { minimumFractionDigits: 2 })}` : null, icon: TrendingUp, iconBg: 'bg-primary/80', textColor: 'text-white', bg: 'https://images.fillout.com/650474/6zxgdaf1kb/generated-images/b5BzuPPL2QC5sDtF7w1TX1/img_sc9uJD4WufPeiUfX.jpg' },
+    { label: 'Confirmed', value: stats ? String(stats.confirmedPayments) : null, icon: CheckCircle, iconBg: 'bg-green-600', textColor: 'text-green-300', bg: 'https://images.fillout.com/650474/6zxgdaf1kb/generated-images/4yCNYS7g5uiisy59aPQi7e/img_hYLeiTjNSOihnlgN.jpg' },
+    { label: 'Pending', value: stats ? String(stats.pendingPayments) : null, icon: Clock, iconBg: 'bg-amber-500', textColor: 'text-amber-300', bg: 'https://images.fillout.com/650474/6zxgdaf1kb/generated-images/4RZSsHMNsMLwAKJ2Q5Sq5C/img_sMA0LyUDms6t0dyF.jpg' },
   ];
 
   const hasAlerts = alerts && (alerts.disconnectedCount > 0 || alerts.overdueWarnings.length > 0);
@@ -117,8 +117,12 @@ export default function HomePage() {
         </div>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {statCards.map((card) => (
-            <div key={card.label} className="bg-card rounded-2xl shadow-sm border border-border p-5">
-              <div className={`${card.iconBg} w-9 h-9 rounded-lg flex items-center justify-center mb-3`}>
+            <div
+              key={card.label}
+              className="relative overflow-hidden rounded-2xl shadow-md border border-border p-5 bg-cover bg-center"
+              style={{ backgroundImage: `linear-gradient(to top, rgba(10,25,60,0.88), rgba(10,25,60,0.45)), url('${card.bg}')` }}
+            >
+              <div className={`${card.iconBg} w-9 h-9 rounded-lg flex items-center justify-center mb-3 shadow`}>
                 <card.icon size={18} className="text-white" />
               </div>
               {loading || !card.value ? (
@@ -126,7 +130,7 @@ export default function HomePage() {
               ) : (
                 <p className={`text-xl font-bold ${card.textColor}`}>{card.value}</p>
               )}
-              <p className="text-xs text-muted-foreground mt-1">{card.label}</p>
+              <p className="text-xs text-white/85 font-medium mt-1">{card.label}</p>
             </div>
           ))}
         </div>

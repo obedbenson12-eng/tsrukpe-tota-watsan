@@ -1,12 +1,5 @@
 {
   "accessMode": "external",
-  "integrations": {
-    "email": {
-      "type": "email",
-      "connectionId": "svc_425828",
-      "provider": "gmail"
-    }
-  },
   "envVars": {
     "ZITE_PAYSTACK_SECRET_KEY": {
       "description": "Paystack Secret Key for processing MoMo payments and sending prompts to customer phones"
@@ -43,5 +36,8 @@
       "magicLink": true,
       "googleSignIn": true
     }
+  },
+  "integrationSettings": {
+    "email": {}
   }
 }

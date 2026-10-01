@@ -3,7 +3,7 @@ import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from '@project/components/ui/sonner';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
-import Header from './components/Header';
+import Sidebar from './components/Sidebar';
 import Footer from './components/Footer';
 import LoginPage from './pages/LoginPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
@@ -43,8 +43,9 @@ function ProtectedLayout() {
   if (!isAuthenticated) return <LoginPage />;
 
   return (
-    <div className="flex flex-col min-h-screen">
-      <Header />
+    <div className="flex flex-col md:flex-row min-h-screen">
+      <Sidebar />
+      <div className="flex-1 min-w-0 flex flex-col">
       <main className="flex-1">
         <div className="animate-in fade-in duration-200">
           <Suspense fallback={<PageSpinner />}>
@@ -65,6 +66,7 @@ function ProtectedLayout() {
         </div>
       </main>
       <Footer />
+      </div>
     </div>
   );
 }

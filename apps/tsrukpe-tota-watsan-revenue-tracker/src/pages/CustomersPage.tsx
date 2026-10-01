@@ -55,17 +55,13 @@ export default function CustomersPage() {
 
   const [pendingFormData, setPendingFormData] = useState<Customer | null>(null);
 
-  const [otpPhone, setOtpPhone] = useState<string | null>(null);
-  const otpPhoneValue = otpPhone ?? (pendingFormData?.phoneNumber ?? '');
-
   const handleSendFeeOtp = async () => {
     if (!feeCollectedBy.trim()) { toast.error('Enter the staff name first.'); return; }
-    if (!otpPhoneValue.trim()) { toast.error("Enter the customer's phone number."); return; }
     setOtpSending(true);
     try {
       const name = pendingFormData?.fullName ?? 'New Registration';
-      const res = await sendDisconnectionOtp({ customerName: name, amount: REGISTRATION_FEE, action: 'send', phoneNumber: otpPhoneValue });
-      if (res.success) { setOtpSent(true); toast.success("OTP sent to the customer's phone."); }
+      const res = await sendDisconnectionOtp({ customerName: name, amount: REGISTRATION_FEE, action: 'send' });
+      if (res.success) { setOtpSent(true); toast.success('OTP sent to admin for verification.'); }
       else toast.error(res.message);
     } catch { toast.error('Failed to send OTP.'); }
     finally { setOtpSending(false); }
@@ -345,27 +341,23 @@ ${printBanner(logoSrc)}
               <p className="text-2xl font-black text-primary">GHC {REGISTRATION_FEE.toFixed(2)}</p>
             </div>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              {pendingFormData?.fullName ? <><strong>{pendingFormData.fullName}</strong>'s details have been captured. </> : ''}Collect the registration fee to complete and save the registration. An OTP will be sent to the customer's phone to confirm.
+              {pendingFormData?.fullName ? <><strong>{pendingFormData.fullName}</strong>'s details have been captured. </> : ''}Collect the registration fee to complete and save the registration. OTP verification is required.
             </p>
             <div>
               <label className="text-sm font-medium">Collected By <span className="text-destructive">*</span></label>
               <Input value={feeCollectedBy} onChange={e => setFeeCollectedBy(e.target.value)} placeholder="Staff name" className="mt-1" />
             </div>
-            <div>
-              <label className="text-sm font-medium">Customer Phone Number <span className="text-destructive">*</span></label>
-              <Input value={otpPhoneValue} onChange={e => setOtpPhone(e.target.value)} placeholder="e.g. 0241234567" type="tel" className="mt-1" disabled={otpSent} />
-            </div>
 
             {!otpSent ? (
               <Button type="button" onClick={handleSendFeeOtp} disabled={otpSending || !feeCollectedBy.trim()}
                 className="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-2.5 rounded-xl text-sm flex items-center justify-center gap-2">
-                {otpSending ? <><Loader2 size={14} className="animate-spin" /> Sending OTP…</> : <><Phone size={14} /> Send OTP to Customer</>}
+                {otpSending ? <><Loader2 size={14} className="animate-spin" /> Sending OTP…</> : <><Phone size={14} /> Send OTP to Admin</>}
               </Button>
             ) : (
               <div className="space-y-3">
                 <div className="flex items-center gap-2 bg-primary/5 border border-primary/20 rounded-lg px-3 py-2">
                   <CheckCircle size={13} className="text-primary flex-shrink-0" />
-                  <p className="text-xs text-primary font-medium">OTP sent! Ask the customer for the 6-digit code.</p>
+                  <p className="text-xs text-primary font-medium">OTP sent! Enter the 6-digit code.</p>
                 </div>
                 <Input value={otpCode} onChange={e => setOtpCode(e.target.value)} placeholder="Enter 6-digit OTP" maxLength={6} className="text-center text-lg font-bold tracking-widest" />
                 <div className="flex gap-2">

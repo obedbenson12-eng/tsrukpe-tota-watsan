@@ -3,16 +3,16 @@ import { zite } from 'zitejs/db';
 import { createEndpoint } from 'zitejs/backend';
 import { sendSms } from '../utils/sms';
 
+const ADMIN_PHONE = '+233539429110';
 const OTP_TABLE_KEY_PREFIX = 'OTP::';
 
 export default createEndpoint({
-  description: 'Send an OTP to the customer phone or verify it to confirm a payment',
+  description: 'Send or verify OTP for reconnection payment verification',
   inputSchema: z.object({
     customerName: z.string(),
     amount: z.number(),
     action: z.enum(['send', 'verify']),
     otpCode: z.string().optional(),
-    phoneNumber: z.string().optional(),
   }),
   outputSchema: z.object({
     success: z.boolean(),
@@ -22,8 +22,6 @@ export default createEndpoint({
     const customerKey = input.customerName.trim().toLowerCase();
 
     if (input.action === 'send') {
-      const phone = input.phoneNumber?.trim();
-      if (!phone) return { success: false, message: "Enter the customer's phone number." };
       const code = String(Math.floor(100000 + Math.random() * 900000));
       const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
 
@@ -53,12 +51,12 @@ export default createEndpoint({
       });
 
       const smsMessage =
-        `WATSAN: Dear ${input.customerName}, your payment confirmation code is ${code} for GHC ${input.amount.toFixed(2)}. Give this code to the WATSAN staff to confirm your payment. Valid for 10 minutes.`;
+        `WATSAN OTP Verification: ${code} is your one-time code to confirm reconnection payment of GHC ${input.amount.toFixed(2)} for ${input.customerName}. Valid for 10 minutes. Do NOT share this code.`;
 
-      const result = await sendSms(phone, smsMessage);
+      const result = await sendSms(ADMIN_PHONE, smsMessage);
 
       if (result.sent) {
-        return { success: true, message: 'OTP sent to the customer\'s phone.' };
+        return { success: true, message: 'OTP sent to admin for verification.' };
       }
       return { success: false, message: result.error ?? 'Failed to send OTP. Please try again.' };
     }

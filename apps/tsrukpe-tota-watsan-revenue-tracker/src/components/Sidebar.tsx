@@ -38,7 +38,7 @@ function NavItem({ href, label, icon: Icon, collapsed, active, onClick }: {
       title={collapsed ? label : undefined}
       className={`flex items-center h-12 rounded-xl whitespace-nowrap overflow-hidden transition-all duration-300 ${
         collapsed ? 'justify-center px-0' : 'gap-4 px-4'
-      } ${active ? 'bg-white text-blue-900 shadow' : 'text-white/70 hover:bg-white/10 hover:text-white'}`}
+      } ${active ? 'bg-white text-[hsl(216_78%_28%)] shadow' : 'text-white/70 hover:bg-white/10 hover:text-white'}`}
     >
       <Icon size={21} className="shrink-0" />
       {!collapsed && <span className="text-[15px] font-medium">{label}</span>}
@@ -53,7 +53,7 @@ function Panel({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: () 
   const btn = `flex items-center h-11 rounded-xl text-white/70 hover:bg-white/10 hover:text-white transition-colors ${collapsed ? 'justify-center' : 'gap-4 px-4'}`;
 
   return (
-    <div className="flex flex-col h-full bg-[#1e3a8a] text-white rounded-3xl shadow-2xl py-6 px-3">
+    <div className="flex flex-col h-full bg-[hsl(216_78%_28%)] text-white rounded-3xl shadow-2xl py-6 px-3">
       <Link to="/portal" onClick={onNavigate} className={`flex items-center mb-6 ${collapsed ? 'justify-center' : 'gap-3 px-2'}`}>
         <img src={LOGO} alt="WATSAN" className="h-11 w-11 rounded-full bg-white object-contain shrink-0" />
         {!collapsed && (
@@ -102,7 +102,7 @@ export default function Sidebar() {
           <Panel collapsed={collapsed} />
           <button
             onClick={() => setCollapsed((c) => !c)}
-            className="absolute top-8 -right-5 h-11 w-11 rounded-full bg-[#1e3a8a] text-white border-4 border-slate-300/70 shadow-lg flex items-center justify-center hover:scale-105 transition-transform"
+            className="absolute top-8 -right-5 h-11 w-11 rounded-full bg-[hsl(216_78%_28%)] text-white border-4 border-slate-300/70 shadow-lg flex items-center justify-center hover:scale-105 transition-transform"
             title={collapsed ? 'Expand' : 'Collapse'}
           >
             {collapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
@@ -111,7 +111,7 @@ export default function Sidebar() {
       </aside>
 
       {/* Mobile top bar */}
-      <div className="md:hidden sticky top-0 z-40 flex items-center justify-between bg-[#1e3a8a] text-white px-4 py-3 print:hidden">
+      <div className="md:hidden sticky top-0 z-40 flex items-center justify-between bg-[hsl(216_78%_28%)] text-white px-4 py-3 print:hidden">
         <div className="flex items-center gap-3">
           <img src={LOGO} alt="WATSAN" className="h-10 w-10 rounded-full bg-white object-contain" />
           <span className="font-bold">WATSAN</span>
@@ -127,7 +127,7 @@ export default function Sidebar() {
             <Panel collapsed={false} onNavigate={() => setMobileOpen(false)} />
             <button
               onClick={() => setMobileOpen(false)}
-              className="absolute top-8 -right-5 h-11 w-11 rounded-full bg-[#1e3a8a] text-white border-4 border-slate-300/70 shadow-lg flex items-center justify-center"
+              className="absolute top-8 -right-5 h-11 w-11 rounded-full bg-[hsl(216_78%_28%)] text-white border-4 border-slate-300/70 shadow-lg flex items-center justify-center"
             >
               <X size={18} />
             </button>

@@ -234,25 +234,30 @@ export default function PaymentPage() {
   const clearCustomer = () => {
     setSelectedCustomer(null); setPhoneNumber('');
     setBillInfo(null); setForm(defaultForm);
-    setOtpSent(false); setOtpCode('');
+    setOtpSent(false); setOtpCode(''); setOtpPhone(null);
   };
 
   const set = (k: string, v: string) => setForm(f => ({ ...f, [k]: v }));
+
+  const [otpPhone, setOtpPhone] = useState<string | null>(null);
+  const otpPhoneValue = otpPhone ?? (selectedCustomer?.phoneNumber ?? '');
 
   const handleSendOtp = async () => {
     if (!selectedCustomer) return;
     if (!form.amountPaid || parseFloat(form.amountPaid) <= 0) { toast.error('Enter a valid amount first.'); return; }
     if (!form.collectedBy.trim()) { toast.error('Enter Collected By first.'); return; }
+    if (!otpPhoneValue.trim()) { toast.error("Enter the customer's phone number."); return; }
     setOtpSending(true);
     try {
       const res = await sendDisconnectionOtp({
         customerName: selectedCustomer.fullName ?? '',
         amount: parseFloat(form.amountPaid),
         action: 'send',
+        phoneNumber: otpPhoneValue,
       });
       if (res.success) {
         setOtpSent(true);
-        toast.success('OTP sent to admin for verification.');
+        toast.success("OTP sent to the customer's phone.");
       } else {
         toast.error(res.message);
       }
@@ -731,21 +736,25 @@ export default function PaymentPage() {
           {selectedCustomer && isDisconnected && (
             <div className="bg-card rounded-2xl shadow-sm border border-border p-6 space-y-4">
               <h3 className="font-bold text-foreground text-base flex items-center gap-2">
-                <ShieldCheck size={18} className="text-primary" /> 3. Admin OTP Verification
+                <ShieldCheck size={18} className="text-primary" /> 3. Customer OTP Verification
               </h3>
               <p className="text-xs text-muted-foreground">
-                An OTP code will be sent to the admin phone for verification before this disconnection payment can be confirmed.
+                An OTP code will be sent to the customer's phone. Ask the customer for the code to confirm this payment.
               </p>
+              <div>
+                <label className="text-sm font-medium">Customer Phone Number</label>
+                <Input value={otpPhoneValue} onChange={e => setOtpPhone(e.target.value)} placeholder="e.g. 0241234567" type="tel" className="mt-1" disabled={otpSent} />
+              </div>
               {!otpSent ? (
                 <Button type="button" onClick={handleSendOtp} disabled={otpSending}
                   className="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-3 rounded-xl flex items-center justify-center gap-2">
-                  {otpSending ? <><Loader2 size={16} className="animate-spin" /> Sending OTP…</> : <><Phone size={16} /> Send OTP to Admin</>}
+                  {otpSending ? <><Loader2 size={16} className="animate-spin" /> Sending OTP…</> : <><Phone size={16} /> Send OTP to Customer</>}
                 </Button>
               ) : (
                 <div className="space-y-3">
                   <div className="flex items-center gap-2 bg-primary/5 border border-primary/20 rounded-lg px-3 py-2">
                     <CheckCircle size={13} className="text-primary flex-shrink-0" />
-                    <p className="text-xs text-primary font-medium">OTP sent! Enter the 6-digit code from the admin.</p>
+                    <p className="text-xs text-primary font-medium">OTP sent! Ask the customer for the 6-digit code.</p>
                   </div>
                   <Input
                     value={otpCode} onChange={e => setOtpCode(e.target.value)}

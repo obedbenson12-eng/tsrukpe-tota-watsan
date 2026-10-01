@@ -294,7 +294,7 @@ export default function BillingPage() {
   };
 
   return (
-    <div className="min-h-screen bg-muted py-8 px-4">
+    <div className="min-h-screen bg-muted py-8 px-4" style={{ backgroundImage: "linear-gradient(rgba(241,245,252,0.85), rgba(241,245,252,0.9)), url('https://images.fillout.com/650474/6zxgdaf1kb/generated-images/nmu3rTc57JUxsGYagzCBUR/img_v6t6NnUAQIpGztH2.jpg')", backgroundSize: 'cover', backgroundPosition: 'center', backgroundAttachment: 'fixed' }}>
       <div className="max-w-2xl mx-auto">
         {/* Header */}
         <div className="flex items-center justify-between mb-5">

@@ -215,7 +215,7 @@ export default function CustomerHistoryPage() {
   }).filter(m => !m.isFuture);
 
   return (
-    <div className="min-h-screen bg-muted py-6 px-4">
+    <div className="min-h-screen bg-muted py-6 px-4" style={{ backgroundImage: "linear-gradient(rgba(241,245,252,0.85), rgba(241,245,252,0.9)), url('https://images.fillout.com/650474/6zxgdaf1kb/generated-images/9JiCjUmGQmV4aZAPzKJWPk/img_-rezG6M8ymoLqGxz.jpg')", backgroundSize: 'cover', backgroundPosition: 'center', backgroundAttachment: 'fixed' }}>
       <div className="max-w-lg mx-auto">
 
         {/* Page title */}

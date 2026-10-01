@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import React, { lazy, Suspense } from 'react';
 // Tsrukpe Tota WATSAN Revenue Tracker
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from '@project/components/ui/sonner';
@@ -11,17 +11,34 @@ import SplashScreen from './components/SplashScreen';
 import { useVisitorTracking } from './hooks/useVisitorTracking';
 import UpdateBanner from './components/UpdateBanner';
 
+
+// If a page file is missing after an app update, reload once to fetch the new version
+function lazyWithReload<T extends React.ComponentType<any>>(load: () => Promise<{ default: T }>) {
+  return lazy(() =>
+    load().catch((err) => {
+      const key = 'watsan_chunk_reload';
+      if (!sessionStorage.getItem(key)) {
+        sessionStorage.setItem(key, '1');
+        window.location.reload();
+        return new Promise<{ default: T }>(() => {});
+      }
+      sessionStorage.removeItem(key);
+      throw err;
+    }).then((m) => { sessionStorage.removeItem('watsan_chunk_reload'); return m; })
+  );
+}
+
 // Lazy-load all pages — only the current page's code is downloaded
-const HomePage            = lazy(() => import('./pages/HomePage'));
-const PaymentPage         = lazy(() => import('./pages/PaymentPage'));
-const RecordsPage         = lazy(() => import('./pages/RecordsPage'));
-const CustomersPage       = lazy(() => import('./pages/CustomersPage'));
-const BillingPage         = lazy(() => import('./pages/BillingPage'));
-const CustomerHistoryPage = lazy(() => import('./pages/CustomerHistoryPage'));
-const AboutPage           = lazy(() => import('./pages/AboutPage'));
-const BillSheetsPage      = lazy(() => import('./pages/BillSheetsPage'));
-const OwingCustomersPage  = lazy(() => import('./pages/OwingCustomersPage'));
-const AccountingReportPage = lazy(() => import('./pages/AccountingReportPage'));
+const HomePage            = lazyWithReload(() => import('./pages/HomePage'));
+const PaymentPage         = lazyWithReload(() => import('./pages/PaymentPage'));
+const RecordsPage         = lazyWithReload(() => import('./pages/RecordsPage'));
+const CustomersPage       = lazyWithReload(() => import('./pages/CustomersPage'));
+const BillingPage         = lazyWithReload(() => import('./pages/BillingPage'));
+const CustomerHistoryPage = lazyWithReload(() => import('./pages/CustomerHistoryPage'));
+const AboutPage           = lazyWithReload(() => import('./pages/AboutPage'));
+const BillSheetsPage      = lazyWithReload(() => import('./pages/BillSheetsPage'));
+const OwingCustomersPage  = lazyWithReload(() => import('./pages/OwingCustomersPage'));
+const AccountingReportPage = lazyWithReload(() => import('./pages/AccountingReportPage'));
 
 function PageSpinner() {
   return (

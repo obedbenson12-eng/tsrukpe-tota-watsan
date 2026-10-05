@@ -157,7 +157,7 @@ export default function HomePage() {
           <div className="grid md:grid-cols-2 gap-4">
 
             {/* Card 1 — Disconnected Customers */}
-            <div className={`rounded-2xl border p-5 shadow-sm ${
+            <div style={{ backgroundImage: `linear-gradient(hsl(var(--card) / 0.86), hsl(var(--card) / 0.9)), url('https://images.fillout.com/650474/6zxgdaf1kb/generated-images/iDivqXbQPfV51WrFGnu3vZ/img_8zmDhyzzBSqJQ16o.jpg')` }} className={`bg-cover bg-center rounded-2xl border p-5 shadow-sm ${
               alerts && alerts.disconnectedCount > 0
                 ? 'bg-destructive/5 border-destructive/25 border-l-4 border-l-destructive'
                 : 'bg-card border-border'
@@ -214,7 +214,7 @@ export default function HomePage() {
             </div>
 
             {/* Card 2 — Overdue Warnings */}
-            <div className={`rounded-2xl border p-5 shadow-sm ${
+            <div style={{ backgroundImage: `linear-gradient(hsl(var(--card) / 0.86), hsl(var(--card) / 0.9)), url('https://images.fillout.com/650474/6zxgdaf1kb/generated-images/sLo48Xwr25Nxt3wg1QtQjk/img_E3grLsLDje6Ad6NA.jpg')` }} className={`bg-cover bg-center rounded-2xl border p-5 shadow-sm ${
               alerts && alerts.overdueWarnings.length > 0
                 ? 'bg-amber-50 border-amber-200 border-l-4 border-l-amber-500'
                 : 'bg-card border-border'
@@ -308,7 +308,7 @@ function HolidayGreetings() {
         <Gift size={17} className="text-foreground" />
         <h3 className="text-lg font-bold text-foreground">Holiday Greetings</h3>
       </div>
-      <div className="bg-card rounded-2xl border border-border shadow-sm p-5">
+      <div style={{ backgroundImage: `linear-gradient(hsl(var(--card) / 0.86), hsl(var(--card) / 0.9)), url('https://images.fillout.com/650474/6zxgdaf1kb/generated-images/sEoH4qe4YsQXuuBvUqC6nv/img_eGNLLGtdJ_RnnDuP.jpg')` }} className="bg-card bg-cover bg-center rounded-2xl border border-border shadow-sm p-5">
         <p className="text-sm text-muted-foreground mb-4">
           Send festive SMS greetings to all customers with registered phone numbers.
         </p>

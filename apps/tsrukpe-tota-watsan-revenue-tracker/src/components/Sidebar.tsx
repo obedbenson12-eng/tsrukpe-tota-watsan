@@ -8,6 +8,8 @@ import { useAuth } from '../contexts/AuthContext';
 
 const LOGO = 'https://images.fillout.com/orgid-650474/flowpublicid-6zxgdaf1kb/widgetid-default/4BU4NcVeHKG5hK2qTSGuf6/pasted-image-1776900516807.png';
 
+const WALLPAPER = 'https://images.fillout.com/orgid-650474/flowpublicid-6zxgdaf1kb/widgetid-default/8sHiTsp9hn8uQDxkiT1sVV/pasted-image-1791158709650-565b88nl.jpg';
+
 const navLinks = [
   { href: '/portal', label: 'Home', icon: Home },
   { href: '/customers', label: 'Customers', icon: Users },
@@ -53,7 +55,12 @@ function Panel({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: () 
   const btn = `flex items-center h-11 rounded-xl text-white/70 hover:bg-white/10 hover:text-white transition-colors ${collapsed ? 'justify-center' : 'gap-4 px-4'}`;
 
   return (
-    <div className="flex flex-col h-full bg-[hsl(216_78%_28%)] text-white rounded-3xl shadow-2xl py-6 px-3">
+    <div
+      className="relative overflow-hidden h-full bg-[hsl(216_78%_28%)] bg-cover bg-center text-white rounded-3xl shadow-2xl"
+      style={{ backgroundImage: `url(${WALLPAPER})` }}
+    >
+      <div className="absolute inset-0 bg-gradient-to-b from-[hsl(216_78%_18%/0.85)] via-[hsl(216_78%_22%/0.7)] to-[hsl(216_78%_15%/0.9)] pointer-events-none" />
+      <div className="relative flex flex-col h-full py-6 px-3">
       <Link to="/portal" onClick={onNavigate} className={`flex items-center mb-6 ${collapsed ? 'justify-center' : 'gap-3 px-2'}`}>
         <img src={LOGO} alt="WATSAN" className="h-11 w-11 rounded-full bg-white object-contain shrink-0" />
         {!collapsed && (
@@ -77,6 +84,7 @@ function Panel({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: () 
           <LogOut size={19} />
           {!collapsed && <span className="text-sm">Sign Out</span>}
         </button>
+      </div>
       </div>
     </div>
   );

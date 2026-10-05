@@ -1,3 +1,4 @@
+import StaffSelect from '../components/StaffSelect';
 import { useEffect, useState, useCallback } from 'react';
 import { getCustomers, GetCustomersOutputType, submitPayment, sendDisconnectionOtp, saveCustomer } from 'zitejs/api';
 import { Button } from '@project/components/ui/button';
@@ -345,7 +346,7 @@ ${printBanner(logoSrc)}
             </p>
             <div>
               <label className="text-sm font-medium">Collected By <span className="text-destructive">*</span></label>
-              <Input value={feeCollectedBy} onChange={e => setFeeCollectedBy(e.target.value)} placeholder="Staff name" className="mt-1" />
+              <StaffSelect value={feeCollectedBy} onChange={setFeeCollectedBy} />
             </div>
 
             {!otpSent ? (

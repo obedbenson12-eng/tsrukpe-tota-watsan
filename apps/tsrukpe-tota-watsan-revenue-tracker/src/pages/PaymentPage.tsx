@@ -1,3 +1,4 @@
+import StaffSelect from '../components/StaffSelect';
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -715,7 +716,7 @@ export default function PaymentPage() {
 
               <div>
                 <Label className="text-sm font-medium">Collected By <span className="text-destructive">*</span></Label>
-                <Input value={form.collectedBy} onChange={e => set('collectedBy', e.target.value)} placeholder="Staff name" className="mt-1" />
+                <StaffSelect value={form.collectedBy} onChange={v => set('collectedBy', v)} />
               </div>
 
               {!isMoMo && (

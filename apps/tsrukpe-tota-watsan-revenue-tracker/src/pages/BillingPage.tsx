@@ -1,3 +1,4 @@
+import StaffSelect from '../components/StaffSelect';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -526,7 +527,7 @@ export default function BillingPage() {
 
                 <div>
                   <Label className="text-sm font-medium">Recorded By</Label>
-                  <Input value={oldDebtForm.recordedBy} onChange={e => setOldDebt('recordedBy', e.target.value)} placeholder="Staff name" className="mt-1" />
+                  <StaffSelect value={oldDebtForm.recordedBy} onChange={v => setOldDebt('recordedBy', v)} />
                 </div>
                 <div>
                   <Label className="text-sm font-medium">Note</Label>
@@ -778,7 +779,7 @@ export default function BillingPage() {
 
                 <div>
                   <Label className="text-sm font-medium">Recorded By</Label>
-                  <Input value={form.recordedBy} onChange={e => set('recordedBy', e.target.value)} placeholder="Staff name" className="mt-1" />
+                  <StaffSelect value={form.recordedBy} onChange={v => set('recordedBy', v)} />
                 </div>
                 <div>
                   <Label className="text-sm font-medium">Notes</Label>

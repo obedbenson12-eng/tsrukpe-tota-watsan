@@ -6,6 +6,7 @@ import type { default as _AddOldDebtEp } from '../src/api/addOldDebt';
 import type { default as _CheckDisconnectEp } from '../src/api/checkDisconnect';
 import type { default as _CheckGpsAddressEp } from '../src/api/checkGpsAddress';
 import type { default as _CheckMeterFeeEp } from '../src/api/checkMeterFee';
+import type { default as _DeleteVersionEp } from '../src/api/deleteVersion';
 import type { default as _DownloadAccountingReportEp } from '../src/api/downloadAccountingReport';
 import type { default as _GenerateMeterFeesEp } from '../src/api/generateMeterFees';
 import type { default as _GetAccountingReportEp } from '../src/api/getAccountingReport';
@@ -17,10 +18,12 @@ import type { default as _GetOwingCustomersEp } from '../src/api/getOwingCustome
 import type { default as _GetPaymentsEp } from '../src/api/getPayments';
 import type { default as _GetReadingsEp } from '../src/api/getReadings';
 import type { default as _GetStatsEp } from '../src/api/getStats';
+import type { default as _GetVersionsEp } from '../src/api/getVersions';
 import type { default as _InitializeChargeEp } from '../src/api/initializeCharge';
 import type { default as _ResetPasswordEp } from '../src/api/resetPassword';
 import type { default as _SaveCustomerEp } from '../src/api/saveCustomer';
 import type { default as _SaveReadingEp } from '../src/api/saveReading';
+import type { default as _SaveVersionEp } from '../src/api/saveVersion';
 import type { default as _SendDisconnectionOtpEp } from '../src/api/sendDisconnectionOtp';
 import type { default as _SendHolidayGreetingsEp } from '../src/api/sendHolidayGreetings';
 import type { default as _SendResetCodeEp } from '../src/api/sendResetCode';
@@ -50,6 +53,11 @@ type _CheckMeterFeeCfg = typeof _CheckMeterFeeEp;
 export type CheckMeterFeeInputType = NonNullable<_CheckMeterFeeCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_CheckMeterFeeCfg['execute']>[0]['input'];
 export type CheckMeterFeeOutputType = Awaited<ReturnType<_CheckMeterFeeCfg['execute']>>;
 export const checkMeterFee = createCaller<CheckMeterFeeInputType, CheckMeterFeeOutputType>('checkMeterFee');
+
+type _DeleteVersionCfg = typeof _DeleteVersionEp;
+export type DeleteVersionInputType = NonNullable<_DeleteVersionCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_DeleteVersionCfg['execute']>[0]['input'];
+export type DeleteVersionOutputType = Awaited<ReturnType<_DeleteVersionCfg['execute']>>;
+export const deleteVersion = createCaller<DeleteVersionInputType, DeleteVersionOutputType>('deleteVersion');
 
 type _DownloadAccountingReportCfg = typeof _DownloadAccountingReportEp;
 export type DownloadAccountingReportInputType = NonNullable<_DownloadAccountingReportCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_DownloadAccountingReportCfg['execute']>[0]['input'];
@@ -106,6 +114,11 @@ export type GetStatsInputType = NonNullable<_GetStatsCfg['inputSchema']> extends
 export type GetStatsOutputType = Awaited<ReturnType<_GetStatsCfg['execute']>>;
 export const getStats = createCaller<GetStatsInputType, GetStatsOutputType>('getStats');
 
+type _GetVersionsCfg = typeof _GetVersionsEp;
+export type GetVersionsInputType = NonNullable<_GetVersionsCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_GetVersionsCfg['execute']>[0]['input'];
+export type GetVersionsOutputType = Awaited<ReturnType<_GetVersionsCfg['execute']>>;
+export const getVersions = createCaller<GetVersionsInputType, GetVersionsOutputType>('getVersions');
+
 type _InitializeChargeCfg = typeof _InitializeChargeEp;
 export type InitializeChargeInputType = NonNullable<_InitializeChargeCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_InitializeChargeCfg['execute']>[0]['input'];
 export type InitializeChargeOutputType = Awaited<ReturnType<_InitializeChargeCfg['execute']>>;
@@ -125,6 +138,11 @@ type _SaveReadingCfg = typeof _SaveReadingEp;
 export type SaveReadingInputType = NonNullable<_SaveReadingCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_SaveReadingCfg['execute']>[0]['input'];
 export type SaveReadingOutputType = Awaited<ReturnType<_SaveReadingCfg['execute']>>;
 export const saveReading = createCaller<SaveReadingInputType, SaveReadingOutputType>('saveReading');
+
+type _SaveVersionCfg = typeof _SaveVersionEp;
+export type SaveVersionInputType = NonNullable<_SaveVersionCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_SaveVersionCfg['execute']>[0]['input'];
+export type SaveVersionOutputType = Awaited<ReturnType<_SaveVersionCfg['execute']>>;
+export const saveVersion = createCaller<SaveVersionInputType, SaveVersionOutputType>('saveVersion');
 
 type _SendDisconnectionOtpCfg = typeof _SendDisconnectionOtpEp;
 export type SendDisconnectionOtpInputType = NonNullable<_SendDisconnectionOtpCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_SendDisconnectionOtpCfg['execute']>[0]['input'];
@@ -177,6 +195,7 @@ export const api = {
   checkDisconnect,
   checkGpsAddress,
   checkMeterFee,
+  deleteVersion,
   downloadAccountingReport,
   generateMeterFees,
   getAccountingReport,
@@ -188,10 +207,12 @@ export const api = {
   getPayments,
   getReadings,
   getStats,
+  getVersions,
   initializeCharge,
   resetPassword,
   saveCustomer,
   saveReading,
+  saveVersion,
   sendDisconnectionOtp,
   sendHolidayGreetings,
   sendResetCode,

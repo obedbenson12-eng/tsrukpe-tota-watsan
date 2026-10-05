@@ -716,6 +716,52 @@
           }
         }
       ]
+    },
+    {
+      "id": "t9uHmrexNAG",
+      "sdkName": "appVersions",
+      "name": "App Versions",
+      "primaryFieldId": "fwd3oVRhANP",
+      "fields": [
+        {
+          "id": "fwd3oVRhANP",
+          "sdkName": "versionNumber",
+          "definition": {
+            "name": "Version Number",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f5kpfK78t8e",
+          "sdkName": "releaseDate",
+          "definition": {
+            "name": "Release Date",
+            "type": "date",
+            "template": {
+              "dateFormat": "local"
+            }
+          }
+        },
+        {
+          "id": "f8hdhqG2hS8",
+          "sdkName": "title",
+          "definition": {
+            "name": "Title",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "feHwETgTJSs",
+          "sdkName": "changes",
+          "definition": {
+            "name": "Changes",
+            "type": "long_text",
+            "template": {}
+          }
+        }
+      ]
     }
   ]
 }

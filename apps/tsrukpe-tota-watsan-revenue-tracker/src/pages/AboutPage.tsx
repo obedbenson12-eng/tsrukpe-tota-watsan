@@ -1,3 +1,4 @@
+import VersionHistory from '../components/VersionHistory';
 import { Droplets, Users, Target, Phone, MapPin, CheckCircle, Mail, X, Square as LucideIcon, Menu, LogIn } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useState, ReactNode } from 'react';
@@ -363,6 +364,8 @@ export default function AboutPage() {
             </div>
           </div>
         </Popup>
+
+        <VersionHistory />
 
       </div>
     </div>

@@ -262,6 +262,25 @@ export type PaymentsRecordInput = {
   paymentTimestamp: string | Date | null;
 };
 
+/** A record in the "App Versions" table, as it is read back. */
+export type AppVersionsRecordType = {
+  id: string;
+  /** Primary field. "Version Number" */
+  versionNumber?: string;
+  /** "Release Date". Date-only field (YYYY-MM-DD string), null when unset, display as "local" format */
+  releaseDate?: string;
+  title?: string;
+  changes?: string;
+};
+
+/** What you may write when creating or updating a record in the "App Versions" table. */
+export type AppVersionsRecordInput = {
+  versionNumber: string | null;
+  releaseDate: string | Date | null;
+  title: string | null;
+  changes: string | null;
+};
+
 export interface ZiteAuthUser {
   id: string;
   name: string;
@@ -278,6 +297,7 @@ export const zite = {
   smsVerificationCodes: createTableClient<SmsVerificationCodesRecordType, SmsVerificationCodesRecordInput>('SmsVerificationCodes'), // "SMS Verification Codes"
   staffCredentials: createTableClient<StaffCredentialsRecordType, StaffCredentialsRecordInput>('StaffCredentials'), // "Staff Credentials"
   payments: createTableClient<PaymentsRecordType, PaymentsRecordInput>('Payments'), // "Payments"
+  appVersions: createTableClient<AppVersionsRecordType, AppVersionsRecordInput>('AppVersions'), // "App Versions"
   sql: createSqlClient(),
   auth: createAuthClient<ZiteAuthUser>(),
 };

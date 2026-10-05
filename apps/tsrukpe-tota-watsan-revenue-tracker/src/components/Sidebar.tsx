@@ -2,10 +2,9 @@ import { Link, useLocation } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import {
   ChevronLeft, ChevronRight, Home, Users, Droplets, Wallet, Receipt,
-  History, AlertCircle, FileText, LogOut, Sun, Moon, Menu, X, Sparkles,
+  History, AlertCircle, FileText, LogOut, Sun, Moon, Menu, X,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-import VersionBadge from './VersionBadge';
 
 const LOGO = 'https://images.fillout.com/orgid-650474/flowpublicid-6zxgdaf1kb/widgetid-default/4BU4NcVeHKG5hK2qTSGuf6/pasted-image-1776900516807.png';
 
@@ -20,7 +19,6 @@ const navLinks = [
   { href: '/history', label: 'Customer History', icon: History },
   { href: '/owing', label: 'Owing Customers', icon: AlertCircle },
   { href: '/bill-sheets', label: 'Bill Sheets', icon: FileText },
-  { href: '/versions', label: 'Versions', icon: Sparkles },
 ];
 
 function useTheme() {
@@ -86,7 +84,6 @@ function Panel({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: () 
           <LogOut size={19} />
           {!collapsed && <span className="text-sm">Sign Out</span>}
         </button>
-        <VersionBadge collapsed={collapsed} onNavigate={onNavigate} />
       </div>
       </div>
     </div>

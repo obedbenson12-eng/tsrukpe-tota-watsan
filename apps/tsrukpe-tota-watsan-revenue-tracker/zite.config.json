@@ -9,8 +9,7 @@
     },
     "ZITE_PAYSTACK_SECRET_KEY": {
       "description": "Paystack Secret Key for processing MoMo payments and sending prompts to customer phones"
-    },
-    "ZITE_ZITE_MNOTIFY_API_KEY": {}
+    }
   },
   "seoSettings": {
     "title": "Tsrukpe Tota Watsan committee ",

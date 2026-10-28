@@ -1,14 +1,17 @@
 {
   "accessMode": "external",
   "envVars": {
-    "ZITE_PAYSTACK_SECRET_KEY": {
-      "description": "Paystack Secret Key for processing MoMo payments and sending prompts to customer phones"
+    "ZITE_HTTPSAPIMNOTIFYCOMAPITEMPLATEKEYX9ERCWJLIZ8II08YOFPEWEIWV": {
+      "description": "To send otp SMS message to the Admin (e.g. OTPwatsan)"
     },
     "ZITE_MNOTIFY_API_KEY": {
       "description": "mNotify API key for sending SMS messages to customers"
     },
     "ZITE_MNOTIFY_SENDER_ID": {
       "description": "mNotify sender ID shown to customers when receiving SMS (e.g. watsantota)"
+    },
+    "ZITE_PAYSTACK_SECRET_KEY": {
+      "description": "Paystack Secret Key for processing MoMo payments and sending prompts to customer phones"
     }
   },
   "seoSettings": {

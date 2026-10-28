@@ -1,9 +1,6 @@
 {
   "accessMode": "external",
   "envVars": {
-    "ZITE_HTTPSAPIMNOTIFYCOMAPITEMPLATEKEYX9ERCWJLIZ8II08YOFPEWEIWV": {
-      "description": "To send otp SMS message to the Admin (e.g. OTPwatsan)"
-    },
     "ZITE_MNOTIFY_API_KEY": {
       "description": "mNotify API key for sending SMS messages to customers"
     },

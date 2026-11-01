@@ -4,7 +4,7 @@ Tsrukpe-Tota WATSAN Revenue Tracker — app for the Tsrukpe-Tota Water & Sanitat
 
 PUBLIC ABOUT PAGE (/): Shows who WATSAN is, mission, vision, services (bill collection, new connections, reconnection, sanitation levy, water quality, repairs), committee members and contact details. Staff click Sign In / Staff Portal to log in.
 
-SIDEBAR: Home, Customers, Water Billing, Collect Revenue, Payment Records, Customer History, Owing Customers, Bill Sheets, Ask AI. Bottom: Dark/Light mode and Sign Out. The arrow button collapses/expands the sidebar. On phones, tap the menu icon at the top.
+SIDEBAR: Home, Customers, Water Billing, Collect Revenue, Payment Records, Customer History, Owing Customers, Bill Sheets, Tsrukpe AI. Bottom: Dark/Light mode and Sign Out. The arrow button collapses/expands the sidebar. On phones, tap the menu icon at the top.
 
 HOME: Overview with quick buttons (Collect Revenue, View Payment Records), totals/stats, and alert cards: customers newly disconnected, customers approaching disconnection, and holiday greetings. A red banner lists customers just auto-disconnected.
 

@@ -59,7 +59,7 @@ export default function HomePage() {
 
   return (
     <div
-      className="min-h-screen bg-muted bg-cover bg-center bg-no-repeat md:bg-fixed"
+      className="min-h-screen bg-muted bg-no-repeat bg-top bg-[length:100%_100%]"
       style={{ backgroundImage: "url('https://images.fillout.com/orgid-650474/flowpublicid-6zxgdaf1kb/widgetid-default/i9r381kBFbBCGguxs8Pkwx/pasted-image-1793491604993-disdjghq.png')" }}
     >
 
@@ -86,7 +86,7 @@ export default function HomePage() {
       )}
 
       {/* Hero */}
-      <section className="bg-primary text-primary-foreground py-14 px-4">
+      <section className="bg-transparent text-primary-foreground py-14 px-4 [text-shadow:0_2px_8px_rgba(0,0,0,0.45)]">
         <div className="container mx-auto text-center max-w-3xl">
           <div className="flex justify-center mb-4">
             <img

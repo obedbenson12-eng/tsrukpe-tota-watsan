@@ -58,7 +58,10 @@ export default function HomePage() {
   const PREVIEW_COUNT = 3;
 
   return (
-    <div className="min-h-screen bg-muted">
+    <div
+      className="min-h-screen bg-muted bg-cover bg-center bg-no-repeat md:bg-fixed"
+      style={{ backgroundImage: "url('https://images.fillout.com/orgid-650474/flowpublicid-6zxgdaf1kb/widgetid-default/i9r381kBFbBCGguxs8Pkwx/pasted-image-1793491604993-disdjghq.png')" }}
+    >
 
       {/* ── Auto-disconnect banner ── */}
       {newlyDisconnected.length > 0 && !bannerDismissed && (

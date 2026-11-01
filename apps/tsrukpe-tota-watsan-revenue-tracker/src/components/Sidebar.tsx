@@ -19,7 +19,7 @@ const navLinks = [
   { href: '/history', label: 'Customer History', icon: History },
   { href: '/owing', label: 'Owing Customers', icon: AlertCircle },
   { href: '/bill-sheets', label: 'Bill Sheets', icon: FileText },
-  { href: '/assistant', label: 'Tsrukpe AI', icon: Bot },
+  { href: '/assistant', label: 'Tsru AI', icon: Bot },
 ];
 
 function useTheme() {

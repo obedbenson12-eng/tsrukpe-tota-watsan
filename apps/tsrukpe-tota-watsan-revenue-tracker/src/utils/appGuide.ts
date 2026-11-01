@@ -2,9 +2,17 @@
 export const APP_GUIDE = `
 Tsrukpe-Tota WATSAN Revenue Tracker — app for the Tsrukpe-Tota Water & Sanitation committee (North-Dayi District, Volta Region, Ghana) to register customers, bill water use, collect payments and track debts. Staff sign in with a username and password; passwords expire every 90 days and must be reset. Enquiries/admin phone: 059 118 9163. Email: watsancommitteetsrukpetota@gmail.com.
 
+ABOUT WATSAN: Tsrukpe-Tota Water and Sanitation (WATSAN) is a community-based organisation that manages and delivers clean water supply and proper sanitation to residents of Tsrukpe-Tota, North-Dayi District, Volta Region, Ghana.
+Mission: To provide affordable, reliable and sustainable water and sanitation services to every member of the community, improving health and quality of life.
+Vision: A Tsrukpe-Tota where every resident has consistent access to clean, safe water and proper sanitation — free from waterborne diseases, with a clean, healthy environment.
+Services: Monthly Water Bill Collection; New Water Connection; Reconnection Services; Sanitation Levy Collection; Water Quality Monitoring; Community Sanitation Programs; Pipe Repair & Maintenance; Revenue Transparency & Accountability.
+Committee members: Chairman – AMEWOTSE EDWIN; Secretary – SETORDZI GODSWAY; Treasurer – AGBELE FAUSTINE; Operations Officers – AGBELE ERIC, BETE LAWRENCE; Meter Readers – ANKU LAUD ERNEST, ATUBRA BARNABAS; Revenue Collectors – AMETONU RHEA, KPOH MARY.
+Contact: phone 059 118 9163 (admin/enquiries; also receives disconnection OTPs), email watsancommitteetsrukpetota@gmail.com. Customers receive SMS from the WATSAN sender ID for registration, bills, payments, disconnection warnings and holiday greetings.
+Payment methods accepted: Cash, Mobile Money (MoMo). Payment types: Monthly Water Bill, New Connection Fee, Sanitation Levy, Other.
+
 PUBLIC ABOUT PAGE (/): Shows who WATSAN is, mission, vision, services (bill collection, new connections, reconnection, sanitation levy, water quality, repairs), committee members and contact details. Staff click Sign In / Staff Portal to log in.
 
-SIDEBAR: Home, Customers, Water Billing, Collect Revenue, Payment Records, Customer History, Owing Customers, Bill Sheets, Tsrukpe AI. Bottom: Dark/Light mode and Sign Out. The arrow button collapses/expands the sidebar. On phones, tap the menu icon at the top.
+SIDEBAR: Home, Customers, Water Billing, Collect Revenue, Payment Records, Customer History, Owing Customers, Bill Sheets, Tsru AI. Bottom: Dark/Light mode and Sign Out. The arrow button collapses/expands the sidebar. On phones, tap the menu icon at the top.
 
 HOME: Overview with quick buttons (Collect Revenue, View Payment Records), totals/stats, and alert cards: customers newly disconnected, customers approaching disconnection, and holiday greetings. A red banner lists customers just auto-disconnected.
 

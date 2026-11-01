@@ -54,7 +54,7 @@ export default function AssistantPage() {
       <div className="flex items-center gap-3 mb-4">
         <div className="h-11 w-11 rounded-full bg-primary text-primary-foreground flex items-center justify-center"><Bot size={22} /></div>
         <div>
-          <h1 className="text-xl font-bold text-foreground">Tsrukpe AI</h1>
+          <h1 className="text-xl font-bold text-foreground">Tsru AI</h1>
           <p className="text-sm text-muted-foreground">Ask anything about how to use the WATSAN app</p>
         </div>
       </div>

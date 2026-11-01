@@ -9,5 +9,10 @@
       "connectionId": "svc_425828",
       "provider": "gmail"
     }
+  },
+  "envVars": {
+    "ZITE_MNOTIFY_API_KEY": {
+      "description": "mNotify API key for sending SMS messages to customers"
+    }
   }
 }

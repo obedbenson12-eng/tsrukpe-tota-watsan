@@ -34,7 +34,7 @@
     "signup": "open",
     "authenticationMethods": {
       "sso": false,
-      "magicLink": true,
+      "emailSignIn": true,
       "googleSignIn": true
     }
   },

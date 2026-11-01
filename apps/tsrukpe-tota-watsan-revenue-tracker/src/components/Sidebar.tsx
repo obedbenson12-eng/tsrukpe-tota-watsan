@@ -2,7 +2,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import {
   ChevronLeft, ChevronRight, Home, Users, Droplets, Wallet, Receipt,
-  History, AlertCircle, FileText, LogOut, Sun, Moon, Menu, X,
+  History, AlertCircle, FileText, LogOut, Sun, Moon, Menu, X, Bot,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -19,6 +19,7 @@ const navLinks = [
   { href: '/history', label: 'Customer History', icon: History },
   { href: '/owing', label: 'Owing Customers', icon: AlertCircle },
   { href: '/bill-sheets', label: 'Bill Sheets', icon: FileText },
+  { href: '/assistant', label: 'Ask AI', icon: Bot },
 ];
 
 function useTheme() {

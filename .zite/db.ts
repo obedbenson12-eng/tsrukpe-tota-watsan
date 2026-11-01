@@ -280,6 +280,26 @@ export type AppVersionsRecordInput = {
   changes: string | null;
 };
 
+/** A record in the "Assistant Questions" table, as it is read back. */
+export type AssistantQuestionsRecordType = {
+  id: string;
+  /** Primary field. "Question" */
+  question?: string;
+  appGuide?: string;
+  conversation?: string;
+  answer?: string;
+  /** Read-only. "Asked At". Auto-set when record was created (ISO 8601) */
+  askedAt?: string;
+};
+
+/** What you may write when creating or updating a record in the "Assistant Questions" table. */
+export type AssistantQuestionsRecordInput = {
+  question: string | null;
+  appGuide: string | null;
+  conversation: string | null;
+  answer: string | null;
+};
+
 export interface ZiteAuthUser {
   id: string;
   name: string;
@@ -297,6 +317,7 @@ export const zite = {
   staffCredentials: createTableClient<StaffCredentialsRecordType, StaffCredentialsRecordInput>('StaffCredentials'), // "Staff Credentials"
   payments: createTableClient<PaymentsRecordType, PaymentsRecordInput>('Payments'), // "Payments"
   appVersions: createTableClient<AppVersionsRecordType, AppVersionsRecordInput>('AppVersions'), // "App Versions"
+  assistantQuestions: createTableClient<AssistantQuestionsRecordType, AssistantQuestionsRecordInput>('AssistantQuestions'), // "Assistant Questions"
   sql: createSqlClient(),
   auth: createAuthClient<ZiteAuthUser>(),
 };

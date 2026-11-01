@@ -762,6 +762,70 @@
           }
         }
       ]
+    },
+    {
+      "id": "tn4czhtnGg7",
+      "sdkName": "assistantQuestions",
+      "name": "Assistant Questions",
+      "primaryFieldId": "fkqJyLjhgV4",
+      "fields": [
+        {
+          "id": "fkqJyLjhgV4",
+          "sdkName": "question",
+          "definition": {
+            "name": "Question",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fsDZu7msAWt",
+          "sdkName": "appGuide",
+          "definition": {
+            "name": "App Guide",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fc7QqtcJXxp",
+          "sdkName": "conversation",
+          "definition": {
+            "name": "Conversation",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fsoBd8uwnab",
+          "sdkName": "answer",
+          "definition": {
+            "name": "Answer",
+            "type": "long_text",
+            "template": {},
+            "aiGeneration": {
+              "model": "zite-mini",
+              "enabled": true,
+              "runWhen": "on_create",
+              "promptTemplate": "You are WATSAN Helper, the friendly assistant inside the Tsrukpe-Tota WATSAN Revenue Tracker app used by committee staff in Ghana. Answer ONLY using the app guide below. If the answer isn't in the guide, say you're not sure and suggest contacting the admin. Keep answers short, clear, step-by-step where useful, in simple English. Use amounts in GH₵.\n\nAPP GUIDE:\n{App Guide}\n\nEARLIER CONVERSATION:\n{Conversation}\n\nQUESTION:\n{Question}"
+            }
+          }
+        },
+        {
+          "id": "facET7cfzeK",
+          "sdkName": "askedAt",
+          "definition": {
+            "name": "Asked At",
+            "type": "created_at",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        }
+      ]
     }
   ]
 }

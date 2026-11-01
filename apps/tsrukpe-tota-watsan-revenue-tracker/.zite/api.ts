@@ -3,6 +3,7 @@
 import { createCaller } from 'zitejs/caller';
 
 import type { default as _AddOldDebtEp } from '../src/api/addOldDebt';
+import type { default as _AskAssistantEp } from '../src/api/askAssistant';
 import type { default as _CheckDisconnectEp } from '../src/api/checkDisconnect';
 import type { default as _CheckGpsAddressEp } from '../src/api/checkGpsAddress';
 import type { default as _CheckMeterFeeEp } from '../src/api/checkMeterFee';
@@ -10,6 +11,7 @@ import type { default as _DownloadAccountingReportEp } from '../src/api/download
 import type { default as _GenerateMeterFeesEp } from '../src/api/generateMeterFees';
 import type { default as _GetAccountingReportEp } from '../src/api/getAccountingReport';
 import type { default as _GetAlertsEp } from '../src/api/getAlerts';
+import type { default as _GetAssistantAnswerEp } from '../src/api/getAssistantAnswer';
 import type { default as _GetCustomerBillEp } from '../src/api/getCustomerBill';
 import type { default as _GetCustomerBillSheetsEp } from '../src/api/getCustomerBillSheets';
 import type { default as _GetCustomersEp } from '../src/api/getCustomers';
@@ -35,6 +37,11 @@ type _AddOldDebtCfg = typeof _AddOldDebtEp;
 export type AddOldDebtInputType = NonNullable<_AddOldDebtCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_AddOldDebtCfg['execute']>[0]['input'];
 export type AddOldDebtOutputType = Awaited<ReturnType<_AddOldDebtCfg['execute']>>;
 export const addOldDebt = createCaller<AddOldDebtInputType, AddOldDebtOutputType>('addOldDebt');
+
+type _AskAssistantCfg = typeof _AskAssistantEp;
+export type AskAssistantInputType = NonNullable<_AskAssistantCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_AskAssistantCfg['execute']>[0]['input'];
+export type AskAssistantOutputType = Awaited<ReturnType<_AskAssistantCfg['execute']>>;
+export const askAssistant = createCaller<AskAssistantInputType, AskAssistantOutputType>('askAssistant');
 
 type _CheckDisconnectCfg = typeof _CheckDisconnectEp;
 export type CheckDisconnectInputType = NonNullable<_CheckDisconnectCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_CheckDisconnectCfg['execute']>[0]['input'];
@@ -70,6 +77,11 @@ type _GetAlertsCfg = typeof _GetAlertsEp;
 export type GetAlertsInputType = NonNullable<_GetAlertsCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_GetAlertsCfg['execute']>[0]['input'];
 export type GetAlertsOutputType = Awaited<ReturnType<_GetAlertsCfg['execute']>>;
 export const getAlerts = createCaller<GetAlertsInputType, GetAlertsOutputType>('getAlerts');
+
+type _GetAssistantAnswerCfg = typeof _GetAssistantAnswerEp;
+export type GetAssistantAnswerInputType = NonNullable<_GetAssistantAnswerCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_GetAssistantAnswerCfg['execute']>[0]['input'];
+export type GetAssistantAnswerOutputType = Awaited<ReturnType<_GetAssistantAnswerCfg['execute']>>;
+export const getAssistantAnswer = createCaller<GetAssistantAnswerInputType, GetAssistantAnswerOutputType>('getAssistantAnswer');
 
 type _GetCustomerBillCfg = typeof _GetCustomerBillEp;
 export type GetCustomerBillInputType = NonNullable<_GetCustomerBillCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_GetCustomerBillCfg['execute']>[0]['input'];
@@ -174,6 +186,7 @@ export const verifyResetCode = createCaller<VerifyResetCodeInputType, VerifyRese
 
 export const api = {
   addOldDebt,
+  askAssistant,
   checkDisconnect,
   checkGpsAddress,
   checkMeterFee,
@@ -181,6 +194,7 @@ export const api = {
   generateMeterFees,
   getAccountingReport,
   getAlerts,
+  getAssistantAnswer,
   getCustomerBill,
   getCustomerBillSheets,
   getCustomers,

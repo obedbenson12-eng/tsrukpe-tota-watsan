@@ -6,7 +6,7 @@ import { sendSms } from '../utils/sms';
 export default createEndpoint({
   description: 'Send holiday greeting SMS to all active customers (Christmas or Easter)',
   inputSchema: z.object({
-    holiday: z.enum(['Christmas', 'Easter']),
+    holiday: z.enum(['Christmas', 'Easter', 'New Month']),
   }),
   outputSchema: z.object({
     totalCustomers: z.number(),
@@ -27,6 +27,7 @@ export default createEndpoint({
     const errors: string[] = [];
 
     const year = new Date().getFullYear();
+    const month = new Date().toLocaleString('en-GB', { month: 'long', timeZone: 'Africa/Accra' });
 
     for (const customer of withPhone) {
       const name = customer.fullName ?? 'Valued Customer';
@@ -36,6 +37,10 @@ export default createEndpoint({
         message =
           `Merry Christmas ${name}! Tsrukpe-Tota WATSAN Committee wishes you and your family a blessed Christmas and a prosperous New Year ${year + 1}. ` +
           `For enquiries call +233591189163. Thank you for being our valued customer!`;
+      } else if (input.holiday === 'New Month') {
+        message =
+          `Happy New Month, ${name}! Tsrukpe-Tota WATSAN wishes you a blessed and prosperous ${month}. ` +
+          `Thank you for being our valued customer. Enquiries: 0591189163`;
       } else {
         message =
           `Happy Easter ${name}! Tsrukpe-Tota WATSAN Committee wishes you and your family a blessed Easter celebration. ` +

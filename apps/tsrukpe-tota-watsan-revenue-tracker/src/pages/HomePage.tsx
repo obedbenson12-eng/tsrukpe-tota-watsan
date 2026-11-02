@@ -288,7 +288,7 @@ export default function HomePage() {
 function HolidayGreetings() {
   const [sending, setSending] = useState<string | null>(null);
 
-  const handleSend = async (holiday: 'Christmas' | 'Easter') => {
+  const handleSend = async (holiday: 'Christmas' | 'Easter' | 'New Month') => {
     setSending(holiday);
     try {
       const res = await sendHolidayGreetings({ holiday });
@@ -331,6 +331,14 @@ function HolidayGreetings() {
           >
             {sending === 'Easter' ? <Loader2 size={16} className="animate-spin" /> : <Gift size={16} />}
             Send Easter Greetings
+          </button>
+          <button
+            onClick={() => handleSend('New Month')}
+            disabled={sending !== null}
+            className="inline-flex items-center gap-2 bg-accent text-accent-foreground border border-border font-semibold px-5 py-2.5 rounded-xl hover:bg-accent/80 transition disabled:opacity-50"
+          >
+            {sending === 'New Month' ? <Loader2 size={16} className="animate-spin" /> : <Gift size={16} />}
+            Send New Month Greetings
           </button>
         </div>
       </div>

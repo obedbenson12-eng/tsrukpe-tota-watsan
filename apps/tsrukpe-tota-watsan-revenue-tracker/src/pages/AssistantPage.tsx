@@ -148,7 +148,7 @@ export default function AssistantPage() {
               <ArrowUp size={18} />
             </button>
           </div>
-          <p className="text-[11px] text-center text-muted-foreground mt-2">Tsru AI can make mistakes. For urgent help call 059 323 8218.</p>
+          <p className="text-[11px] text-center text-muted-foreground mt-2">Tsru AI can make mistakes. For urgent help call 059 118 9163.</p>
         </form>
       </div>
     </div>

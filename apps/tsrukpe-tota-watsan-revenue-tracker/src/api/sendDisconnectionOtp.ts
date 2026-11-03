@@ -3,7 +3,7 @@ import { zite } from 'zitejs/db';
 import { createEndpoint } from 'zitejs/backend';
 import { sendSms, OTP_SENDER_ID } from '../utils/sms';
 
-const ADMIN_PHONE = '+233593238218';
+const ADMIN_PHONE = '+233591189163';
 const OTP_TABLE_KEY_PREFIX = 'OTP::';
 
 export default createEndpoint({

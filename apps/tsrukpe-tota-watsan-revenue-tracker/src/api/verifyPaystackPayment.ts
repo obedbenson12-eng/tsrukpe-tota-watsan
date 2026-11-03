@@ -145,7 +145,7 @@ export default createEndpoint({
       }
       if (smsPhone.length >= 9) {
         await sendSms(smsPhone,
-          `${input.customerName}, your water connection has been RECONNECTED. Your account is now active. For enquiries call +233593238218. Thank you, WATSAN.`
+          `${input.customerName}, your water connection has been RECONNECTED. Your account is now active. For enquiries call +233591189163. Thank you, WATSAN.`
         );
       }
     }

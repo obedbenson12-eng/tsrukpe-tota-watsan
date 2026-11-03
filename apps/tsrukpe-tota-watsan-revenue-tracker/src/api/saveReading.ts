@@ -96,7 +96,7 @@ export default createEndpoint({
         `Dear ${input.customerName}, your water bill dated ${billDate}: ` +
         `${units} units, GHC ${amount.toFixed(2)}. ` +
         `You have 30 days from ${billDate} to make payment to avoid disconnection.` +
-        ` For enquiries call +233593238218. Thank you, WATSAN.`;
+        ` For enquiries call +233591189163. Thank you, WATSAN.`;
 
       const result = await sendSms(customer.phoneNumber.trim(), smsMessage);
       smsSent = result.sent;

@@ -349,7 +349,7 @@ export default createEndpoint({
   <div class="footer">
     <p class="org">Tsrukpe-Tota Water &amp; Sanitation Committee (WATSAN)</p>
     <p>This is a system-generated accounting summary report. All amounts in Ghana Cedis (GHC).</p>
-    <p>For enquiries call +233593238218 · Report generated on ${escapeHtml(reportDate)} · Period: ${escapeHtml(periodLabel)}</p>
+    <p>For enquiries call +233591189163 · Report generated on ${escapeHtml(reportDate)} · Period: ${escapeHtml(periodLabel)}</p>
   </div>
 </body>
 </html>`;

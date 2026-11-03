@@ -101,7 +101,7 @@ export default createEndpoint({
             phoneNumber.trim(),
             `${fullName}, your water connection has been DISCONNECTED due to unpaid bills of GHC ${totalOwed.toFixed(2)}. ` +
             `Please pay your outstanding balance to restore service. ` +
-            `For enquiries call +233593238218. Thank you, WATSAN.`
+            `For enquiries call +233591189163. Thank you, WATSAN.`
           );
         }
       }

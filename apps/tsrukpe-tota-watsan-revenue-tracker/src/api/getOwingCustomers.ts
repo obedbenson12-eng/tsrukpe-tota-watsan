@@ -164,7 +164,7 @@ export default createEndpoint({
         }
 
         msg += ` After disconnection, you must pay your full outstanding balance to be reactivated.`;
-        msg += ` For enquiries call +233593238218. Thank you, WATSAN.`;
+        msg += ` For enquiries call +233591189163. Thank you, WATSAN.`;
 
         const res = await sendSms(customer.phone.trim(), msg);
         if (res.sent) smsSent++;

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { zite } from 'zitejs/db';
 import { createEndpoint } from 'zitejs/backend';
-import { sendSms } from '../utils/sms';
+import { sendSms, OTP_SENDER_ID } from '../utils/sms';
 
 const ADMIN_PHONE = '+233591189163';
 const OTP_TABLE_KEY_PREFIX = 'OTP::';
@@ -53,7 +53,7 @@ export default createEndpoint({
       const smsMessage =
         `WATSAN OTP Verification: ${code} is your one-time code to confirm reconnection payment of GHC ${input.amount.toFixed(2)} for ${input.customerName}. Valid for 10 minutes. Do NOT share this code.`;
 
-      const result = await sendSms(ADMIN_PHONE, smsMessage);
+      const result = await sendSms(ADMIN_PHONE, smsMessage, OTP_SENDER_ID);
 
       if (result.sent) {
         return { success: true, message: 'OTP sent to admin for verification.' };

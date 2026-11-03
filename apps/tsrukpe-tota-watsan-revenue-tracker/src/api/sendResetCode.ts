@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { zite } from 'zitejs/db';
 import { createEndpoint } from 'zitejs/backend';
-import { sendSms } from '../utils/sms';
+import { sendSms, OTP_SENDER_ID } from '../utils/sms';
 
 export default createEndpoint({
   description: 'Send a 6-digit SMS verification code for password reset',
@@ -58,7 +58,7 @@ export default createEndpoint({
 
     // Send SMS
     const message = `WATSAN Password Reset: Your verification code is ${code}. It expires in 10 minutes. Do not share this code.`;
-    const result = await sendSms(input.phoneNumber, message);
+    const result = await sendSms(input.phoneNumber, message, OTP_SENDER_ID);
 
     if (!result.sent) {
       return { success: false, error: 'Failed to send SMS. Please try again.' };

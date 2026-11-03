@@ -11,9 +11,15 @@ export function formatGhanaPhone(phone: string): string {
   return cleaned;
 }
 
-export async function sendSms(to: string, message: string): Promise<{ sent: boolean; error?: string }> {
+export const OTP_SENDER_ID = 'OTPwatsan';
+
+export async function sendSms(
+  to: string,
+  message: string,
+  sender?: string
+): Promise<{ sent: boolean; error?: string }> {
   const apiKey = process.env.ZITE_MNOTIFY_API_KEY ?? '';
-  const senderId = process.env.ZITE_MNOTIFY_SENDER_ID ?? 'watsantota';
+  const senderId = sender ?? process.env.ZITE_MNOTIFY_SENDER_ID ?? 'watsantota';
 
   if (!apiKey) {
     console.error('[SMS] Missing mNotify API key.');

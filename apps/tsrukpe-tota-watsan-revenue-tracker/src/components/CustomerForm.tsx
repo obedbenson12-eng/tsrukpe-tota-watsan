@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Zap, CreditCard, XCircle, ShieldCheck, ShieldAlert, MapPin, Loader2, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useDebouncedCallback } from 'use-debounce';
+import RegistrationCodeStep from './RegistrationCodeStep';
 
 type Customer = GetCustomersOutputType['customers'][0];
 
@@ -111,6 +112,7 @@ export default function CustomerForm({ customer, onSaved, onCancel, deferSave }:
   const [gpsStatus, setGpsStatus] = useState<GpsStatus>('empty');
   const [gpsDuplicateName, setGpsDuplicateName] = useState<string>('');
   const [systemDisconnected, setSystemDisconnected] = useState(false);
+  const [codeStep, setCodeStep] = useState(false);
 
   // Check if customer was system-disconnected (has outstanding debt)
   useEffect(() => {
@@ -192,6 +194,15 @@ export default function CustomerForm({ customer, onSaved, onCancel, deferSave }:
       return;
     }
 
+    if (isNew && form.phoneNumber.replace(/\D/g, '').length >= 9) {
+      setCodeStep(true);
+      return;
+    }
+
+    await doSave();
+  };
+
+  const doSave = async () => {
     setLoading(true);
     try {
       if (isNew && deferSave) {
@@ -274,6 +285,17 @@ export default function CustomerForm({ customer, onSaved, onCancel, deferSave }:
     if (gpsStatus === 'invalid_format') return <XCircle size={14} className="text-destructive" />;
     return null;
   };
+
+  if (codeStep) {
+    return (
+      <RegistrationCodeStep
+        phoneNumber={form.phoneNumber}
+        customerName={form.fullName.trim()}
+        onBack={() => setCodeStep(false)}
+        onVerified={() => { setCodeStep(false); doSave(); }}
+      />
+    );
+  }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">

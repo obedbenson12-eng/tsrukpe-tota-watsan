@@ -25,6 +25,7 @@ import type { default as _SaveCustomerEp } from '../src/api/saveCustomer';
 import type { default as _SaveReadingEp } from '../src/api/saveReading';
 import type { default as _SendDisconnectionOtpEp } from '../src/api/sendDisconnectionOtp';
 import type { default as _SendHolidayGreetingsEp } from '../src/api/sendHolidayGreetings';
+import type { default as _SendRegistrationCodeEp } from '../src/api/sendRegistrationCode';
 import type { default as _SendResetCodeEp } from '../src/api/sendResetCode';
 import type { default as _StaffLoginEp } from '../src/api/staffLogin';
 import type { default as _SubmitPaymentEp } from '../src/api/submitPayment';
@@ -148,6 +149,11 @@ export type SendHolidayGreetingsInputType = NonNullable<_SendHolidayGreetingsCfg
 export type SendHolidayGreetingsOutputType = Awaited<ReturnType<_SendHolidayGreetingsCfg['execute']>>;
 export const sendHolidayGreetings = createCaller<SendHolidayGreetingsInputType, SendHolidayGreetingsOutputType>('sendHolidayGreetings');
 
+type _SendRegistrationCodeCfg = typeof _SendRegistrationCodeEp;
+export type SendRegistrationCodeInputType = NonNullable<_SendRegistrationCodeCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_SendRegistrationCodeCfg['execute']>[0]['input'];
+export type SendRegistrationCodeOutputType = Awaited<ReturnType<_SendRegistrationCodeCfg['execute']>>;
+export const sendRegistrationCode = createCaller<SendRegistrationCodeInputType, SendRegistrationCodeOutputType>('sendRegistrationCode');
+
 type _SendResetCodeCfg = typeof _SendResetCodeEp;
 export type SendResetCodeInputType = NonNullable<_SendResetCodeCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_SendResetCodeCfg['execute']>[0]['input'];
 export type SendResetCodeOutputType = Awaited<ReturnType<_SendResetCodeCfg['execute']>>;
@@ -208,6 +214,7 @@ export const api = {
   saveReading,
   sendDisconnectionOtp,
   sendHolidayGreetings,
+  sendRegistrationCode,
   sendResetCode,
   staffLogin,
   submitPayment,

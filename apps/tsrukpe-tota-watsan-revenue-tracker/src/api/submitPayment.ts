@@ -224,7 +224,7 @@ export default createEndpoint({
         smsMessage += ` Credit balance: GHC ${creditBalance.toFixed(2)}.`;
       }
       if (customerReactivated) smsMessage += ` Connection reactivated.`;
-      smsMessage += ` For enquiries call +233591189163. Thank you, WATSAN.`;
+      smsMessage += ` For enquiries call +233593238218. Thank you, WATSAN.`;
 
       const result = await sendSms(smsPhone, smsMessage);
       smsSent = result.sent;

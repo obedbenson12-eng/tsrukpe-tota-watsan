@@ -36,15 +36,15 @@ export default createEndpoint({
       if (input.holiday === 'Christmas') {
         message =
           `Merry Christmas ${name}! Tsrukpe-Tota WATSAN Committee wishes you and your family a blessed Christmas and a prosperous New Year ${year + 1}. ` +
-          `For enquiries call +233591189163. Thank you for being our valued customer!`;
+          `For enquiries call +233593238218. Thank you for being our valued customer!`;
       } else if (input.holiday === 'New Month') {
         message =
           `Happy New Month, ${name}! Tsrukpe-Tota WATSAN wishes you a blessed and prosperous ${month}. ` +
-          `Thank you for being our valued customer. Enquiries: 0591189163`;
+          `Thank you for being our valued customer. Enquiries: 0593238218`;
       } else {
         message =
           `Happy Easter ${name}! Tsrukpe-Tota WATSAN Committee wishes you and your family a blessed Easter celebration. ` +
-          `For enquiries call +233591189163. Thank you for being our valued customer!`;
+          `For enquiries call +233593238218. Thank you for being our valued customer!`;
       }
 
       const result = await sendSms(customer.phoneNumber!.trim(), message);

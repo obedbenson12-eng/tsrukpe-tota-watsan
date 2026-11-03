@@ -288,7 +288,7 @@ export default function AccountingReportPage() {
             )}
 
             <p className="text-[10px] text-muted-foreground text-center mt-4">
-              All amounts in Ghana Cedis (GHC) · Data sourced from Water Readings · For enquiries call +233591189163
+              All amounts in Ghana Cedis (GHC) · Data sourced from Water Readings · For enquiries call +233593238218
             </p>
           </>
         ) : (

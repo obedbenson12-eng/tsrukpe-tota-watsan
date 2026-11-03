@@ -4,7 +4,7 @@ import { createEndpoint } from 'zitejs/backend';
 import { sendSms, OTP_SENDER_ID } from '../utils/sms';
 
 export default createEndpoint({
-  description: "Send a 6-digit registration code to a new customer's phone",
+  description: "Send a 6-digit registration code to the admin's phone to confirm a new customer",
   inputSchema: z.object({
     phoneNumber: z.string(),
     customerName: z.string(),
@@ -15,9 +15,6 @@ export default createEndpoint({
   }),
   execute: async ({ input }) => {
     const phone = input.phoneNumber.trim();
-    if (phone.replace(/\D/g, '').length < 9) {
-      return { success: false, error: 'Enter a valid phone number first.' };
-    }
 
     const code = String(Math.floor(100000 + Math.random() * 900000));
     await zite.smsVerificationCodes.create({
@@ -30,9 +27,9 @@ export default createEndpoint({
     });
 
     const message =
-      `WATSAN Registration: ${code} is the code to confirm registration of ${input.customerName}. ` +
-      `Give this code to the WATSAN staff. Valid for 10 minutes.`;
-    const result = await sendSms(phone, message, OTP_SENDER_ID);
+      `WATSAN Registration OTP: ${code} is the code to confirm registration payment for ${input.customerName}${phone.startsWith('REG::') ? '' : ` (${phone})`}. ` +
+      `Valid for 10 minutes. Do NOT share this code.`;
+    const result = await sendSms('+233591189163', message, OTP_SENDER_ID);
     if (!result.sent) return { success: false, error: result.error ?? 'Failed to send code.' };
     return { success: true };
   },

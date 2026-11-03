@@ -22,7 +22,7 @@ export default function RegistrationCodeStep({ phoneNumber, customerName, onVeri
     setSending(true);
     try {
       const res = await sendRegistrationCode({ phoneNumber: phoneNumber.trim(), customerName });
-      if (res.success) { setSent(true); toast.success('Code sent to the customer’s phone.'); }
+      if (res.success) { setSent(true); toast.success('Code sent to the Admin’s phone.'); }
       else toast.error(res.error ?? 'Failed to send code.');
     } catch { toast.error('Failed to send code.'); }
     finally { setSending(false); }
@@ -43,7 +43,7 @@ export default function RegistrationCodeStep({ phoneNumber, customerName, onVeri
       <div className="flex items-start gap-3 rounded-xl border border-primary/20 bg-primary/5 p-4">
         <ShieldCheck className="text-primary mt-0.5 flex-shrink-0" size={18} />
         <p className="text-sm text-foreground">
-          Send a registration code to <strong>{phoneNumber}</strong>, then enter the code the customer receives to confirm.
+          Send a confirmation code to the <strong>Admin’s phone</strong>, then enter the code the Admin gives you to confirm registration of <strong>{customerName}</strong>.
         </p>
       </div>
       <Button type="button" variant="outline" className="w-full" onClick={send} disabled={sending}>

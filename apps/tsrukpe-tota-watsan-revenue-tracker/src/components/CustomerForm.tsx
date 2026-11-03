@@ -194,7 +194,7 @@ export default function CustomerForm({ customer, onSaved, onCancel, deferSave }:
       return;
     }
 
-    if (isNew && form.phoneNumber.replace(/\D/g, '').length >= 9) {
+    if (isNew) {
       setCodeStep(true);
       return;
     }
@@ -289,7 +289,7 @@ export default function CustomerForm({ customer, onSaved, onCancel, deferSave }:
   if (codeStep) {
     return (
       <RegistrationCodeStep
-        phoneNumber={form.phoneNumber}
+        phoneNumber={form.phoneNumber.trim() || `REG::${form.fullName.trim()}`}
         customerName={form.fullName.trim()}
         onBack={() => setCodeStep(false)}
         onVerified={() => { setCodeStep(false); doSave(); }}

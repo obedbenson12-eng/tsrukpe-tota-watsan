@@ -61,7 +61,7 @@ export default function CustomersPage() {
     setOtpSending(true);
     try {
       const name = pendingFormData?.fullName ?? 'New Registration';
-      const res = await sendDisconnectionOtp({ customerName: name, amount: REGISTRATION_FEE, action: 'send' });
+      const res = await sendDisconnectionOtp({ customerName: name, amount: REGISTRATION_FEE, action: 'send', purpose: 'registration' });
       if (res.success) { setOtpSent(true); toast.success('OTP sent to admin for verification.'); }
       else toast.error(res.message);
     } catch { toast.error('Failed to send OTP.'); }

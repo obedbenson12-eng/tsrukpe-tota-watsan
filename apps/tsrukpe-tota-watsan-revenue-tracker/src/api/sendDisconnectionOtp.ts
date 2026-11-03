@@ -13,6 +13,7 @@ export default createEndpoint({
     amount: z.number(),
     action: z.enum(['send', 'verify']),
     otpCode: z.string().optional(),
+    purpose: z.enum(['reconnection', 'registration']).optional(),
   }),
   outputSchema: z.object({
     success: z.boolean(),
@@ -51,7 +52,7 @@ export default createEndpoint({
       });
 
       const smsMessage =
-        `WATSAN OTP Verification: ${code} is your one-time code to confirm reconnection payment of GHC ${input.amount.toFixed(2)} for ${input.customerName}. Valid for 10 minutes. Do NOT share this code.`;
+        `WATSAN OTP Verification: ${code} is your one-time code to confirm ${input.purpose === 'registration' ? 'registration fee' : 'reconnection'} payment of GHC ${input.amount.toFixed(2)} for ${input.customerName}. Valid for 10 minutes. Do NOT share this code.`;
 
       const result = await sendSms(ADMIN_PHONE, smsMessage, OTP_SENDER_ID);
 

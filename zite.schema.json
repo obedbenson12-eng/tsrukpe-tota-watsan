@@ -1,6 +1,60 @@
 {
   "tables": [
     {
+      "id": "tkBHyxA1tKj",
+      "sdkName": "passwordMetadata",
+      "name": "Password Metadata",
+      "primaryFieldId": "f46zviY7tgu",
+      "fields": [
+        {
+          "id": "f46zviY7tgu",
+          "sdkName": "userEmail",
+          "definition": {
+            "name": "User Email",
+            "type": "email",
+            "template": {}
+          }
+        },
+        {
+          "id": "foXorRTcaR1",
+          "sdkName": "lastChanged",
+          "definition": {
+            "name": "Last Changed",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "faSFnnWJJdm",
+          "sdkName": "expiryDate",
+          "definition": {
+            "name": "Expiry Date",
+            "type": "datetime",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        },
+        {
+          "id": "fw8bHUQyCAb",
+          "sdkName": "warningSent",
+          "definition": {
+            "name": "Warning Sent",
+            "type": "checkbox",
+            "template": {}
+          }
+        }
+      ]
+    },
+    {
       "id": "thZZWHkgM6C",
       "sdkName": "customers",
       "name": "Customers",
@@ -166,60 +220,6 @@
               "decimalPlaces": 2,
               "currencySymbol": "GHC"
             }
-          }
-        }
-      ]
-    },
-    {
-      "id": "tkBHyxA1tKj",
-      "sdkName": "passwordMetadata",
-      "name": "Password Metadata",
-      "primaryFieldId": "f46zviY7tgu",
-      "fields": [
-        {
-          "id": "f46zviY7tgu",
-          "sdkName": "userEmail",
-          "definition": {
-            "name": "User Email",
-            "type": "email",
-            "template": {}
-          }
-        },
-        {
-          "id": "foXorRTcaR1",
-          "sdkName": "lastChanged",
-          "definition": {
-            "name": "Last Changed",
-            "type": "datetime",
-            "template": {
-              "timezone": "",
-              "dateFormat": "local",
-              "timeFormat": "12h",
-              "displayTimeZone": false
-            }
-          }
-        },
-        {
-          "id": "faSFnnWJJdm",
-          "sdkName": "expiryDate",
-          "definition": {
-            "name": "Expiry Date",
-            "type": "datetime",
-            "template": {
-              "timezone": "",
-              "dateFormat": "local",
-              "timeFormat": "12h",
-              "displayTimeZone": false
-            }
-          }
-        },
-        {
-          "id": "fw8bHUQyCAb",
-          "sdkName": "warningSent",
-          "definition": {
-            "name": "Warning Sent",
-            "type": "checkbox",
-            "template": {}
           }
         }
       ]
@@ -449,6 +449,27 @@
               "timeFormat": "12h",
               "displayTimeZone": false
             }
+          }
+        },
+        {
+          "id": "fw4bvykY4vH",
+          "sdkName": "attempts",
+          "definition": {
+            "name": "Attempts",
+            "type": "number",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 0
+            }
+          }
+        },
+        {
+          "id": "fcShjDVwUBb",
+          "sdkName": "meterNumber",
+          "definition": {
+            "name": "Meter Number",
+            "type": "single_line_text",
+            "template": {}
           }
         }
       ]

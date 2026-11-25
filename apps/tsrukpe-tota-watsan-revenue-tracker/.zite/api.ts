@@ -23,6 +23,7 @@ import type { default as _InitializeChargeEp } from '../src/api/initializeCharge
 import type { default as _ResetPasswordEp } from '../src/api/resetPassword';
 import type { default as _SaveCustomerEp } from '../src/api/saveCustomer';
 import type { default as _SaveReadingEp } from '../src/api/saveReading';
+import type { default as _SendCustomerOtpEp } from '../src/api/sendCustomerOtp';
 import type { default as _SendDisconnectionOtpEp } from '../src/api/sendDisconnectionOtp';
 import type { default as _SendHolidayGreetingsEp } from '../src/api/sendHolidayGreetings';
 import type { default as _SendResetCodeEp } from '../src/api/sendResetCode';
@@ -30,6 +31,7 @@ import type { default as _StaffLoginEp } from '../src/api/staffLogin';
 import type { default as _SubmitPaymentEp } from '../src/api/submitPayment';
 import type { default as _TrackVisitorEp } from '../src/api/trackVisitor';
 import type { default as _UpdateBillStatusEp } from '../src/api/updateBillStatus';
+import type { default as _VerifyCustomerOtpEp } from '../src/api/verifyCustomerOtp';
 import type { default as _VerifyPaystackPaymentEp } from '../src/api/verifyPaystackPayment';
 import type { default as _VerifyResetCodeEp } from '../src/api/verifyResetCode';
 
@@ -138,6 +140,11 @@ export type SaveReadingInputType = NonNullable<_SaveReadingCfg['inputSchema']> e
 export type SaveReadingOutputType = Awaited<ReturnType<_SaveReadingCfg['execute']>>;
 export const saveReading = createCaller<SaveReadingInputType, SaveReadingOutputType>('saveReading');
 
+type _SendCustomerOtpCfg = typeof _SendCustomerOtpEp;
+export type SendCustomerOtpInputType = NonNullable<_SendCustomerOtpCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_SendCustomerOtpCfg['execute']>[0]['input'];
+export type SendCustomerOtpOutputType = Awaited<ReturnType<_SendCustomerOtpCfg['execute']>>;
+export const sendCustomerOtp = createCaller<SendCustomerOtpInputType, SendCustomerOtpOutputType>('sendCustomerOtp');
+
 type _SendDisconnectionOtpCfg = typeof _SendDisconnectionOtpEp;
 export type SendDisconnectionOtpInputType = NonNullable<_SendDisconnectionOtpCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_SendDisconnectionOtpCfg['execute']>[0]['input'];
 export type SendDisconnectionOtpOutputType = Awaited<ReturnType<_SendDisconnectionOtpCfg['execute']>>;
@@ -173,6 +180,11 @@ export type UpdateBillStatusInputType = NonNullable<_UpdateBillStatusCfg['inputS
 export type UpdateBillStatusOutputType = Awaited<ReturnType<_UpdateBillStatusCfg['execute']>>;
 export const updateBillStatus = createCaller<UpdateBillStatusInputType, UpdateBillStatusOutputType>('updateBillStatus');
 
+type _VerifyCustomerOtpCfg = typeof _VerifyCustomerOtpEp;
+export type VerifyCustomerOtpInputType = NonNullable<_VerifyCustomerOtpCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_VerifyCustomerOtpCfg['execute']>[0]['input'];
+export type VerifyCustomerOtpOutputType = Awaited<ReturnType<_VerifyCustomerOtpCfg['execute']>>;
+export const verifyCustomerOtp = createCaller<VerifyCustomerOtpInputType, VerifyCustomerOtpOutputType>('verifyCustomerOtp');
+
 type _VerifyPaystackPaymentCfg = typeof _VerifyPaystackPaymentEp;
 export type VerifyPaystackPaymentInputType = NonNullable<_VerifyPaystackPaymentCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_VerifyPaystackPaymentCfg['execute']>[0]['input'];
 export type VerifyPaystackPaymentOutputType = Awaited<ReturnType<_VerifyPaystackPaymentCfg['execute']>>;
@@ -206,6 +218,7 @@ export const api = {
   resetPassword,
   saveCustomer,
   saveReading,
+  sendCustomerOtp,
   sendDisconnectionOtp,
   sendHolidayGreetings,
   sendResetCode,
@@ -213,6 +226,7 @@ export const api = {
   submitPayment,
   trackVisitor,
   updateBillStatus,
+  verifyCustomerOtp,
   verifyPaystackPayment,
   verifyResetCode,
 };

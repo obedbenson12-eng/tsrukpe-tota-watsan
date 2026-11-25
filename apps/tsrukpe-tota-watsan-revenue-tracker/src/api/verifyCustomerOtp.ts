@@ -3,7 +3,7 @@ import { zite } from 'zitejs/db';
 import { createEndpoint } from 'zitejs/backend';
 
 async function hashOtp(meterNumber: string, code: string): Promise<string> {
-  const secret = process.env.ZITE_CUSTOMER_OTP_SECRET;
+  const secret = process.env.ZITE_CUSTOMER_OTP_SECRET || process.env.ZITE_MNOTIFY_API_KEY;
   if (!secret) throw new Error('OTP signing secret is not configured.');
   const key = await crypto.subtle.importKey(
     'raw',

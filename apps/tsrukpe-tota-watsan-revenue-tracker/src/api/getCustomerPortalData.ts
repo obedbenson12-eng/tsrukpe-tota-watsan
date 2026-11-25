@@ -35,7 +35,7 @@ export default createEndpoint({
     const customer = customers.records[0];
     const tokenHash = await hashSessionToken(input.sessionToken);
     const sessions = await zite.smsVerificationCodes.findAll({
-      filters: { meterNumber, verified: true },
+      filters: { meterNumber, verified: true, recordType: 'Session' },
       limit: 100,
     });
     const session = sessions.records.find((record) =>
@@ -47,14 +47,12 @@ export default createEndpoint({
 
     const fullName = String(customer.fullName ?? '');
     const phoneNumber = String(customer.phoneNumber ?? '');
-    const [readingsResult, matchingCustomers, paymentsResult] = await Promise.all([
+    const [readingsResult, paymentsResult] = await Promise.all([
       zite.waterReadings.findAll({ filters: { meterNumber }, limit: 200 }),
-      zite.customers.findAll({ filters: { fullName, phoneNumber }, limit: 2 }),
-      zite.payments.findAll({ filters: { fullName, phoneNumber }, limit: 200 }),
+      zite.payments.findAll({ filters: { meterNumber }, limit: 200 }),
     ]);
-    // Historical Payments records have no meter-number field. Only return them
-    // when this name + phone pair uniquely identifies one registered customer.
-    const safePayments = matchingCustomers.records.length === 1 ? paymentsResult.records : [];
+    // Payment history is strictly scoped by meter number. Historical records
+    // without this field are intentionally omitted rather than guessed by name.
 
     return {
       customer: {
@@ -80,7 +78,7 @@ export default createEndpoint({
         billStatus: record.billStatus,
         notes: record.notes,
       })),
-      payments: safePayments.map((record) => ({
+      payments: paymentsResult.records.map((record) => ({
         id: record.id,
         fullName: record.fullName,
         phoneNumber: record.phoneNumber,
@@ -92,6 +90,8 @@ export default createEndpoint({
         status: record.status,
         notes: record.notes,
         paymentTimestamp: record.paymentTimestamp,
+        meterNumber: record.meterNumber,
+        paystackReference: record.paystackReference,
       })),
     };
   },

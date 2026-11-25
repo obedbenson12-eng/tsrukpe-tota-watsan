@@ -49,6 +49,14 @@ export default createEndpoint({
     creditBalance: z.number().optional(),
   }),
   execute: async ({ input }) => {
+    const matchedCustomers = await zite.customers.findAll({
+      filters: { fullName: input.fullName, phoneNumber: input.phoneNumber ?? '' },
+      limit: 2,
+    });
+    const linkedMeterNumber = matchedCustomers.records.length === 1
+      ? String(matchedCustomers.records[0].meterNumber ?? '')
+      : '';
+
     const year = new Date().getFullYear();
     const seq = String(Date.now()).slice(-4).padStart(4, '0');
     const receiptNum = `CWSA-${year}-${seq}`;
@@ -65,6 +73,7 @@ export default createEndpoint({
     const record = await zite.payments.create({
       record: {
         fullName: input.fullName,
+        meterNumber: linkedMeterNumber || undefined,
         housePlotNumber: input.housePlotNumber,
         phoneNumber: input.phoneNumber,
         amountPaid: input.amountPaid,
@@ -139,6 +148,7 @@ export default createEndpoint({
           await zite.payments.create({
             record: {
               fullName: input.fullName,
+              meterNumber: linkedMeterNumber || undefined,
               housePlotNumber: input.housePlotNumber,
               phoneNumber: input.phoneNumber,
               amountPaid: creditUsed,

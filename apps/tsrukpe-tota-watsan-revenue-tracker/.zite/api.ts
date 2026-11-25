@@ -21,6 +21,7 @@ import type { default as _GetPaymentsEp } from '../src/api/getPayments';
 import type { default as _GetReadingsEp } from '../src/api/getReadings';
 import type { default as _GetStatsEp } from '../src/api/getStats';
 import type { default as _InitializeChargeEp } from '../src/api/initializeCharge';
+import type { default as _InitializeCustomerPaymentEp } from '../src/api/initializeCustomerPayment';
 import type { default as _LogoutCustomerPortalEp } from '../src/api/logoutCustomerPortal';
 import type { default as _ResetPasswordEp } from '../src/api/resetPassword';
 import type { default as _SaveCustomerEp } from '../src/api/saveCustomer';
@@ -34,6 +35,7 @@ import type { default as _SubmitPaymentEp } from '../src/api/submitPayment';
 import type { default as _TrackVisitorEp } from '../src/api/trackVisitor';
 import type { default as _UpdateBillStatusEp } from '../src/api/updateBillStatus';
 import type { default as _VerifyCustomerOtpEp } from '../src/api/verifyCustomerOtp';
+import type { default as _VerifyCustomerPaymentEp } from '../src/api/verifyCustomerPayment';
 import type { default as _VerifyPaystackPaymentEp } from '../src/api/verifyPaystackPayment';
 import type { default as _VerifyResetCodeEp } from '../src/api/verifyResetCode';
 
@@ -132,6 +134,11 @@ export type InitializeChargeInputType = NonNullable<_InitializeChargeCfg['inputS
 export type InitializeChargeOutputType = Awaited<ReturnType<_InitializeChargeCfg['execute']>>;
 export const initializeCharge = createCaller<InitializeChargeInputType, InitializeChargeOutputType>('initializeCharge');
 
+type _InitializeCustomerPaymentCfg = typeof _InitializeCustomerPaymentEp;
+export type InitializeCustomerPaymentInputType = NonNullable<_InitializeCustomerPaymentCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_InitializeCustomerPaymentCfg['execute']>[0]['input'];
+export type InitializeCustomerPaymentOutputType = Awaited<ReturnType<_InitializeCustomerPaymentCfg['execute']>>;
+export const initializeCustomerPayment = createCaller<InitializeCustomerPaymentInputType, InitializeCustomerPaymentOutputType>('initializeCustomerPayment');
+
 type _LogoutCustomerPortalCfg = typeof _LogoutCustomerPortalEp;
 export type LogoutCustomerPortalInputType = NonNullable<_LogoutCustomerPortalCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_LogoutCustomerPortalCfg['execute']>[0]['input'];
 export type LogoutCustomerPortalOutputType = Awaited<ReturnType<_LogoutCustomerPortalCfg['execute']>>;
@@ -197,6 +204,11 @@ export type VerifyCustomerOtpInputType = NonNullable<_VerifyCustomerOtpCfg['inpu
 export type VerifyCustomerOtpOutputType = Awaited<ReturnType<_VerifyCustomerOtpCfg['execute']>>;
 export const verifyCustomerOtp = createCaller<VerifyCustomerOtpInputType, VerifyCustomerOtpOutputType>('verifyCustomerOtp');
 
+type _VerifyCustomerPaymentCfg = typeof _VerifyCustomerPaymentEp;
+export type VerifyCustomerPaymentInputType = NonNullable<_VerifyCustomerPaymentCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_VerifyCustomerPaymentCfg['execute']>[0]['input'];
+export type VerifyCustomerPaymentOutputType = Awaited<ReturnType<_VerifyCustomerPaymentCfg['execute']>>;
+export const verifyCustomerPayment = createCaller<VerifyCustomerPaymentInputType, VerifyCustomerPaymentOutputType>('verifyCustomerPayment');
+
 type _VerifyPaystackPaymentCfg = typeof _VerifyPaystackPaymentEp;
 export type VerifyPaystackPaymentInputType = NonNullable<_VerifyPaystackPaymentCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_VerifyPaystackPaymentCfg['execute']>[0]['input'];
 export type VerifyPaystackPaymentOutputType = Awaited<ReturnType<_VerifyPaystackPaymentCfg['execute']>>;
@@ -228,6 +240,7 @@ export const api = {
   getReadings,
   getStats,
   initializeCharge,
+  initializeCustomerPayment,
   logoutCustomerPortal,
   resetPassword,
   saveCustomer,
@@ -241,6 +254,7 @@ export const api = {
   trackVisitor,
   updateBillStatus,
   verifyCustomerOtp,
+  verifyCustomerPayment,
   verifyPaystackPayment,
   verifyResetCode,
 };

@@ -471,6 +471,29 @@
             "type": "single_line_text",
             "template": {}
           }
+        },
+        {
+          "id": "fx1Apyor1Mq",
+          "sdkName": "recordType",
+          "definition": {
+            "name": "Record Type",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "6cGG",
+                  "label": "OTP",
+                  "color": "purple"
+                },
+                {
+                  "value": "ic2G",
+                  "label": "Session",
+                  "color": "orange"
+                }
+              ],
+              "disableColors": false
+            }
+          }
         }
       ]
     },
@@ -734,6 +757,24 @@
               "timeFormat": "12h",
               "displayTimeZone": false
             }
+          }
+        },
+        {
+          "id": "fvZQ5nLJMb1",
+          "sdkName": "meterNumber",
+          "definition": {
+            "name": "Meter Number",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fbdW1UjGpEj",
+          "sdkName": "paystackReference",
+          "definition": {
+            "name": "Paystack Reference",
+            "type": "single_line_text",
+            "template": {}
           }
         }
       ]

@@ -197,6 +197,7 @@ export type SmsVerificationCodesRecordType = {
   /** "Attempts". 0 decimal places, format: local (e.g. 1,000,000.50) */
   attempts?: number;
   meterNumber?: string;
+  recordType?: "OTP" | "Session" | string;
 };
 
 /** What you may write when creating or updating a record in the "SMS Verification Codes" table. */
@@ -207,6 +208,7 @@ export type SmsVerificationCodesRecordInput = {
   verified: string | boolean | null;
   attempts: string | number | null;
   meterNumber: string | null;
+  recordType: "OTP" | "Session" | string | null;
 };
 
 /** A record in the "Staff Credentials" table, as it is read back. */
@@ -248,6 +250,8 @@ export type PaymentsRecordType = {
   collectedBy?: string;
   /** "Payment Timestamp". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
   paymentTimestamp?: string;
+  meterNumber?: string;
+  paystackReference?: string;
 };
 
 /** What you may write when creating or updating a record in the "Payments" table. */
@@ -264,6 +268,8 @@ export type PaymentsRecordInput = {
   notes: string | null;
   collectedBy: string | null;
   paymentTimestamp: string | Date | null;
+  meterNumber: string | null;
+  paystackReference: string | null;
 };
 
 /** A record in the "App Versions" table, as it is read back. */

@@ -4,7 +4,7 @@ import { createEndpoint } from 'zitejs/backend';
 import { sendSms, OTP_SENDER_ID } from '../utils/sms';
 
 async function hashOtp(meterNumber: string, code: string): Promise<string> {
-  const secret = process.env.ZITE_MNOTIFY_API_KEY;
+  const secret = process.env.ZITE_CUSTOMER_OTP_SECRET;
   if (!secret) throw new Error('OTP signing secret is not configured.');
   const key = await crypto.subtle.importKey(
     'raw',
@@ -49,7 +49,7 @@ export default createEndpoint({
     const customer = matches.records[0];
     const phoneNumber = String(customer.phoneNumber).trim();
     const recentCodes = await zite.smsVerificationCodes.findAll({
-      filters: { phoneNumber, meterNumber },
+      filters: { phoneNumber, meterNumber, recordType: 'OTP' },
       limit: 50,
     });
     const recentlySent = recentCodes.records.some((record) => {
@@ -73,6 +73,7 @@ export default createEndpoint({
         expiresAt,
         verified: false,
         attempts: 0,
+        recordType: 'OTP',
       },
     });
 

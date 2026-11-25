@@ -71,6 +71,8 @@ export default createEndpoint({
     await zite.payments.create({
       record: {
         fullName: input.customerName,
+        meterNumber: '',
+        paystackReference: input.reference,
         housePlotNumber: input.customerLocation,
         phoneNumber: input.phoneNumber,
         amountPaid: amountGHS,

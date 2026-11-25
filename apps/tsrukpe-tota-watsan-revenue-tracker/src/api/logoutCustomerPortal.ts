@@ -19,7 +19,7 @@ export default createEndpoint({
   execute: async ({ input }) => {
     const tokenHash = await hashSessionToken(input.sessionToken);
     const sessions = await zite.smsVerificationCodes.findAll({
-      filters: { meterNumber: input.meterNumber.trim(), verified: true },
+      filters: { meterNumber: input.meterNumber.trim(), verified: true, recordType: 'Session' },
       limit: 100,
     });
     const session = sessions.records.find((record) => record.code === tokenHash);

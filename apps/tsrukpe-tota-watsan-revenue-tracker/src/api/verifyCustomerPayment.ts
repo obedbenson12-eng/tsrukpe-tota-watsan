@@ -99,7 +99,7 @@ export default createEndpoint({
           receiptNumber,
           paystackReference: input.reference,
           collectedBy: 'Customer Portal',
-          status: 'Processing',
+          status: 'Pending',
           notes: 'Paystack payment verified; bill allocation in progress.',
           paymentTimestamp: timestamp,
         },

@@ -23,14 +23,21 @@ async function hashOtp(meterNumber: string, code: string): Promise<string> {
     .join('');
 }
 
+function normalizePhone(phone: string): string {
+  let digits = phone.replace(/\\D/g, '');
+  if (digits.startsWith('00')) digits = digits.slice(2);
+  if (digits.startsWith('0') && digits.length === 10) digits = `233${digits.slice(1)}`;
+  return digits;
+}
+
 function maskPhone(phone: string): string {
   const digits = phone.replace(/\D/g, '');
   return digits.length < 7 ? 'your registered phone' : `${digits.slice(0, 3)}****${digits.slice(-3)}`;
 }
 
 export default createEndpoint({
-  description: 'Send a one-time account verification code to the phone number registered to a WATSAN customer meter.',
-  inputSchema: z.object({ meterNumber: z.string().trim().min(1).max(80) }),
+  description: 'Verify the phone number entered by a WATSAN customer against the number registered to their meter, then send a one-time code.',
+  inputSchema: z.object({ meterNumber: z.string().trim().min(1).max(80), phoneNumber: z.string().trim().min(7).max(25) }),
   outputSchema: z.object({
     success: z.boolean(),
     message: z.string(),
@@ -38,6 +45,7 @@ export default createEndpoint({
   }),
   execute: async ({ input }) => {
     const meterNumber = input.meterNumber.trim();
+    const enteredPhone = input.phoneNumber.trim();
     const matches = await zite.customers.findAll({ filters: { meterNumber }, limit: 2 });
     if (matches.records.length !== 1 || !matches.records[0].phoneNumber) {
       return {
@@ -48,6 +56,9 @@ export default createEndpoint({
 
     const customer = matches.records[0];
     const phoneNumber = String(customer.phoneNumber).trim();
+    if (normalizePhone(enteredPhone) !== normalizePhone(phoneNumber)) {
+      return { success: false, message: 'The phone number does not match the number registered with this meter. Please contact the WATSAN office to update your contact details.' };
+    }
     const recentCodes = await zite.smsVerificationCodes.findAll({
       filters: { phoneNumber, meterNumber, recordType: 'OTP' },
       limit: 50,

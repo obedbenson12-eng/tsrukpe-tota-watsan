@@ -14,12 +14,14 @@ import type { default as _GetAlertsEp } from '../src/api/getAlerts';
 import type { default as _GetAssistantAnswerEp } from '../src/api/getAssistantAnswer';
 import type { default as _GetCustomerBillEp } from '../src/api/getCustomerBill';
 import type { default as _GetCustomerBillSheetsEp } from '../src/api/getCustomerBillSheets';
+import type { default as _GetCustomerPortalDataEp } from '../src/api/getCustomerPortalData';
 import type { default as _GetCustomersEp } from '../src/api/getCustomers';
 import type { default as _GetOwingCustomersEp } from '../src/api/getOwingCustomers';
 import type { default as _GetPaymentsEp } from '../src/api/getPayments';
 import type { default as _GetReadingsEp } from '../src/api/getReadings';
 import type { default as _GetStatsEp } from '../src/api/getStats';
 import type { default as _InitializeChargeEp } from '../src/api/initializeCharge';
+import type { default as _LogoutCustomerPortalEp } from '../src/api/logoutCustomerPortal';
 import type { default as _ResetPasswordEp } from '../src/api/resetPassword';
 import type { default as _SaveCustomerEp } from '../src/api/saveCustomer';
 import type { default as _SaveReadingEp } from '../src/api/saveReading';
@@ -95,6 +97,11 @@ export type GetCustomerBillSheetsInputType = NonNullable<_GetCustomerBillSheetsC
 export type GetCustomerBillSheetsOutputType = Awaited<ReturnType<_GetCustomerBillSheetsCfg['execute']>>;
 export const getCustomerBillSheets = createCaller<GetCustomerBillSheetsInputType, GetCustomerBillSheetsOutputType>('getCustomerBillSheets');
 
+type _GetCustomerPortalDataCfg = typeof _GetCustomerPortalDataEp;
+export type GetCustomerPortalDataInputType = NonNullable<_GetCustomerPortalDataCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_GetCustomerPortalDataCfg['execute']>[0]['input'];
+export type GetCustomerPortalDataOutputType = Awaited<ReturnType<_GetCustomerPortalDataCfg['execute']>>;
+export const getCustomerPortalData = createCaller<GetCustomerPortalDataInputType, GetCustomerPortalDataOutputType>('getCustomerPortalData');
+
 type _GetCustomersCfg = typeof _GetCustomersEp;
 export type GetCustomersInputType = NonNullable<_GetCustomersCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_GetCustomersCfg['execute']>[0]['input'];
 export type GetCustomersOutputType = Awaited<ReturnType<_GetCustomersCfg['execute']>>;
@@ -124,6 +131,11 @@ type _InitializeChargeCfg = typeof _InitializeChargeEp;
 export type InitializeChargeInputType = NonNullable<_InitializeChargeCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_InitializeChargeCfg['execute']>[0]['input'];
 export type InitializeChargeOutputType = Awaited<ReturnType<_InitializeChargeCfg['execute']>>;
 export const initializeCharge = createCaller<InitializeChargeInputType, InitializeChargeOutputType>('initializeCharge');
+
+type _LogoutCustomerPortalCfg = typeof _LogoutCustomerPortalEp;
+export type LogoutCustomerPortalInputType = NonNullable<_LogoutCustomerPortalCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_LogoutCustomerPortalCfg['execute']>[0]['input'];
+export type LogoutCustomerPortalOutputType = Awaited<ReturnType<_LogoutCustomerPortalCfg['execute']>>;
+export const logoutCustomerPortal = createCaller<LogoutCustomerPortalInputType, LogoutCustomerPortalOutputType>('logoutCustomerPortal');
 
 type _ResetPasswordCfg = typeof _ResetPasswordEp;
 export type ResetPasswordInputType = NonNullable<_ResetPasswordCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_ResetPasswordCfg['execute']>[0]['input'];
@@ -209,12 +221,14 @@ export const api = {
   getAssistantAnswer,
   getCustomerBill,
   getCustomerBillSheets,
+  getCustomerPortalData,
   getCustomers,
   getOwingCustomers,
   getPayments,
   getReadings,
   getStats,
   initializeCharge,
+  logoutCustomerPortal,
   resetPassword,
   saveCustomer,
   saveReading,

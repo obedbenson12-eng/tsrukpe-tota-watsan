@@ -3,11 +3,22 @@ import { zite } from 'zitejs/db';
 import { createEndpoint } from 'zitejs/backend';
 import { sendSms, OTP_SENDER_ID } from '../utils/sms';
 
-async function hashCode(meterNumber: string, code: string): Promise<string> {
-  const value = `${meterNumber.trim().toUpperCase()}:${code}`;
-  const bytes = new TextEncoder().encode(value);
-  const digest = await crypto.subtle.digest('SHA-256', bytes);
-  return Array.from(new Uint8Array(digest))
+async function hashOtp(meterNumber: string, code: string): Promise<string> {
+  const secret = process.env.ZITE_MNOTIFY_API_KEY;
+  if (!secret) throw new Error('OTP signing secret is not configured.');
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  );
+  const signature = await crypto.subtle.sign(
+    'HMAC',
+    key,
+    new TextEncoder().encode(`${meterNumber.trim().toUpperCase()}:${code}`),
+  );
+  return Array.from(new Uint8Array(signature))
     .map((byte) => byte.toString(16).padStart(2, '0'))
     .join('');
 }
@@ -19,9 +30,7 @@ function maskPhone(phone: string): string {
 
 export default createEndpoint({
   description: 'Send a one-time account verification code to the phone number registered to a WATSAN customer meter.',
-  inputSchema: z.object({
-    meterNumber: z.string().trim().min(1),
-  }),
+  inputSchema: z.object({ meterNumber: z.string().trim().min(1).max(80) }),
   outputSchema: z.object({
     success: z.boolean(),
     message: z.string(),
@@ -29,17 +38,15 @@ export default createEndpoint({
   }),
   execute: async ({ input }) => {
     const meterNumber = input.meterNumber.trim();
-    const customer = await zite.customers.findOne({
-      filters: { meterNumber },
-    });
-
-    if (!customer || !customer.phoneNumber) {
+    const matches = await zite.customers.findAll({ filters: { meterNumber }, limit: 2 });
+    if (matches.records.length !== 1 || !matches.records[0].phoneNumber) {
       return {
         success: false,
         message: 'We could not send a code. Please check your meter number or contact the WATSAN office.',
       };
     }
 
+    const customer = matches.records[0];
     const phoneNumber = String(customer.phoneNumber).trim();
     const recentCodes = await zite.smsVerificationCodes.findAll({
       filters: { phoneNumber, meterNumber },
@@ -47,27 +54,22 @@ export default createEndpoint({
     });
     const recentlySent = recentCodes.records.some((record) => {
       if (!record.createdAt) return false;
-      return Date.now() - new Date(record.createdAt).getTime() < 60 * 1000;
+      const age = Date.now() - new Date(record.createdAt).getTime();
+      return age >= 0 && age < 60 * 1000;
     });
-
     if (recentlySent) {
-      return {
-        success: false,
-        message: 'Please wait one minute before requesting another code.',
-      };
+      return { success: false, message: 'Please wait one minute before requesting another code.' };
     }
 
     const random = new Uint32Array(1);
     crypto.getRandomValues(random);
     const code = String(100000 + (random[0] % 900000));
     const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString();
-    const codeHash = await hashCode(meterNumber, code);
-
     const otpRecord = await zite.smsVerificationCodes.create({
       record: {
         phoneNumber,
         meterNumber,
-        code: codeHash,
+        code: await hashOtp(meterNumber, code),
         expiresAt,
         verified: false,
         attempts: 0,
@@ -79,16 +81,9 @@ export default createEndpoint({
       `WATSAN account verification: Your code is ${code}. It expires in 5 minutes. Do not share it with anyone.`,
       OTP_SENDER_ID,
     );
-
     if (!sms.sent) {
-      await zite.smsVerificationCodes.update({
-        id: otpRecord.id,
-        record: { verified: true },
-      });
-      return {
-        success: false,
-        message: 'We could not send the verification code. Please try again later.',
-      };
+      await zite.smsVerificationCodes.update({ id: otpRecord.id, record: { verified: true } });
+      return { success: false, message: 'We could not send the verification code. Please try again later.' };
     }
 
     return {

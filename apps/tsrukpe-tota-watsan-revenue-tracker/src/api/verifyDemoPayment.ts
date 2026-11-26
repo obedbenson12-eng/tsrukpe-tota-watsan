@@ -46,6 +46,7 @@ export default createEndpoint({
       tx.currency !== 'GHS' ||
       !Number.isFinite(tx.amount) ||
       Number(tx.amount) <= 0 ||
+      Number(tx.amount) > 2700 ||
       metadata.source !== 'watsan_demo_portal' ||
       metadata.demoMode !== true ||
       metadata.meterNumber !== DEMO_METER ||

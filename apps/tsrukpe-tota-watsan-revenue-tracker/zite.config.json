@@ -4,9 +4,6 @@
     "ZITE_MNOTIFY_API_KEY": {
       "description": "mNotify API key for sending SMS messages to customers"
     },
-    "ZITE_CUSTOMER_OTP_SECRET": {
-      "description": "Dedicated secret used to HMAC-sign customer OTP codes. Use a long random value; do not reuse the mNotify API key."
-    },
     "ZITE_MNOTIFY_SENDER_ID": {
       "description": "mNotify sender ID shown to customers when receiving SMS (e.g. watsantota)"
     },

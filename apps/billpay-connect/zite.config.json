@@ -8,6 +8,9 @@
     }
   },
   "envVars": {
+    "ZITE_MNOTIFY_API_KEY": {
+      "description": "mNotify API key for sending SMS messages to customers"
+    },
     "ZITE_PAYSTACK_SECRET_KEY": {
       "description": "Paystack secret key for processing mobile money payments"
     }

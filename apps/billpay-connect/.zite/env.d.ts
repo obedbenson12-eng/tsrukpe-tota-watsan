@@ -9,7 +9,6 @@ declare namespace NodeJS {
     ZITE_MNOTIFY_API_KEY: string;
     /** Paystack secret key for processing mobile money payments */
     ZITE_PAYSTACK_SECRET_KEY: string;
-    ZITE_PAYSTACK_TEST_SECRET_KEY: string;
     [key: string]: string | undefined;
   }
 }

@@ -119,7 +119,7 @@ export default function BillingPage() {
         generateMeterFees({}).then(res => {
           if (res.generated > 0) {
             toast.success(
-              `Auto-generated GHC 2.00 meter fee for ${res.generated} inactive customer${res.generated !== 1 ? 's' : ''}`,
+              `Auto-generated GHC 2.00 meter fee for ${res.generated} inactive/disconnected customer${res.generated !== 1 ? 's' : ''}`,
               { duration: 6000 }
             );
             // Reload readings to show the new bills

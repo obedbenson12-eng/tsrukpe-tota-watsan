@@ -10,7 +10,9 @@
     "ZITE_PAYSTACK_SECRET_KEY": {
       "description": "Paystack Secret Key for processing MoMo payments and sending prompts to customer phones"
     },
-    "ZITE_PAYSTACK_TEST_SECRET_KEY": {}
+"ZITE_PAYSTACK_TEST_SECRET_KEY": {
+      "description": "Paystack TEST Secret Key used only for the DEMO-001 customer portal test-payment flow. Never use for live customers."
+    }
   },
   "seoSettings": {
     "title": "Tsrukpe Tota Watsan committee ",

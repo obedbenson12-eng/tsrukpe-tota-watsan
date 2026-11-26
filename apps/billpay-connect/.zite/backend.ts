@@ -114,7 +114,9 @@ declare global {
   namespace NodeJS {
     interface ProcessEnv {
       "ZITE_APP_URL": string;
+      "ZITE_MNOTIFY_API_KEY": string;
       "ZITE_PAYSTACK_SECRET_KEY": string;
+      "ZITE_PAYSTACK_TEST_SECRET_KEY": string;
     }
   }
 }

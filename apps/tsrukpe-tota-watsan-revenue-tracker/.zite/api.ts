@@ -22,7 +22,6 @@ import type { default as _GetReadingsEp } from '../src/api/getReadings';
 import type { default as _GetStatsEp } from '../src/api/getStats';
 import type { default as _InitializeChargeEp } from '../src/api/initializeCharge';
 import type { default as _InitializeCustomerPaymentEp } from '../src/api/initializeCustomerPayment';
-import type { default as _InitializeDemoPaymentEp } from '../src/api/initializeDemoPayment';
 import type { default as _LogoutCustomerPortalEp } from '../src/api/logoutCustomerPortal';
 import type { default as _ResetPasswordEp } from '../src/api/resetPassword';
 import type { default as _SaveCustomerEp } from '../src/api/saveCustomer';
@@ -37,7 +36,6 @@ import type { default as _TrackVisitorEp } from '../src/api/trackVisitor';
 import type { default as _UpdateBillStatusEp } from '../src/api/updateBillStatus';
 import type { default as _VerifyCustomerOtpEp } from '../src/api/verifyCustomerOtp';
 import type { default as _VerifyCustomerPaymentEp } from '../src/api/verifyCustomerPayment';
-import type { default as _VerifyDemoPaymentEp } from '../src/api/verifyDemoPayment';
 import type { default as _VerifyPaystackPaymentEp } from '../src/api/verifyPaystackPayment';
 import type { default as _VerifyResetCodeEp } from '../src/api/verifyResetCode';
 
@@ -141,11 +139,6 @@ export type InitializeCustomerPaymentInputType = NonNullable<_InitializeCustomer
 export type InitializeCustomerPaymentOutputType = Awaited<ReturnType<_InitializeCustomerPaymentCfg['execute']>>;
 export const initializeCustomerPayment = createCaller<InitializeCustomerPaymentInputType, InitializeCustomerPaymentOutputType>('initializeCustomerPayment');
 
-type _InitializeDemoPaymentCfg = typeof _InitializeDemoPaymentEp;
-export type InitializeDemoPaymentInputType = NonNullable<_InitializeDemoPaymentCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_InitializeDemoPaymentCfg['execute']>[0]['input'];
-export type InitializeDemoPaymentOutputType = Awaited<ReturnType<_InitializeDemoPaymentCfg['execute']>>;
-export const initializeDemoPayment = createCaller<InitializeDemoPaymentInputType, InitializeDemoPaymentOutputType>('initializeDemoPayment');
-
 type _LogoutCustomerPortalCfg = typeof _LogoutCustomerPortalEp;
 export type LogoutCustomerPortalInputType = NonNullable<_LogoutCustomerPortalCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_LogoutCustomerPortalCfg['execute']>[0]['input'];
 export type LogoutCustomerPortalOutputType = Awaited<ReturnType<_LogoutCustomerPortalCfg['execute']>>;
@@ -216,11 +209,6 @@ export type VerifyCustomerPaymentInputType = NonNullable<_VerifyCustomerPaymentC
 export type VerifyCustomerPaymentOutputType = Awaited<ReturnType<_VerifyCustomerPaymentCfg['execute']>>;
 export const verifyCustomerPayment = createCaller<VerifyCustomerPaymentInputType, VerifyCustomerPaymentOutputType>('verifyCustomerPayment');
 
-type _VerifyDemoPaymentCfg = typeof _VerifyDemoPaymentEp;
-export type VerifyDemoPaymentInputType = NonNullable<_VerifyDemoPaymentCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_VerifyDemoPaymentCfg['execute']>[0]['input'];
-export type VerifyDemoPaymentOutputType = Awaited<ReturnType<_VerifyDemoPaymentCfg['execute']>>;
-export const verifyDemoPayment = createCaller<VerifyDemoPaymentInputType, VerifyDemoPaymentOutputType>('verifyDemoPayment');
-
 type _VerifyPaystackPaymentCfg = typeof _VerifyPaystackPaymentEp;
 export type VerifyPaystackPaymentInputType = NonNullable<_VerifyPaystackPaymentCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_VerifyPaystackPaymentCfg['execute']>[0]['input'];
 export type VerifyPaystackPaymentOutputType = Awaited<ReturnType<_VerifyPaystackPaymentCfg['execute']>>;
@@ -253,7 +241,6 @@ export const api = {
   getStats,
   initializeCharge,
   initializeCustomerPayment,
-  initializeDemoPayment,
   logoutCustomerPortal,
   resetPassword,
   saveCustomer,
@@ -268,7 +255,6 @@ export const api = {
   updateBillStatus,
   verifyCustomerOtp,
   verifyCustomerPayment,
-  verifyDemoPayment,
   verifyPaystackPayment,
   verifyResetCode,
 };

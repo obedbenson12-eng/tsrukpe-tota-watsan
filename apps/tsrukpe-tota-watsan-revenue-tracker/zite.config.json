@@ -9,15 +9,12 @@
     },
     "ZITE_PAYSTACK_SECRET_KEY": {
       "description": "Paystack Secret Key for processing MoMo payments and sending prompts to customer phones"
-    },
-"ZITE_PAYSTACK_TEST_SECRET_KEY": {
-      "description": "Paystack TEST Secret Key used only for the DEMO-001 customer portal test-payment flow. Never use for live customers."
     }
   },
   "seoSettings": {
     "title": "Tsrukpe Tota Watsan committee ",
     "faviconUrl": "https://images.fillout.com/orgid-650474/flowpublicid-6zxgdaf1kb/widgetid-default/avAxFYXY1QHvMq4d11xxCM/file_0000000050d0722f9b6648763aaba678.png",
-    "description": " The Tsrukpe-Tota Water and Sanitation (WATSAN) is a community-based organization established to manage and deliver clean water supply and proper sanitation services to the residents of the Tsrukpe-Tota community. We are committed to ensuring every household has access to clean, safe water and a healthy environment.  Our Mission To provide affordable, reliable, and sustainable water and sanitation services to every member of the Tsrukpe-Tota community, ensuring improved health and quality of life for all residents.  A Tsrukpe-Tota community where every resident has consistent access to clean, safe water and proper sanitation — free from waterborne diseases and with a clean, healthy environment. Our Services Monthly Water Bill Collection New Water Connection Reconnection Services Sanitation Levy Collection Water Quality Monitoring Community Sanitation Programs Pipe Repair & Maintenance Revenue Transparency & Accountability  Tsrukpe Tota, North-Dayi District, Volta Region, Ghana watsancommitteetsrukpetota@gmail.com",
+    "description": " The Tsrukpe-Tota Water and Sanitation (WATSAN) is a community-based organization established to manage and deliver clean water supply and proper sanitation services to the residents of the Tsrukpe-Tota community. We are committed to ensuring every household has access to clean, safe water and a healthy environment.  Our Mission To provide affordable, reliable, and sustainable water and sanitation services to every member of the Tsrukpe-Tota community, ensuring improved health and quality of life for all residents.  A Tsrukpe-Tota community where every resident has consistent access to clean, safe water and proper sanitation \u2014 free from waterborne diseases and with a clean, healthy environment. Our Services Monthly Water Bill Collection New Water Connection Reconnection Services Sanitation Levy Collection Water Quality Monitoring Community Sanitation Programs Pipe Repair & Maintenance Revenue Transparency & Accountability  Tsrukpe Tota, North-Dayi District, Volta Region, Ghana watsancommitteetsrukpetota@gmail.com",
     "thumbnailUrl": "https://images.fillout.com/orgid-650474/flowpublicid-6zxgdaf1kb/widgetid-default/s4KMS61xwf8GLmEgtKLZ7z/file_0000000050d0722f9b6648763aaba678.png"
   },
   "pwaSettings": {

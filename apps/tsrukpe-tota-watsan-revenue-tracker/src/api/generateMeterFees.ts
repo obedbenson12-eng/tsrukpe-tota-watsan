@@ -19,12 +19,8 @@ export default createEndpoint({
     const now = new Date();
     const billingMonth = input.month || `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
 
-    // Inactive and Disconnected customers still receive the fixed monthly meter fee.
-    const [inactiveResult, disconnectedResult] = await Promise.all([
-      zite.customers.findAll({ filters: { status: 'Inactive' }, limit: 500 }),
-      zite.customers.findAll({ filters: { status: 'Disconnected' }, limit: 500 }),
-    ]);
-    const customers = [...inactiveResult.records, ...disconnectedResult.records];
+    // Every registered customer owes the fixed monthly meter fee, regardless of account status.
+    const { records: customers } = await zite.customers.findAll({ limit: 500 });
 
     if (customers.length === 0) {
       return { generated: 0, skipped: 0, skippedNames: [], generatedNames: [] };

@@ -11,6 +11,7 @@ declare namespace NodeJS {
     ZITE_MNOTIFY_SENDER_ID: string;
     /** Paystack Secret Key for processing MoMo payments and sending prompts to customer phones */
     ZITE_PAYSTACK_SECRET_KEY: string;
+    ZITE_ZITE_PAYSTACK_TEST_SECRET_KEY: string;
     [key: string]: string | undefined;
   }
 }

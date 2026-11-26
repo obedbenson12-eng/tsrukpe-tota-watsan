@@ -13,6 +13,7 @@
   "envVars": {
     "ZITE_MNOTIFY_API_KEY": {
       "description": "mNotify API key for sending SMS messages to customers"
-    }
+    },
+    "ZITE_ZITE_PAYSTACK_TEST_SECRET_KEY": {}
   }
 }

@@ -13,7 +13,8 @@
     },
     "ZITE_PAYSTACK_SECRET_KEY": {
       "description": "Paystack secret key for processing mobile money payments"
-    }
+    },
+    "ZITE_ZITE_PAYSTACK_TEST_SECRET_KEY": {}
   },
   "pwaSettings": {
     "icons": {

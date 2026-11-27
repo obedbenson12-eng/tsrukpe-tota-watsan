@@ -61,12 +61,16 @@ export default createEndpoint({
         email: paystackEmail,
         reference,
         currency: 'GHS',
+        // Return the customer to the Bolt demo/customer portal with Paystack's reference
+        // so the portal can verify the transaction and refresh the customer's bill.
+        callback_url: 'https://obedbenson12-eng.github.io/obedbenson12-eng/',
         metadata: {
           source: 'watsan_customer_portal',
           meterNumber,
           customerRecordId: customer.id,
           customerName: String(customer.fullName ?? ''),
           paymentType: 'Monthly Water Bill',
+          expectedAmountMinor: Math.round(input.amount * 100),
         },
       }),
     });

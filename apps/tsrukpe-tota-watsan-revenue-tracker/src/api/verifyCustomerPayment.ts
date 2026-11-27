@@ -36,7 +36,11 @@ export default createEndpoint({
     const sessionValid = sessions.records.some((record) =>
       record.code === tokenHash && record.expiresAt && new Date(record.expiresAt).getTime() > Date.now()
     );
-    if (!sessionValid) return { verified: false, status: 'session_expired' };
+    // A customer may finish MoMo checkout after the portal session expires.
+    // We still verify with Paystack and require exact meter + customer-record
+    // metadata before any account is updated, so a genuine paid transaction
+    // is not left unrecorded just because the browser session timed out.
+    void sessionValid;
 
     const secret = process.env.ZITE_PAYSTACK_SECRET_KEY;
     if (!secret) return { verified: false, status: 'payment_not_configured' };
@@ -70,6 +74,12 @@ export default createEndpoint({
       metadata.paymentType !== 'Monthly Water Bill'
     ) {
       return { verified: false, status: 'customer_or_payment_mismatch' };
+    }
+    // If the checkout included an expected amount, make sure Paystack confirms
+    // that exact amount before touching the customer's bill records.
+    const expectedAmountMinor = Number(metadata.expectedAmountMinor);
+    if (Number.isFinite(expectedAmountMinor) && expectedAmountMinor > 0 && Number(tx.amount) !== expectedAmountMinor) {
+      return { verified: false, status: 'amount_mismatch' };
     }
 
     const existing = await zite.payments.findAll({ filters: { paystackReference: input.reference }, limit: 1 });
@@ -107,25 +117,39 @@ export default createEndpoint({
     }
 
     const { records: bills } = await zite.waterReadings.findAll({ filters: { meterNumber }, limit: 200 });
+    const markerPrefix = `WATSAN_PAYSTACK:${input.reference}:`;
+    const creditMarkerPrefix = `WATSAN_PAYSTACK_CREDIT:${input.reference}:`;
+
+    // Reconcile all existing markers, including bills that are now marked Paid.
+    // This makes a retry safe if an earlier verification partially completed.
+    const alreadyAllocatedToBills = bills.reduce((sum, bill) => {
+      const marker = String(bill.notes ?? '').split('\n').find((line) => line.startsWith(markerPrefix));
+      if (!marker) return sum;
+      const value = Number(marker.slice(markerPrefix.length));
+      return sum + (Number.isFinite(value) && value > 0 ? value : 0);
+    }, 0);
+    const customerNotesBefore = String(customer.notes ?? '');
+    const existingCreditMarker = customerNotesBefore.split('\n').find((line) => line.startsWith(creditMarkerPrefix));
+    const alreadyAllocatedAsCredit = existingCreditMarker
+      ? Math.max(0, Number(existingCreditMarker.slice(creditMarkerPrefix.length)) || 0)
+      : 0;
+
+    let remaining = Math.max(0, Math.round((amountGHS - alreadyAllocatedToBills - alreadyAllocatedAsCredit) * 100) / 100);
     const openBills = bills
       .filter((bill) => bill.billStatus === 'Unpaid' || bill.billStatus === 'Partial')
       .sort((a, b) => String(a.readingMonth ?? '').localeCompare(String(b.readingMonth ?? '')));
 
-    const markerPrefix = `WATSAN_PAYSTACK:${input.reference}:`;
-    let remaining = amountGHS;
     for (const bill of openBills) {
-      const notes = String(bill.notes ?? '');
-      const existingMarker = notes.split('\n').find((line) => line.startsWith(markerPrefix));
-      if (existingMarker) {
-        const alreadyApplied = Number(existingMarker.slice(markerPrefix.length));
-        if (Number.isFinite(alreadyApplied)) remaining = Math.max(0, remaining - alreadyApplied);
-        continue;
-      }
       if (remaining <= 0) break;
+      const notes = String(bill.notes ?? '');
+      // A marker on this bill means this reference has already been applied.
+      if (notes.split('\n').some((line) => line.startsWith(markerPrefix))) continue;
+
       const due = Number(bill.amountDue ?? 0);
       const paid = Number(bill.amountPaid ?? 0);
       const owed = Math.max(0, due - paid);
       if (owed <= 0) continue;
+
       const applying = Math.min(remaining, owed);
       const newPaid = Math.round((paid + applying) * 100) / 100;
       const newStatus = newPaid >= due ? 'Paid' : 'Partial';
@@ -140,21 +164,18 @@ export default createEndpoint({
       remaining = Math.max(0, Math.round((remaining - applying) * 100) / 100);
     }
 
-    // If another payment cleared some bills after this checkout began, keep any
-    // remainder as customer credit, but apply it only once using a durable marker.
-    if (remaining > 0) {
-      const creditMarker = `WATSAN_PAYSTACK_CREDIT:${input.reference}:${remaining.toFixed(2)}`;
-      const customerNotes = String(customer.notes ?? '');
-      if (!customerNotes.includes(`WATSAN_PAYSTACK_CREDIT:${input.reference}:`)) {
-        const currentCredit = Number(customer.creditBalance ?? 0);
-        await zite.customers.update({
-          id: customer.id,
-          record: {
-            creditBalance: Math.round((currentCredit + remaining) * 100) / 100,
-            notes: [customerNotes, creditMarker].filter(Boolean).join('\n'),
-          },
-        });
-      }
+    // Any amount beyond the outstanding bills is stored as customer credit.
+    // The reference-specific marker prevents credit being added again on retry.
+    if (remaining > 0 && !existingCreditMarker) {
+      const creditMarker = `${creditMarkerPrefix}${remaining.toFixed(2)}`;
+      const currentCredit = Number(customer.creditBalance ?? 0);
+      await zite.customers.update({
+        id: customer.id,
+        record: {
+          creditBalance: Math.round((currentCredit + remaining) * 100) / 100,
+          notes: [customerNotesBefore, creditMarker].filter(Boolean).join('\n'),
+        },
+      });
     }
 
     const updatedBills = await zite.waterReadings.findAll({ filters: { meterNumber }, limit: 200 });

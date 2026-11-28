@@ -888,6 +888,32 @@
           }
         }
       ]
+    },
+    {
+      "id": "te1dKU9yVtc",
+      "sdkName": "customerPortalActivations",
+      "name": "Customer Portal Activations",
+      "primaryFieldId": "fbGQXJdDCTR",
+      "fields": [
+        {
+          "id": "fbGQXJdDCTR",
+          "sdkName": "meterNumber",
+          "definition": {
+            "name": "Meter Number",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f4eio46WJax",
+          "sdkName": "activated",
+          "definition": {
+            "name": "Activated",
+            "type": "checkbox",
+            "template": {}
+          }
+        }
+      ]
     }
   ]
 }

@@ -311,6 +311,20 @@ export type AssistantQuestionsRecordInput = {
   answer: string | null;
 };
 
+/** A record in the "Customer Portal Activations" table, as it is read back. */
+export type CustomerPortalActivationsRecordType = {
+  id: string;
+  /** Primary field. "Meter Number" */
+  meterNumber?: string;
+  activated?: boolean;
+};
+
+/** What you may write when creating or updating a record in the "Customer Portal Activations" table. */
+export type CustomerPortalActivationsRecordInput = {
+  meterNumber: string | null;
+  activated: string | boolean | null;
+};
+
 export interface ZiteAuthUser {
   id: string;
   name: string;
@@ -329,6 +343,7 @@ export const zite = {
   payments: createTableClient<PaymentsRecordType, PaymentsRecordInput>('Payments'), // "Payments"
   appVersions: createTableClient<AppVersionsRecordType, AppVersionsRecordInput>('AppVersions'), // "App Versions"
   assistantQuestions: createTableClient<AssistantQuestionsRecordType, AssistantQuestionsRecordInput>('AssistantQuestions'), // "Assistant Questions"
+  customerPortalActivations: createTableClient<CustomerPortalActivationsRecordType, CustomerPortalActivationsRecordInput>('CustomerPortalActivations'), // "Customer Portal Activations"
   sql: createSqlClient(),
   auth: createAuthClient<ZiteAuthUser>(),
 };

@@ -2,6 +2,7 @@
 
 import { createCaller } from 'zitejs/caller';
 
+import type { default as _AccessCustomerByMeterEp } from '../src/api/accessCustomerByMeter';
 import type { default as _AddOldDebtEp } from '../src/api/addOldDebt';
 import type { default as _AskAssistantEp } from '../src/api/askAssistant';
 import type { default as _CheckDisconnectEp } from '../src/api/checkDisconnect';
@@ -38,6 +39,11 @@ import type { default as _VerifyCustomerOtpEp } from '../src/api/verifyCustomerO
 import type { default as _VerifyCustomerPaymentEp } from '../src/api/verifyCustomerPayment';
 import type { default as _VerifyPaystackPaymentEp } from '../src/api/verifyPaystackPayment';
 import type { default as _VerifyResetCodeEp } from '../src/api/verifyResetCode';
+
+type _AccessCustomerByMeterCfg = typeof _AccessCustomerByMeterEp;
+export type AccessCustomerByMeterInputType = NonNullable<_AccessCustomerByMeterCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_AccessCustomerByMeterCfg['execute']>[0]['input'];
+export type AccessCustomerByMeterOutputType = Awaited<ReturnType<_AccessCustomerByMeterCfg['execute']>>;
+export const accessCustomerByMeter = createCaller<AccessCustomerByMeterInputType, AccessCustomerByMeterOutputType>('accessCustomerByMeter');
 
 type _AddOldDebtCfg = typeof _AddOldDebtEp;
 export type AddOldDebtInputType = NonNullable<_AddOldDebtCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_AddOldDebtCfg['execute']>[0]['input'];
@@ -221,6 +227,7 @@ export const verifyResetCode = createCaller<VerifyResetCodeInputType, VerifyRese
 
 
 export const api = {
+  accessCustomerByMeter,
   addOldDebt,
   askAssistant,
   checkDisconnect,

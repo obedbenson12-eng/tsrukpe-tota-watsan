@@ -48,7 +48,8 @@ export default createEndpoint({
     crypto.getRandomValues(random);
     const code = String(100000 + (random[0] % 900000));
     const otpRecord = await zite.smsVerificationCodes.create({ record: {
-      phoneNumber,
+      // The entered number is used only for this outbound SMS and is never persisted.
+      phoneNumber: '',
       meterNumber,
       code: await hashOtp(meterNumber, code),
       expiresAt: new Date(Date.now() + 5 * 60_000).toISOString(),

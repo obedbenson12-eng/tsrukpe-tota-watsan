@@ -24,19 +24,11 @@ export default createEndpoint({
     if (customers.records.length !== 1) return { verified: false, status: 'customer_not_found' };
     const customer = customers.records[0];
 
-    const tokenHash = await hashSessionToken(input.sessionToken);
-    const sessions = await zite.smsVerificationCodes.findAll({
-      filters: { meterNumber, verified: true, recordType: 'Session' },
-      limit: 100,
+    const activation = await zite.customerPortalActivations.findAll({
+      filters: { meterNumber, activated: true },
+      limit: 1,
     });
-    const sessionValid = sessions.records.some((record) =>
-      record.code === tokenHash && record.expiresAt && new Date(record.expiresAt).getTime() > Date.now()
-    );
-    // A customer may finish MoMo checkout after the portal session expires.
-    // We still verify with Paystack and require exact meter + customer-record
-    // metadata before any account is updated, so a genuine paid transaction
-    // is not left unrecorded just because the browser session timed out.
-    void sessionValid;
+    if (!activation.records.length) return { verified: false, status: 'meter_not_activated' };
 
     const secret = process.env.ZITE_PAYSTACK_SECRET_KEY;
     if (!secret) return { verified: false, status: 'payment_not_configured' };

@@ -220,20 +220,8 @@ export default function RecordsPage() {
         </div>
 
         {lastUpdated && (
-          <p className="text-xs text-muted-foreground mb-3">Last updated: {lastUpdated.toLocaleTimeString()}</p>
+          <p className="text-xs text-muted-foreground mb-4">Last updated: {lastUpdated.toLocaleTimeString()}</p>
         )}
-
-        {/* Total collected — always visible */}
-        <div className="sticky top-[68px] md:top-2 z-30 mb-4 rounded-2xl bg-primary text-primary-foreground shadow-lg px-5 py-4 flex items-center justify-between">
-          <div>
-            <p className="text-[11px] uppercase tracking-wider opacity-80">Total Amount Collected</p>
-            <p className="text-2xl font-black mt-0.5">GHC {totalFmt}</p>
-          </div>
-          <div className="text-right">
-            <p className="text-2xl font-bold">{filtered.length}</p>
-            <p className="text-[11px] opacity-80">transaction{filtered.length !== 1 ? 's' : ''}</p>
-          </div>
-        </div>
 
         {/* Filters */}
         <div className="space-y-2 mb-5">

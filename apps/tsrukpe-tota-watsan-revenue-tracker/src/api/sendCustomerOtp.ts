@@ -41,8 +41,12 @@ export default createEndpoint({
 
     const customer = customerResult.records[0];
     const phoneNumber = normalizeGhanaPhone(input.phoneNumber);
-    if (!phoneNumber) {
-      return { success: false, message: 'Enter a valid Ghana mobile number, for example 0241234567.' };
+    const registeredPhone = normalizeGhanaPhone(String(customer.phoneNumber ?? ''));
+    if (!registeredPhone) {
+      return { success: false, message: 'There is no valid mobile number registered for this account. Please contact WATSAN to update your customer record before activation.' };
+    }
+    if (!phoneNumber || phoneNumber !== registeredPhone) {
+      return { success: false, message: 'Enter the mobile number registered with WATSAN for this meter. Contact the office if it needs updating.' };
     }
 
     const recent = await zite.smsVerificationCodes.findAll({ filters: { meterNumber, recordType: 'OTP' }, limit: 50 });

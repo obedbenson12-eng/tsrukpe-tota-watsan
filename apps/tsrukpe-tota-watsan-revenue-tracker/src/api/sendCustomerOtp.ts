@@ -27,7 +27,7 @@ function normalizeGhanaPhone(value: string): string | null {
 }
 
 export default createEndpoint({
-  description: 'Send a customer portal OTP to the valid Ghana mobile number entered by the customer after confirming the meter number identifies one WATSAN customer record.',
+  description: 'Send a customer portal OTP to any valid Ghana phone number entered by the customer after confirming the meter number identifies one WATSAN customer record.',
   inputSchema: z.object({ meterNumber: z.string().trim().min(1).max(80), phoneNumber: z.string().trim().min(9).max(20) }),
   outputSchema: z.object({ success: z.boolean(), message: z.string(), maskedPhone: z.string().optional() }),
   execute: async ({ input }) => {
@@ -41,12 +41,8 @@ export default createEndpoint({
 
     const customer = customerResult.records[0];
     const phoneNumber = normalizeGhanaPhone(input.phoneNumber);
-    const registeredPhone = normalizeGhanaPhone(String(customer.phoneNumber ?? ''));
-    if (!registeredPhone) {
-      return { success: false, message: 'There is no valid mobile number registered for this account. Please contact WATSAN to update your customer record before activation.' };
-    }
-    if (!phoneNumber || phoneNumber !== registeredPhone) {
-      return { success: false, message: 'Enter the mobile number registered with WATSAN for this meter. Contact the office if it needs updating.' };
+    if (!phoneNumber) {
+      return { success: false, message: 'Enter a valid Ghana phone number in the format 0241234567 or +233241234567.' };
     }
 
     const recent = await zite.smsVerificationCodes.findAll({ filters: { meterNumber, recordType: 'OTP' }, limit: 50 });
@@ -88,7 +84,7 @@ export default createEndpoint({
 
     return {
       success: true,
-      message: 'Verification code sent to the mobile number you entered.',
+      message: 'Verification code sent to the phone number you entered.',
       maskedPhone: `+${phoneNumber.slice(0, 3)}****${phoneNumber.slice(-3)}`,
     };
   },

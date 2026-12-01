@@ -201,15 +201,12 @@ export default createEndpoint({
     if (billBalance <= 0.009 && String(customer.status ?? '').toLowerCase() === 'disconnected') {
       await zite.customers.update({ id: customer.id, record: { status: 'Active' } });
       customerReactivated = true;
-      const reconnectPhone = String(customer.phoneNumber ?? '').trim();
-      if (reconnectPhone.length >= 9) {
-        await sendSms(reconnectPhone, `${String(customer.fullName ?? 'Customer')}, your outstanding WATSAN bills have been settled and your account has been reactivated. Thank you, WATSAN.`);
-      }
     }
 
     const phone = String(customer.phoneNumber ?? '').trim();
     if (phone.length >= 9) {
-      await sendSms(phone, `${String(customer.fullName ?? 'Customer')}, your WATSAN payment of GHS ${amountGHS.toFixed(2)} has been confirmed. Receipt ${receiptNumber}. Outstanding balance: GHS ${billBalance.toFixed(2)}. Thank you, WATSAN.`);
+      const reconnectNotice = customerReactivated ? ' Your water connection has also been reactivated.' : '';
+      await sendSms(phone, `${String(customer.fullName ?? 'Customer')}, your WATSAN payment of GHS ${amountGHS.toFixed(2)} has been confirmed. Receipt ${receiptNumber}. Outstanding balance: GHS ${billBalance.toFixed(2)}.${reconnectNotice} Thank you, WATSAN.`);
     }
 
     return { verified: true, status: 'success', amount: amountGHS, receiptNumber, billBalance, customerReactivated };

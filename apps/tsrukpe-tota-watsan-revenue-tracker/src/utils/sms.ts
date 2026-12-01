@@ -13,7 +13,7 @@ export function formatGhanaPhone(phone: string): string {
   return /^0\d{9}$/.test(digits) ? digits : digits;
 }
 
-export const OTP_SENDER_ID = 'OTPwatsan';
+export const OTP_SENDER_ID = 'WATSANTOTA';
 
 export async function sendSms(
   to: string,

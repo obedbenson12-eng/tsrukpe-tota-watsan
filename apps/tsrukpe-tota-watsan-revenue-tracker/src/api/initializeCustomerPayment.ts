@@ -11,7 +11,6 @@ export default createEndpoint({
   description: 'Initialize a customer-portal water-bill payment after validating the meter session and outstanding balance.',
   inputSchema: z.object({
     meterNumber: z.string().trim().min(1).max(80),
-    sessionToken: z.string().regex(/^[a-f0-9]{64}$/i),
     amount: z.number().positive().max(100000),
   }),
   outputSchema: z.object({
@@ -26,15 +25,11 @@ export default createEndpoint({
     if (customers.records.length !== 1) return { success: false, error: 'Customer account not found.' };
     const customer = customers.records[0];
 
-    const tokenHash = await hashSessionToken(input.sessionToken);
-    const sessions = await zite.smsVerificationCodes.findAll({
-      filters: { meterNumber, verified: true, recordType: 'Session' },
-      limit: 100,
+    const activation = await zite.customerPortalActivations.findAll({
+      filters: { meterNumber, activated: true },
+      limit: 1,
     });
-    const sessionValid = sessions.records.some((record) =>
-      record.code === tokenHash && record.expiresAt && new Date(record.expiresAt).getTime() > Date.now()
-    );
-    if (!sessionValid) return { success: false, error: 'Your session has expired. Verify your meter number again.' };
+    if (!activation.records.length) return { success: false, error: 'This meter has not been activated.' };
 
     const { records: bills } = await zite.waterReadings.findAll({ filters: { meterNumber }, limit: 200 });
     const openBills = bills.filter((bill) => bill.billStatus === 'Unpaid' || bill.billStatus === 'Partial');

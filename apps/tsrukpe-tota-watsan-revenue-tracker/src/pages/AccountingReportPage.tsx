@@ -218,6 +218,42 @@ export default function AccountingReportPage() {
               <SummaryCard label="Collection Rate" value={`${grand.collectionRate}%`} variant="success" />
             </div>
 
+            {/* Income breakdown by type */}
+            <div className="bg-card border border-border rounded-2xl overflow-hidden shadow-sm mb-5">
+              <div className="px-4 py-3 bg-primary/5 border-b border-border">
+                <h3 className="text-xs font-bold text-foreground">All Money Received · by Type</h3>
+              </div>
+              {data.incomeBreakdown.length === 0 ? (
+                <p className="px-4 py-4 text-xs text-muted-foreground">No payments received in this period</p>
+              ) : (
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-border bg-muted/50">
+                      <th className="text-left px-4 py-2.5 font-bold text-foreground text-[11px]">Type</th>
+                      <th className="text-right px-3 py-2.5 font-bold text-foreground text-[11px]">Payments</th>
+                      <th className="text-right px-4 py-2.5 font-bold text-foreground text-[11px]">Amount (GHC)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.incomeBreakdown.map(b => (
+                      <tr key={b.type} className="border-b border-border last:border-0">
+                        <td className="px-4 py-2.5 font-semibold text-foreground text-[11px]">{b.type}</td>
+                        <td className="px-3 py-2.5 text-right text-muted-foreground text-[11px]">{b.count}</td>
+                        <td className="px-4 py-2.5 text-right font-semibold text-foreground text-[11px]">{b.total.toFixed(2)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot>
+                    <tr className="bg-primary/5 border-t-2 border-primary/20">
+                      <td className="px-4 py-2.5 font-extrabold text-foreground text-[11px]">TOTAL RECEIVED</td>
+                      <td className="px-3 py-2.5 text-right font-extrabold text-foreground text-[11px]">{data.incomeBreakdown.reduce((a, b) => a + b.count, 0)}</td>
+                      <td className="px-4 py-2.5 text-right font-extrabold text-primary text-[11px]">{data.incomeTotal.toFixed(2)}</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              )}
+            </div>
+
             {/* Collection progress */}
             <div className="bg-card rounded-xl border border-border p-4 mb-5 shadow-sm">
               <div className="flex items-center justify-between mb-2">
@@ -288,7 +324,7 @@ export default function AccountingReportPage() {
             )}
 
             <p className="text-[10px] text-muted-foreground text-center mt-4">
-              All amounts in Ghana Cedis (GHC) · Data sourced from Water Readings · For enquiries call +233591189163
+              All amounts in Ghana Cedis (GHC) · Data sourced from Water Readings &amp; Payments · For enquiries call +233591189163
             </p>
           </>
         ) : (

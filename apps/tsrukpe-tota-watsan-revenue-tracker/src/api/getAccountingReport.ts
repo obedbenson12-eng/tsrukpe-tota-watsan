@@ -31,6 +31,8 @@ export default createEndpoint({
       collectionRate: z.number(),
     }),
     availableMonths: z.array(z.string()),
+    incomeBreakdown: z.array(z.object({ type: z.string(), count: z.number(), total: z.number() })),
+    incomeTotal: z.number(),
   }),
   execute: async ({ input }) => {
     const { rows: monthRows } = await zite.sql({
@@ -118,6 +120,25 @@ export default createEndpoint({
       ? Math.round((grandTotal.totalCollected / grandTotal.totalBilled) * 1000) / 10
       : 0;
 
-    return { fromMonth: input.fromMonth, toMonth: input.toMonth, months, grandTotal, availableMonths };
+    // Every money received in the period, broken down by what it was for
+    const { rows: incomeRows } = await zite.sql({
+      query: `
+        SELECT COALESCE(NULLIF("paymentType", ''), 'Other') AS type,
+               COUNT(*) AS count, COALESCE(SUM("amountPaid"), 0) AS total
+        FROM "Payments"
+        WHERE "paymentDate" IS NOT NULL
+          AND COALESCE("paymentType", '') NOT IN ('OTP', 'Credit Applied')
+          AND COALESCE("status", 'Confirmed') = 'Confirmed'
+          AND to_char("paymentDate", 'YYYY-MM') >= $1
+          AND to_char("paymentDate", 'YYYY-MM') <= $2
+        GROUP BY 1
+        ORDER BY 3 DESC
+      `,
+      params: [input.fromMonth, input.toMonth],
+    });
+    const incomeBreakdown = incomeRows.map(r => ({ type: String(r.type), count: Number(r.count ?? 0), total: Number(r.total ?? 0) }));
+    const incomeTotal = incomeBreakdown.reduce((a, b) => a + b.total, 0);
+
+    return { incomeBreakdown, incomeTotal, fromMonth: input.fromMonth, toMonth: input.toMonth, months, grandTotal, availableMonths };
   },
 });

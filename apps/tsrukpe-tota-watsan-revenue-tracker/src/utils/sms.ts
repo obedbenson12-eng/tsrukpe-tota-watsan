@@ -41,6 +41,9 @@ export async function sendSms(
         message: message,
         is_schedule: false,
         schedule_date: '',
+        // mNotify requires this flag for OTP traffic and rejects OTPs
+        // sent without the OTP-specific message type.
+        ...(senderId === OTP_SENDER_ID ? { sms_type: 'otp' } : {}),
       }),
     });
   } catch (err) {

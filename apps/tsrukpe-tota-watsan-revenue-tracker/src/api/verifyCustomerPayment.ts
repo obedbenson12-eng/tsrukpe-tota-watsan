@@ -24,37 +24,6 @@ export default createEndpoint({
     if (customers.records.length !== 1) return { verified: false, status: 'customer_not_found' };
     const customer = customers.records[0];
 
-    const activation = await zite.customerPortalActivations.findAll({
-      filters: { meterNumber, activated: true },
-      limit: 1,
-    });
-    if (!activation.records.length) return { verified: false, status: 'meter_not_activated' };
-
-async function hashSessionToken(token: string): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
-  return Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, '0')).join('');
-}
-
-export default createEndpoint({
-  description: 'Verify a customer Paystack payment against its meter-bound metadata and allocate it once to that customer bills.',
-  inputSchema: z.object({
-    meterNumber: z.string().trim().min(1).max(80),
-    reference: z.string().min(8).max(120),
-  }),
-  outputSchema: z.object({
-    verified: z.boolean(),
-    status: z.string(),
-    amount: z.number().optional(),
-    receiptNumber: z.string().optional(),
-    billBalance: z.number().optional(),
-    customerReactivated: z.boolean().optional(),
-  }),
-  execute: async ({ input }) => {
-    const meterNumber = input.meterNumber.trim();
-    const customers = await zite.customers.findAll({ filters: { meterNumber }, limit: 2 });
-    if (customers.records.length !== 1) return { verified: false, status: 'customer_not_found' };
-    const customer = customers.records[0];
-
     const tokenHash = await hashSessionToken(input.sessionToken);
     const sessions = await zite.smsVerificationCodes.findAll({
       filters: { meterNumber, verified: true, recordType: 'Session' },

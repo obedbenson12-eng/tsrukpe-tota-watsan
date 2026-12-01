@@ -117,6 +117,7 @@ declare global {
       "ZITE_MNOTIFY_API_KEY": string;
       "ZITE_MNOTIFY_SENDER_ID": string;
       "ZITE_PAYSTACK_SECRET_KEY": string;
+      "ZITE_PAYSTACK_TEST_SECRET_KEY": string;
     }
   }
 }

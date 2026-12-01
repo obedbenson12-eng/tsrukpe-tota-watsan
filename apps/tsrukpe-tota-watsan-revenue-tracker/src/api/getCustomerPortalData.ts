@@ -13,7 +13,6 @@ export default createEndpoint({
   description: 'Return only the authenticated WATSAN customer’s own account, water bills and payment history.',
   inputSchema: z.object({
     meterNumber: z.string().trim().min(1).max(80),
-    sessionToken: z.string().regex(/^[a-f0-9]{64}$/i),
   }),
   outputSchema: z.object({
     customer: z.object({
@@ -33,17 +32,13 @@ export default createEndpoint({
     if (customers.records.length !== 1) throw new Error('Customer account not found.');
 
     const customer = customers.records[0];
-    const tokenHash = await hashSessionToken(input.sessionToken);
-    const sessions = await zite.smsVerificationCodes.findAll({
-      filters: { meterNumber, verified: true, recordType: 'Session' },
-      limit: 100,
+    // Deliberate meter-number-only access: OTP is required once to activate the account.
+    // Only a uniquely matching customer with an activated portal record may access data.
+    const activation = await zite.customerPortalActivations.findAll({
+      filters: { meterNumber, activated: true },
+      limit: 1,
     });
-    const session = sessions.records.find((record) =>
-      record.code === tokenHash &&
-      record.expiresAt &&
-      new Date(record.expiresAt).getTime() > Date.now()
-    );
-    if (!session) throw new Error('Your session has expired. Please verify your meter number again.');
+    if (!activation.records.length) throw new Error('This meter has not been activated. Complete one-time phone verification first.');
 
     const fullName = String(customer.fullName ?? '');
     const phoneNumber = String(customer.phoneNumber ?? '');

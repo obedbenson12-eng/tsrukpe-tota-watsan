@@ -24,8 +24,8 @@ export default createEndpoint({
   execute: async ({ input }) => {
     const meterNumber = input.meterNumber.trim();
     const customers = await zite.customers.findAll({ filters: { meterNumber }, limit: 2 });
-    if (customers.records.length !== 1 || String(customers.records[0].status ?? '').toLowerCase() !== 'active') {
-      return { activated: false, message: 'We could not find an active account for that meter number. Please check it or contact WATSAN.' };
+    if (customers.records.length !== 1) {
+      return { activated: false, message: 'We could not find a customer account for that meter number. Please check it or contact WATSAN.' };
     }
     const customer = customers.records[0];
     const activations = await zite.customerPortalActivations.findAll({ filters: { meterNumber, activated: true }, limit: 1 });

@@ -47,12 +47,29 @@ export default createEndpoint({
 
     const fullName = String(customer.fullName ?? '');
     const phoneNumber = String(customer.phoneNumber ?? '');
-    const [readingsResult, paymentsResult] = await Promise.all([
+    const [readingsResult, paymentsByMeter, legacyPaymentsByName] = await Promise.all([
       zite.waterReadings.findAll({ filters: { meterNumber }, limit: 200 }),
       zite.payments.findAll({ filters: { meterNumber }, limit: 200 }),
+      // Older staff-entered payments may have a blank Meter Number. Retrieve
+      // candidates by exact customer name, then require the exact registered
+      // phone number before including them in this authenticated account.
+      zite.payments.findAll({ filters: { fullName }, limit: 200 }),
     ]);
-    // Payment history is strictly scoped by meter number. Historical records
-    // without this field are intentionally omitted rather than guessed by name.
+    const paymentRecords = new Map<string, typeof paymentsByMeter.records[number]>();
+    for (const record of paymentsByMeter.records) paymentRecords.set(record.id, record);
+    for (const record of legacyPaymentsByName.records) {
+      const recordMeter = String(record.meterNumber ?? '').trim();
+      const recordPhone = String(record.phoneNumber ?? '').replace(/\D/g, '');
+      const customerPhone = phoneNumber.replace(/\D/g, '');
+      if (
+        recordMeter === meterNumber ||
+        (!recordMeter && fullName && String(record.fullName ?? '') === fullName &&
+          customerPhone.length >= 8 && recordPhone === customerPhone)
+      ) {
+        paymentRecords.set(record.id, record);
+      }
+    }
+    const customerPayments = Array.from(paymentRecords.values());
 
     return {
       customer: {
@@ -78,7 +95,7 @@ export default createEndpoint({
         billStatus: record.billStatus,
         notes: record.notes,
       })),
-      payments: paymentsResult.records.map((record) => ({
+      payments: customerPayments.map((record) => ({
         id: record.id,
         fullName: record.fullName,
         phoneNumber: record.phoneNumber,

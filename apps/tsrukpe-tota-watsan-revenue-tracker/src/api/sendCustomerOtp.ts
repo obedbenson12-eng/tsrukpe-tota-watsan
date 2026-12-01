@@ -12,11 +12,11 @@ async function hashOtp(meterNumber: string, code: string): Promise<string> {
 }
 
 function normalizeGhanaPhone(value: string): string | null {
-  let digits = value.replace(/\\D/g, '');
+  let digits = value.replace(/\D/g, '');
   if (digits.startsWith('00')) digits = digits.slice(2);
   if (digits.startsWith('0') && digits.length === 10) digits = `233${digits.slice(1)}`;
   if (digits.length === 9) digits = `233${digits}`;
-  return /^233\\d{9}$/.test(digits) ? digits : null;
+  return /^233\d{9}$/.test(digits) ? digits : null;
 }
 
 export default createEndpoint({

@@ -20,8 +20,8 @@ function normalizeGhanaPhone(value: string): string | null {
 }
 
 export default createEndpoint({
-  description: 'Send a customer portal OTP only to the phone number already registered on the matching WATSAN customer record.',
-  inputSchema: z.object({ meterNumber: z.string().trim().min(1).max(80) }),
+  description: 'Send a customer portal OTP to the phone number entered by the customer after verifying it matches the phone number registered on the matching WATSAN customer record.',
+  inputSchema: z.object({ meterNumber: z.string().trim().min(1).max(80), phoneNumber: z.string().trim().min(9).max(20) }),
   outputSchema: z.object({ success: z.boolean(), message: z.string(), maskedPhone: z.string().optional() }),
   execute: async ({ input }) => {
     const meterNumber = input.meterNumber.trim().toUpperCase();
@@ -33,10 +33,18 @@ export default createEndpoint({
     }
 
     const customer = customerResult.records[0];
-    const phoneNumber = normalizeGhanaPhone(String(customer.phoneNumber ?? ''));
-    if (!phoneNumber) {
+    const registeredPhone = normalizeGhanaPhone(String(customer.phoneNumber ?? ''));
+    const enteredPhone = normalizeGhanaPhone(input.phoneNumber);
+    if (!registeredPhone) {
       return { success: false, message: 'There is no valid mobile number registered for this account. Please contact WATSAN to update your customer record.' };
     }
+    if (!enteredPhone) {
+      return { success: false, message: 'Enter a valid Ghana mobile number, for example 0241234567.' };
+    }
+    if (enteredPhone !== registeredPhone) {
+      return { success: false, message: 'The phone number does not match the number registered to this meter. Please contact WATSAN if your number has changed.' };
+    }
+    const phoneNumber = enteredPhone;
 
     const recent = await zite.smsVerificationCodes.findAll({ filters: { meterNumber, recordType: 'OTP' }, limit: 50 });
     const now = Date.now();

@@ -12,11 +12,11 @@ async function hashOtp(meterNumber: string, code: string): Promise<string> {
 }
 
 function normalizeGhanaPhone(value: string): string | null {
-  let digits = value.replace(/\D/g, '');
+  let digits = value.replace(/\\D/g, '');
   if (digits.startsWith('00')) digits = digits.slice(2);
   if (digits.startsWith('233') && digits.length === 12) digits = `0${digits.slice(3)}`;
   if (digits.length === 9) digits = `0${digits}`;
-  return /^0\d{9}$/.test(digits) ? digits : null;
+  return /^0\\d{9}$/.test(digits) ? digits : null;
 }
 
 export default createEndpoint({
@@ -58,7 +58,6 @@ export default createEndpoint({
     );
     if (recentlySent) return { success: false, message: 'Please wait one minute before requesting another code.' };
 
-    // Expire old pending codes. Failed sends are not left pending and do not trigger the cooldown.
     for (const old of recent.records.filter((record) => record.verified === false)) {
       await zite.smsVerificationCodes.update({ id: old.id, record: { verified: true, phoneNumber: '', code: '' } });
     }
@@ -79,8 +78,9 @@ export default createEndpoint({
     const sms = await sendSms(phoneNumber, `Tsrukpe-Tota WATSAN: Your account verification code is ${code}. It expires in 5 minutes. Do not share it.`, OTP_SENDER_ID);
     if (!sms.sent) {
       await zite.smsVerificationCodes.update({ id: otpRecord.id, record: { verified: true, phoneNumber: '', code: '' } });
-      console.error('[Customer OTP] SMS delivery failed:', sms.error ?? 'Unknown mNotify error');
-      return { success: false, message: 'WATSAN could not send the SMS. Please try again shortly or contact the WATSAN office.' };
+      const reason = sms.error || 'Unknown mNotify error';
+      console.error('[Customer OTP] SMS delivery failed:', reason);
+      return { success: false, message: `SMS sending failed (${reason}). Please contact the WATSAN office if the problem continues.` };
     }
 
     return {

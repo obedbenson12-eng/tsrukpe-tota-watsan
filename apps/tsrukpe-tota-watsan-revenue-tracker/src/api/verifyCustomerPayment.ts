@@ -21,6 +21,7 @@ export default createEndpoint({
     amount: z.number().optional(),
     receiptNumber: z.string().optional(),
     billBalance: z.number().optional(),
+    customerReactivated: z.boolean().optional(),
   }),
   execute: async ({ input }) => {
     const meterNumber = input.meterNumber.trim();
@@ -91,9 +92,18 @@ export default createEndpoint({
 
     if (payment?.status === 'Confirmed') {
       const { records } = await zite.waterReadings.findAll({ filters: { meterNumber }, limit: 200 });
-      const balance = records.reduce((sum, bill) =>
-        sum + Math.max(0, Number(bill.amountDue ?? 0) - Number(bill.amountPaid ?? 0)), 0);
-      return { verified: true, status: 'already_recorded', amount: amountGHS, receiptNumber, billBalance: Math.round(balance * 100) / 100 };
+      const balance = Math.round(records.reduce((sum, bill) =>
+        sum + Math.max(0, Number(bill.amountDue ?? 0) - Number(bill.amountPaid ?? 0)), 0) * 100) / 100;
+      let customerReactivated = false;
+      if (balance <= 0.009 && String(customer.status ?? '').toLowerCase() === 'disconnected') {
+        await zite.customers.update({ id: customer.id, record: { status: 'Active' } });
+        customerReactivated = true;
+        const phone = String(customer.phoneNumber ?? '').trim();
+        if (phone.length >= 9) {
+          await sendSms(phone, `${String(customer.fullName ?? 'Customer')}, your outstanding WATSAN bills have been settled and your account has been reactivated. Thank you, WATSAN.`);
+        }
+      }
+      return { verified: true, status: 'already_recorded', amount: amountGHS, receiptNumber, billBalance: balance, customerReactivated };
     }
 
     if (!payment) {
@@ -187,11 +197,21 @@ export default createEndpoint({
       record: { status: 'Confirmed', notes: `Paystack ref: ${input.reference}. Payment verified and allocated.` },
     });
 
+    let customerReactivated = false;
+    if (billBalance <= 0.009 && String(customer.status ?? '').toLowerCase() === 'disconnected') {
+      await zite.customers.update({ id: customer.id, record: { status: 'Active' } });
+      customerReactivated = true;
+      const reconnectPhone = String(customer.phoneNumber ?? '').trim();
+      if (reconnectPhone.length >= 9) {
+        await sendSms(reconnectPhone, `${String(customer.fullName ?? 'Customer')}, your outstanding WATSAN bills have been settled and your account has been reactivated. Thank you, WATSAN.`);
+      }
+    }
+
     const phone = String(customer.phoneNumber ?? '').trim();
     if (phone.length >= 9) {
       await sendSms(phone, `${String(customer.fullName ?? 'Customer')}, your WATSAN payment of GHS ${amountGHS.toFixed(2)} has been confirmed. Receipt ${receiptNumber}. Outstanding balance: GHS ${billBalance.toFixed(2)}. Thank you, WATSAN.`);
     }
 
-    return { verified: true, status: 'success', amount: amountGHS, receiptNumber, billBalance };
+    return { verified: true, status: 'success', amount: amountGHS, receiptNumber, billBalance, customerReactivated };
   },
 });

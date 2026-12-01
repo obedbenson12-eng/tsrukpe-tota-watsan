@@ -58,19 +58,8 @@ export default createEndpoint({
 
     await zite.smsVerificationCodes.update({ id: currentCode.id, record: { verified: true, phoneNumber: '', code: '' } });
 
-    const sessionToken = createSessionToken();
-    const expiresAt = new Date(now + 90 * 24 * 60 * 60 * 1000).toISOString();
-    await zite.smsVerificationCodes.create({ record: {
-      phoneNumber: '',
-      meterNumber,
-      code: await hashSessionToken(sessionToken),
-      expiresAt,
-      verified: true,
-      attempts: 0,
-      recordType: 'Session',
-    }});
-
-    return { valid: true, message: 'Your WATSAN account is verified.', sessionToken, expiresAt, customer: {
+    // OTP is a one-time registration/activation step. Subsequent access is meter-number-only.
+    return { valid: true, message: 'Your WATSAN account is verified and activated.', customer: {
       fullName: String(customer.fullName ?? ''),
       meterNumber: String(customer.meterNumber ?? meterNumber),
     }};

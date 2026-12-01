@@ -3,10 +3,22 @@ import { zite } from 'zitejs/db';
 import { createEndpoint } from 'zitejs/backend';
 import { sendSms } from '../utils/sms';
 
-function generateMeterNumber(): string {
+async function meterTaken(meter: string, excludeId?: string): Promise<boolean> {
+  const res = await zite.sql({
+    query: `SELECT id FROM "customers" WHERE UPPER(TRIM("meterNumber")) = UPPER(TRIM($1)) LIMIT 5`,
+    params: [meter],
+  } as any);
+  return (res.rows as { id: string }[]).some((r) => r.id !== excludeId);
+}
+
+async function generateMeterNumber(): Promise<string> {
   const year = new Date().getFullYear();
-  const rand = Math.floor(1000 + Math.random() * 9000);
-  return `MT-${year}-${rand}`;
+  for (let i = 0; i < 50; i++) {
+    const rand = Math.floor(1000 + Math.random() * 9000);
+    const candidate = `MT-${year}-${rand}`;
+    if (!(await meterTaken(candidate))) return candidate;
+  }
+  throw new Error('Could not generate a unique meter number. Please enter one manually.');
 }
 
 export default createEndpoint({
@@ -34,6 +46,11 @@ export default createEndpoint({
     smsError: z.string().optional(),
   }),
   execute: async ({ input }) => {
+    const manualMeter = input.meterNumber?.trim();
+    if (manualMeter && (await meterTaken(manualMeter, input.id))) {
+      throw new Error(`Meter number ${manualMeter} is already assigned to another customer. Please use a different one.`);
+    }
+
     if (input.id) {
       const updated = await zite.customers.update({
         id: input.id,
@@ -55,7 +72,7 @@ export default createEndpoint({
       return { success: true, id: updated.id };
     }
 
-    const meterNumber = input.meterNumber?.trim() || generateMeterNumber();
+    const meterNumber = manualMeter || (await generateMeterNumber());
 
     const created = await zite.customers.create({
       record: {

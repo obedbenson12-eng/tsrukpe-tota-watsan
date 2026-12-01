@@ -10,17 +10,6 @@ async function hashOtp(meterNumber: string, code: string): Promise<string> {
   return Array.from(new Uint8Array(signature)).map((byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-async function hashSessionToken(token: string): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
-  return Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, '0')).join('');
-}
-
-function createSessionToken(): string {
-  const bytes = new Uint8Array(32);
-  crypto.getRandomValues(bytes);
-  return Array.from(bytes).map((byte) => byte.toString(16).padStart(2, '0')).join('');
-}
-
 export default createEndpoint({
   description: 'Verify a customer OTP, ensure the meter has one portal activation record, and issue an individual customer session.',
   inputSchema: z.object({ meterNumber: z.string().trim().min(1).max(80), code: z.string().regex(/^\d{6}$/) }),

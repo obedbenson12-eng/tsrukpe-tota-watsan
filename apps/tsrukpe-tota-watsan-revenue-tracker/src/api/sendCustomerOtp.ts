@@ -24,14 +24,10 @@ export default createEndpoint({
   inputSchema: z.object({ meterNumber: z.string().trim().min(1).max(80), phoneNumber: z.string().trim().min(9).max(25) }),
   outputSchema: z.object({ success: z.boolean(), message: z.string(), maskedPhone: z.string().optional() }),
   execute: async ({ input }) => {
-    const meterNumber = input.meterNumber.trim();
+    const meterNumber = input.meterNumber.trim().toUpperCase();
     const customerResult = await zite.customers.findAll({ filters: { meterNumber }, limit: 2 });
     if (customerResult.records.length !== 1) {
       return { success: false, message: 'We could not find a customer account for that meter number. Please check it or contact WATSAN.' };
-    }
-    const customer = customerResult.records[0] as any;
-    if (String(customer.status ?? '').toLowerCase() !== 'active') {
-      return { success: false, message: 'This WATSAN account is not currently eligible for online activation. Please contact WATSAN.' };
     }
     const activated = await zite.customerPortalActivations.findAll({ filters: { meterNumber, activated: true }, limit: 1 });
     if (activated.records.length) return { success: false, message: 'This account is already activated. Enter your meter number to access it.' };

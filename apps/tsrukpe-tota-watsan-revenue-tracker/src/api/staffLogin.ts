@@ -34,33 +34,7 @@ export default createEndpoint({
       filters: { username: input.username },
     });
 
-    // Auto-seed the original hardcoded account if no staff exist yet
-    if (!staff) {
-      const { records } = await zite.staffCredentials.findAll({ limit: 1 });
-      if (records.length === 0 && input.username === 'totawatsan' && input.password === 'Ernestanku') {
-        // First-time migration: create the default staff record
-        const now = new Date();
-        const expiry = new Date(now.getTime() + EXPIRY_DAYS * 24 * 60 * 60 * 1000);
-        staff = await zite.staffCredentials.create({
-          record: {
-            username: 'totawatsan',
-            passwordHash: simpleHash('Ernestanku'),
-            phoneNumber: '',
-            staffName: 'Admin',
-            isActive: true,
-          },
-        });
-        // Create password metadata
-        await zite.passwordMetadata.create({
-          record: {
-            userEmail: 'totawatsan',
-            lastChanged: now.toISOString(),
-            expiryDate: expiry.toISOString(),
-            warningSent: false,
-          },
-        });
-      }
-    }
+    // Never seed staff accounts with a public, hardcoded default password. Staff must be provisioned securely by an administrator.
 
     if (!staff) {
       return { success: false, expired: false, error: 'Invalid username or password.' };

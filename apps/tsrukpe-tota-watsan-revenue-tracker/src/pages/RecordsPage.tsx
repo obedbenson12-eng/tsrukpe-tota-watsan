@@ -113,7 +113,7 @@ export default function RecordsPage() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [offset, setOffset] = useState(0);
   const [hasMore, setHasMore] = useState(true);
-  const PAGE_SIZE = 50;
+  const PAGE_SIZE = 5000; // load every record so totals are complete straight away
 
   const load = useCallback(async () => {
     try {

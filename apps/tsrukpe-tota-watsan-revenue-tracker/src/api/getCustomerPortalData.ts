@@ -28,7 +28,7 @@ export default createEndpoint({
     payments: z.array(z.record(z.string(), z.unknown())),
   }),
   execute: async ({ input }) => {
-    const meterNumber = input.meterNumber.trim();
+    const meterNumber = input.meterNumber.trim().toUpperCase();
     const customers = await zite.customers.findAll({ filters: { meterNumber }, limit: 2 });
     if (customers.records.length !== 1) throw new Error('Customer account not found.');
 

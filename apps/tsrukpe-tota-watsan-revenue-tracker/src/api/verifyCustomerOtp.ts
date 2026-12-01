@@ -22,8 +22,8 @@ function createSessionToken(): string {
 }
 
 export default createEndpoint({
-  description: 'Verify the initial customer-selected phone OTP, activate the meter account, discard the phone number, and issue a portal session.',
-  inputSchema: z.object({ meterNumber: z.string().trim().min(1).max(80), code: z.string().regex(/^\d{6}$/) }),
+  description: 'Verify a customer OTP, ensure the meter has one portal activation record, and issue an individual customer session.',
+  inputSchema: z.object({ meterNumber: z.string().trim().min(1).max(80), code: z.string().regex(/^\\d{6}$/) }),
   outputSchema: z.object({
     valid: z.boolean(), message: z.string(), sessionToken: z.string().optional(), expiresAt: z.string().optional(),
     customer: z.object({ fullName: z.string(), meterNumber: z.string() }).optional(),
@@ -32,25 +32,30 @@ export default createEndpoint({
     const meterNumber = input.meterNumber.trim().toUpperCase();
     const customers = await zite.customers.findAll({ filters: { meterNumber }, limit: 2 });
     if (customers.records.length !== 1) {
-      return { valid: false, message: 'Invalid or expired activation code.' };
+      return { valid: false, message: 'Invalid or expired verification code. Please contact WATSAN if the meter number is correct.' };
     }
     const customer = customers.records[0];
-    const activation = await zite.customerPortalActivations.findAll({ filters: { meterNumber, activated: true }, limit: 1 });
-    if (activation.records.length) return { valid: false, message: 'This account has already been activated. Enter your meter number to access it.' };
 
     const now = Date.now();
     const { records } = await zite.smsVerificationCodes.findAll({ filters: { meterNumber, verified: false, recordType: 'OTP' }, limit: 50 });
-    const currentCode = records.filter((record) => record.expiresAt && new Date(record.expiresAt).getTime() > now)
+    const currentCode = records
+      .filter((record) => record.expiresAt && new Date(record.expiresAt).getTime() > now)
       .sort((a, b) => new Date(b.createdAt ?? 0).getTime() - new Date(a.createdAt ?? 0).getTime())[0];
-    if (!currentCode || Number(currentCode.attempts ?? 0) >= 5) return { valid: false, message: 'Invalid or expired code. Request a new code if needed.' };
+    if (!currentCode || Number(currentCode.attempts ?? 0) >= 5) {
+      return { valid: false, message: 'Invalid or expired code. Request a new code if needed.' };
+    }
 
     if (currentCode.code !== await hashOtp(meterNumber, input.code)) {
       await zite.smsVerificationCodes.update({ id: currentCode.id, record: { attempts: Number(currentCode.attempts ?? 0) + 1 } });
-      return { valid: false, message: 'Invalid or expired activation code.' };
+      return { valid: false, message: 'Invalid or expired verification code.' };
     }
 
-    // Persist activation by meter number only. The phone number used for this OTP is erased.
-    await zite.customerPortalActivations.bulkCreate({ records: [{ meterNumber, activated: true }], matchOn: ['meterNumber'] });
+    // An activation is created once per meter. Existing activated customers can still sign in later.
+    const activation = await zite.customerPortalActivations.findAll({ filters: { meterNumber, activated: true }, limit: 1 });
+    if (!activation.records.length) {
+      await zite.customerPortalActivations.bulkCreate({ records: [{ meterNumber, activated: true }], matchOn: ['meterNumber'] });
+    }
+
     await zite.smsVerificationCodes.update({ id: currentCode.id, record: { verified: true, phoneNumber: '', code: '' } });
 
     const sessionToken = createSessionToken();
@@ -65,8 +70,9 @@ export default createEndpoint({
       recordType: 'Session',
     }});
 
-    return { valid: true, message: 'Your WATSAN account is activated.', sessionToken, expiresAt, customer: {
-      fullName: String(customer.fullName ?? ''), meterNumber: String(customer.meterNumber ?? meterNumber),
+    return { valid: true, message: 'Your WATSAN account is verified.', sessionToken, expiresAt, customer: {
+      fullName: String(customer.fullName ?? ''),
+      meterNumber: String(customer.meterNumber ?? meterNumber),
     }};
   },
 });

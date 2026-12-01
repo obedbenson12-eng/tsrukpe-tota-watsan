@@ -34,10 +34,10 @@ export async function sendSms(
   }
 
   const url = `https://api.mnotify.com/api/sms/quick?key=${encodeURIComponent(apiKey)}`;
+  const isOtp = senderId === OTP_SENDER_ID;
 
-  let response: Response;
-  try {
-    response = await fetch(url, {
+  const submit = async (otpRoute: boolean): Promise<{ response: Response; responseText: string }> => {
+    const response = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -46,25 +46,50 @@ export async function sendSms(
         message,
         is_schedule: false,
         schedule_date: '',
-        ...(senderId === OTP_SENDER_ID ? { sms_type: 'otp' } : {}),
+        ...(otpRoute ? { sms_type: 'otp' } : {}),
       }),
     });
+    return { response, responseText: await response.text() };
+  };
+
+  let result: { response: Response; responseText: string };
+  try {
+    result = await submit(isOtp);
   } catch (err) {
     console.error('[SMS] Network error:', err);
     return { sent: false, error: 'Network error' };
   }
 
-  const responseText = await response.text();
-  console.log('[SMS] mNotify HTTP response:', response.status, responseText);
+  console.log('[SMS] mNotify HTTP response:', result.response.status, result.responseText);
+
+  // mNotify's OTP route debits the main wallet. If that route explicitly
+  // rejects the campaign for insufficient wallet funds, retry once through
+  // the standard SMS-credit route. The message remains an app-generated OTP;
+  // only the provider billing route changes. A 402 means the first request
+  // was rejected, so this retry does not duplicate a successfully sent SMS.
+  if (
+    isOtp &&
+    result.response.status === 402 &&
+    /insufficient wallet balance/i.test(result.responseText)
+  ) {
+    console.warn('[SMS] OTP wallet charge rejected; retrying once using standard SMS credits.');
+    try {
+      result = await submit(false);
+      console.log('[SMS] mNotify standard-credit fallback response:', result.response.status, result.responseText);
+    } catch (err) {
+      console.error('[SMS] Standard-credit fallback network error:', err);
+      return { sent: false, error: 'Network error during SMS-credit fallback' };
+    }
+  }
 
   try {
-    const parsed = JSON.parse(responseText);
-    if (response.ok && parsed.status === 'success') return { sent: true };
-    const detail = parsed.message || parsed.code || responseText.slice(0, 200);
-    console.error('[SMS] mNotify rejected request:', response.status, detail);
-    return { sent: false, error: `mNotify HTTP ${response.status}: ${detail}` };
+    const parsed = JSON.parse(result.responseText);
+    if (result.response.ok && parsed.status === 'success') return { sent: true };
+    const detail = parsed.message || parsed.code || result.responseText.slice(0, 200);
+    console.error('[SMS] mNotify rejected request:', result.response.status, detail);
+    return { sent: false, error: `mNotify HTTP ${result.response.status}: ${detail}` };
   } catch {
-    console.error('[SMS] mNotify unexpected response:', response.status, responseText);
-    return { sent: false, error: `mNotify HTTP ${response.status}: unexpected response` };
+    console.error('[SMS] mNotify unexpected response:', result.response.status, result.responseText);
+    return { sent: false, error: `mNotify HTTP ${result.response.status}: unexpected response` };
   }
 }

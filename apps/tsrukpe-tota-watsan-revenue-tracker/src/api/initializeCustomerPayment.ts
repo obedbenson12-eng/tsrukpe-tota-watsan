@@ -61,6 +61,10 @@ export default createEndpoint({
         email: paystackEmail,
         reference,
         currency: 'GHS',
+        // Keep the amount denominated in Ghana cedis while allowing cardholders
+        // abroad to pay with eligible Visa/Mastercard cards. International card
+        // acceptance must also be enabled for the WATSAN merchant in Paystack.
+        channels: ['card', 'mobile_money'],
         // Return the customer to the Bolt demo/customer portal with Paystack's reference
         // so the portal can verify the transaction and refresh the customer's bill.
         callback_url: 'https://obedbenson12-eng.github.io/obedbenson12-eng/',

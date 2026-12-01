@@ -23,7 +23,7 @@ function createSessionToken(): string {
 
 export default createEndpoint({
   description: 'Verify a customer OTP, ensure the meter has one portal activation record, and issue an individual customer session.',
-  inputSchema: z.object({ meterNumber: z.string().trim().min(1).max(80), code: z.string().regex(/^\\d{6}$/) }),
+  inputSchema: z.object({ meterNumber: z.string().trim().min(1).max(80), code: z.string().regex(/^\d{6}$/) }),
   outputSchema: z.object({
     valid: z.boolean(), message: z.string(), sessionToken: z.string().optional(), expiresAt: z.string().optional(),
     customer: z.object({ fullName: z.string(), meterNumber: z.string() }).optional(),

@@ -59,7 +59,7 @@ export default createEndpoint({
     await zite.smsVerificationCodes.update({ id: currentCode.id, record: { verified: true, phoneNumber: '', code: '' } });
 
     const sessionToken = createSessionToken();
-    const expiresAt = new Date(now + 12 * 60 * 60 * 1000).toISOString();
+    const expiresAt = new Date(now + 90 * 24 * 60 * 60 * 1000).toISOString();
     await zite.smsVerificationCodes.create({ record: {
       phoneNumber: '',
       meterNumber,

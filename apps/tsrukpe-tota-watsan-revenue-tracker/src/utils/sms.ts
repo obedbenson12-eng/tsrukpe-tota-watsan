@@ -1,14 +1,16 @@
 /**
  * Shared mNotify SMS utility for sending SMS messages to Ghana phone numbers.
- * Uses mNotify v2 API at api.mnotify.com
+ * Uses the mNotify BMS quick-SMS endpoint.
+ *
+ * mNotify's published Ghana OTP example uses local format (024xxxxxxx),
+ * so normalize all accepted Ghana formats to 0XXXXXXXXX before submission.
  */
-
 export function formatGhanaPhone(phone: string): string {
-  let cleaned = phone.replace(/[\s\-()]/g, '');
-  if (cleaned.startsWith('+233')) cleaned = cleaned.slice(1);
-  else if (cleaned.startsWith('0')) cleaned = '233' + cleaned.slice(1);
-  else if (!cleaned.startsWith('233')) cleaned = '233' + cleaned;
-  return cleaned;
+  let digits = phone.replace(/\D/g, '');
+  if (digits.startsWith('00')) digits = digits.slice(2);
+  if (digits.startsWith('233') && digits.length === 12) digits = '0' + digits.slice(3);
+  else if (digits.length === 9) digits = '0' + digits;
+  return /^0\d{9}$/.test(digits) ? digits : digits;
 }
 
 export const OTP_SENDER_ID = 'OTPwatsan';
@@ -27,6 +29,9 @@ export async function sendSms(
   }
 
   const phone = formatGhanaPhone(to);
+  if (!/^0\d{9}$/.test(phone)) {
+    return { sent: false, error: 'Invalid Ghana recipient number format' };
+  }
 
   const url = `https://api.mnotify.com/api/sms/quick?key=${encodeURIComponent(apiKey)}`;
 
@@ -38,11 +43,9 @@ export async function sendSms(
       body: JSON.stringify({
         recipient: [phone],
         sender: senderId,
-        message: message,
+        message,
         is_schedule: false,
         schedule_date: '',
-        // mNotify requires this flag for OTP traffic and rejects OTPs
-        // sent without the OTP-specific message type.
         ...(senderId === OTP_SENDER_ID ? { sms_type: 'otp' } : {}),
       }),
     });
@@ -52,17 +55,16 @@ export async function sendSms(
   }
 
   const responseText = await response.text();
-  console.log('[SMS] mNotify response:', responseText);
+  console.log('[SMS] mNotify HTTP response:', response.status, responseText);
 
   try {
     const parsed = JSON.parse(responseText);
-    if (parsed.status === 'success') {
-      return { sent: true };
-    }
-    console.error('[SMS] mNotify error:', parsed.message || parsed.code);
-    return { sent: false, error: `mNotify: ${parsed.message || JSON.stringify(parsed)}` };
+    if (response.ok && parsed.status === 'success') return { sent: true };
+    const detail = parsed.message || parsed.code || responseText.slice(0, 200);
+    console.error('[SMS] mNotify rejected request:', response.status, detail);
+    return { sent: false, error: `mNotify HTTP ${response.status}: ${detail}` };
   } catch {
-    console.error('[SMS] mNotify unexpected response:', responseText);
-    return { sent: false, error: `mNotify unexpected response: ${responseText.slice(0, 200)}` };
+    console.error('[SMS] mNotify unexpected response:', response.status, responseText);
+    return { sent: false, error: `mNotify HTTP ${response.status}: unexpected response` };
   }
 }

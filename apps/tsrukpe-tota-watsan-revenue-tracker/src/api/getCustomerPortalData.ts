@@ -2,13 +2,6 @@ import { z } from 'zod';
 import { zite } from 'zitejs/db';
 import { createEndpoint } from 'zitejs/backend';
 
-async function hashSessionToken(token: string): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
-  return Array.from(new Uint8Array(digest))
-    .map((byte) => byte.toString(16).padStart(2, '0'))
-    .join('');
-}
-
 export default createEndpoint({
   description: 'Return only the authenticated WATSAN customer’s own account, water bills and payment history.',
   inputSchema: z.object({

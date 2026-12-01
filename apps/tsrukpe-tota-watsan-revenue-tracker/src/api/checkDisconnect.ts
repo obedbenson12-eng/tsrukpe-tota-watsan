@@ -27,7 +27,7 @@ export default createEndpoint({
           SUM(GREATEST(0, COALESCE(wr."amountDue", 0) - COALESCE(wr."amountPaid", 0))) AS "totalOwed"
         FROM "Customers" c
         JOIN "WaterReadings" wr ON wr."customerName" = c."fullName"
-        WHERE c."status" = 'Active'
+        WHERE c."status" = 'Active' AND COALESCE(c."connectionType", '') <> 'Standpipe'
           AND c."fullName" = $1
           AND (wr."billStatus" = 'Unpaid' OR wr."billStatus" = 'Partial')
           AND (wr."notes" IS NULL OR (
@@ -51,7 +51,7 @@ export default createEndpoint({
           SUM(GREATEST(0, COALESCE(wr."amountDue", 0) - COALESCE(wr."amountPaid", 0))) AS "totalOwed"
         FROM "Customers" c
         JOIN "WaterReadings" wr ON wr."customerName" = c."fullName"
-        WHERE c."status" = 'Active'
+        WHERE c."status" = 'Active' AND COALESCE(c."connectionType", '') <> 'Standpipe'
           AND (wr."billStatus" = 'Unpaid' OR wr."billStatus" = 'Partial')
           AND (wr."notes" IS NULL OR (
             wr."notes" NOT LIKE '%Old debt from manual records%'

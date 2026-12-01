@@ -20,7 +20,8 @@ export default createEndpoint({
     const billingMonth = input.month || `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
 
     // Every registered customer owes the fixed monthly meter fee, regardless of account status.
-    const { records: customers } = await zite.customers.findAll({ limit: 500 });
+    const { records: allCustomers } = await zite.customers.findAll({ limit: 500 });
+    const customers = allCustomers.filter((c) => c.connectionType !== 'Standpipe');
 
     if (customers.length === 0) {
       return { generated: 0, skipped: 0, skippedNames: [], generatedNames: [] };

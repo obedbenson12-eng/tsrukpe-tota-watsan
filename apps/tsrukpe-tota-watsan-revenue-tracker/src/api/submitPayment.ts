@@ -203,9 +203,10 @@ export default createEndpoint({
 
     // Use input phone number, or look it up from the customer record
     let smsPhone = input.phoneNumber?.trim() ?? '';
+    const payer = await zite.customers.findOne({ filters: { fullName: input.fullName } });
+    const isStandpipe = payer?.connectionType === 'Standpipe';
     if (smsPhone.length < 9) {
-      const cust = await zite.customers.findOne({ filters: { fullName: input.fullName } });
-      smsPhone = cust?.phoneNumber?.trim() ?? '';
+      smsPhone = payer?.phoneNumber?.trim() ?? '';
     }
 
     if (smsPhone.length >= 9) {
@@ -234,6 +235,20 @@ export default createEndpoint({
         smsMessage += ` Credit balance: GHC ${creditBalance.toFixed(2)}.`;
       }
       if (customerReactivated) smsMessage += ` Connection reactivated.`;
+      if (isStandpipe) {
+        const { rows } = await zite.sql({
+          query: `SELECT "readingMonth", "grossAmount", "sellerCommission" FROM "WaterReadings"
+                  WHERE "customerName" = $1 AND COALESCE("sellerCommission", 0) > 0
+                  ORDER BY "readingMonth" DESC NULLS LAST, created_at DESC LIMIT 1`,
+          params: [input.fullName],
+        });
+        const last = rows[0] as any;
+        if (last) {
+          const m = new Date(String(last.readingMonth).slice(0, 10) + 'T00:00:00').toLocaleDateString('en-GH', { month: 'long', year: 'numeric' });
+          smsMessage = smsMessage.replace(`${input.fullName}, `, `Standpipe ${input.fullName}, `) +
+            ` ${m}: water sold GHC ${Number(last.grossAmount).toFixed(2)}, your 20% commission GHC ${Number(last.sellerCommission).toFixed(2)}.`;
+        }
+      }
       smsMessage += ` For enquiries call +233591189163. Thank you, WATSAN.`;
 
       const result = await sendSms(smsPhone, smsMessage);

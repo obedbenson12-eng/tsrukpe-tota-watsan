@@ -87,6 +87,7 @@ export default createEndpoint({
 
     for (const [name, bills] of grouped) {
       const cust = custMap.get(name);
+      if (cust?.connectionType === 'Standpipe') continue;
       const billItems = bills
         .sort((a, b) => a.readingMonth.localeCompare(b.readingMonth))
         .map(b => ({

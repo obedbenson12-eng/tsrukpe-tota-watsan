@@ -12,11 +12,11 @@ async function hashOtp(meterNumber: string, code: string): Promise<string> {
 }
 
 function normalizeGhanaPhone(value: string): string | null {
-  let digits = value.replace(/\\D/g, '');
+  let digits = value.replace(/\D/g, '');
   if (digits.startsWith('00')) digits = digits.slice(2);
   if (digits.startsWith('233') && digits.length === 12) digits = `0${digits.slice(3)}`;
   if (digits.length === 9) digits = `0${digits}`;
-  if (!/^0\\d{9}$/.test(digits)) return null;
+  if (!/^0\d{9}$/.test(digits)) return null;
 
   // Ghana mobile prefixes. 025 is limited to the 0256/0257 ranges.
   const prefix = digits.slice(0, 3);

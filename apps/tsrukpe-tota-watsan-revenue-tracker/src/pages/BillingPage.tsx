@@ -95,8 +95,7 @@ export default function BillingPage() {
     try {
       const [r, c] = await Promise.all([getReadings({}), getCustomers({})]);
       setReadings(r.readings);
-      setCustomers(c.customers);
-
+      setCustomers(c.customers.filter(x => x.connectionType !== 'Standpipe'));
       // Background auto-disconnection check — skip if recently checked (avoids rate limits)
       const lastCheck = sessionStorage.getItem('lastDisconnectCheck');
       const now = Date.now();
@@ -304,6 +303,9 @@ export default function BillingPage() {
             <p className="text-muted-foreground text-sm mt-0.5">1 unit = GHC {RATE}.00 + GHC {METER_FEE}.00 meter fee · Track meter readings & bills</p>
           </div>
           <div className="flex gap-1.5 flex-wrap justify-end">
+            <Button onClick={() => navigate('/standpipes')} variant="outline" size="sm" className="font-semibold flex items-center gap-1.5 text-xs">
+              <Gauge size={13} /> Standpipes
+            </Button>
             <Button onClick={() => navigate('/accounting-report')} variant="outline" size="sm" className="font-semibold flex items-center gap-1.5 border-primary/30 text-primary hover:bg-primary/5 text-xs">
               <TrendingUp size={13} /> Report
             </Button>

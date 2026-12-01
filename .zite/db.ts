@@ -113,7 +113,7 @@ export type CustomersRecordType = {
   location?: string;
   phoneNumber?: string;
   email?: string;
-  connectionType?: "Domestic" | "Commercial" | "Institutional" | string;
+  connectionType?: "Domestic" | "Commercial" | "Institutional" | "Standpipe" | string;
   status?: "Active" | "Inactive" | "Disconnected" | string;
   meterNumber?: string;
   /** "Date Registered". Date-only field (YYYY-MM-DD string), null when unset, display as "local" format */
@@ -132,7 +132,7 @@ export type CustomersRecordInput = {
   location: string | null;
   phoneNumber: string | null;
   email: string | null;
-  connectionType: "Domestic" | "Commercial" | "Institutional" | string | null;
+  connectionType: "Domestic" | "Commercial" | "Institutional" | "Standpipe" | string | null;
   status: "Active" | "Inactive" | "Disconnected" | string | null;
   meterNumber: string | null;
   dateRegistered: string | Date | null;
@@ -167,6 +167,10 @@ export type WaterReadingsRecordType = {
   notes?: string;
   /** "Amount Paid". 2 decimal places, format: local (e.g. 1,000,000.50) */
   amountPaid?: number;
+  /** "Gross Amount". Value is a raw number; display as currency with symbol "GHC", 2 decimal places, format: local (e.g. 1,000,000.50) */
+  grossAmount?: number;
+  /** "Seller Commission". Value is a raw number; display as currency with symbol "GHC", 2 decimal places, format: local (e.g. 1,000,000.50) */
+  sellerCommission?: number;
 };
 
 /** What you may write when creating or updating a record in the "Water Readings" table. */
@@ -183,6 +187,8 @@ export type WaterReadingsRecordInput = {
   recordedBy: string | null;
   notes: string | null;
   amountPaid: string | number | null;
+  grossAmount: string | number | null;
+  sellerCommission: string | number | null;
 };
 
 /** A record in the "SMS Verification Codes" table, as it is read back. */

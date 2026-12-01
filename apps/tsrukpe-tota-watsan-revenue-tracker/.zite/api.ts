@@ -20,6 +20,7 @@ import type { default as _GetCustomersEp } from '../src/api/getCustomers';
 import type { default as _GetOwingCustomersEp } from '../src/api/getOwingCustomers';
 import type { default as _GetPaymentsEp } from '../src/api/getPayments';
 import type { default as _GetReadingsEp } from '../src/api/getReadings';
+import type { default as _GetStandpipeReadingsEp } from '../src/api/getStandpipeReadings';
 import type { default as _GetStatsEp } from '../src/api/getStats';
 import type { default as _InitializeChargeEp } from '../src/api/initializeCharge';
 import type { default as _InitializeCustomerPaymentEp } from '../src/api/initializeCustomerPayment';
@@ -27,6 +28,8 @@ import type { default as _LogoutCustomerPortalEp } from '../src/api/logoutCustom
 import type { default as _ResetPasswordEp } from '../src/api/resetPassword';
 import type { default as _SaveCustomerEp } from '../src/api/saveCustomer';
 import type { default as _SaveReadingEp } from '../src/api/saveReading';
+import type { default as _SaveStandpipeEp } from '../src/api/saveStandpipe';
+import type { default as _SaveStandpipeReadingEp } from '../src/api/saveStandpipeReading';
 import type { default as _SendCustomerOtpEp } from '../src/api/sendCustomerOtp';
 import type { default as _SendDisconnectionOtpEp } from '../src/api/sendDisconnectionOtp';
 import type { default as _SendHolidayGreetingsEp } from '../src/api/sendHolidayGreetings';
@@ -130,6 +133,11 @@ export type GetReadingsInputType = NonNullable<_GetReadingsCfg['inputSchema']> e
 export type GetReadingsOutputType = Awaited<ReturnType<_GetReadingsCfg['execute']>>;
 export const getReadings = createCaller<GetReadingsInputType, GetReadingsOutputType>('getReadings');
 
+type _GetStandpipeReadingsCfg = typeof _GetStandpipeReadingsEp;
+export type GetStandpipeReadingsInputType = NonNullable<_GetStandpipeReadingsCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_GetStandpipeReadingsCfg['execute']>[0]['input'];
+export type GetStandpipeReadingsOutputType = Awaited<ReturnType<_GetStandpipeReadingsCfg['execute']>>;
+export const getStandpipeReadings = createCaller<GetStandpipeReadingsInputType, GetStandpipeReadingsOutputType>('getStandpipeReadings');
+
 type _GetStatsCfg = typeof _GetStatsEp;
 export type GetStatsInputType = NonNullable<_GetStatsCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_GetStatsCfg['execute']>[0]['input'];
 export type GetStatsOutputType = Awaited<ReturnType<_GetStatsCfg['execute']>>;
@@ -164,6 +172,16 @@ type _SaveReadingCfg = typeof _SaveReadingEp;
 export type SaveReadingInputType = NonNullable<_SaveReadingCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_SaveReadingCfg['execute']>[0]['input'];
 export type SaveReadingOutputType = Awaited<ReturnType<_SaveReadingCfg['execute']>>;
 export const saveReading = createCaller<SaveReadingInputType, SaveReadingOutputType>('saveReading');
+
+type _SaveStandpipeCfg = typeof _SaveStandpipeEp;
+export type SaveStandpipeInputType = NonNullable<_SaveStandpipeCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_SaveStandpipeCfg['execute']>[0]['input'];
+export type SaveStandpipeOutputType = Awaited<ReturnType<_SaveStandpipeCfg['execute']>>;
+export const saveStandpipe = createCaller<SaveStandpipeInputType, SaveStandpipeOutputType>('saveStandpipe');
+
+type _SaveStandpipeReadingCfg = typeof _SaveStandpipeReadingEp;
+export type SaveStandpipeReadingInputType = NonNullable<_SaveStandpipeReadingCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_SaveStandpipeReadingCfg['execute']>[0]['input'];
+export type SaveStandpipeReadingOutputType = Awaited<ReturnType<_SaveStandpipeReadingCfg['execute']>>;
+export const saveStandpipeReading = createCaller<SaveStandpipeReadingInputType, SaveStandpipeReadingOutputType>('saveStandpipeReading');
 
 type _SendCustomerOtpCfg = typeof _SendCustomerOtpEp;
 export type SendCustomerOtpInputType = NonNullable<_SendCustomerOtpCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_SendCustomerOtpCfg['execute']>[0]['input'];
@@ -245,6 +263,7 @@ export const api = {
   getOwingCustomers,
   getPayments,
   getReadings,
+  getStandpipeReadings,
   getStats,
   initializeCharge,
   initializeCustomerPayment,
@@ -252,6 +271,8 @@ export const api = {
   resetPassword,
   saveCustomer,
   saveReading,
+  saveStandpipe,
+  saveStandpipeReading,
   sendCustomerOtp,
   sendDisconnectionOtp,
   sendHolidayGreetings,

@@ -118,6 +118,11 @@
                   "value": "gnZ3",
                   "label": "Institutional",
                   "color": "purple"
+                },
+                {
+                  "value": "5nnK",
+                  "label": "Standpipe",
+                  "color": "gray"
                 }
               ],
               "disableColors": false
@@ -385,6 +390,32 @@
             "template": {
               "numberFormat": "local",
               "decimalPlaces": 2
+            }
+          }
+        },
+        {
+          "id": "fx5T8pdjNnp",
+          "sdkName": "grossAmount",
+          "definition": {
+            "name": "Gross Amount",
+            "type": "currency",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 2,
+              "currencySymbol": "GHC"
+            }
+          }
+        },
+        {
+          "id": "fuuJ9J7eKnf",
+          "sdkName": "sellerCommission",
+          "definition": {
+            "name": "Seller Commission",
+            "type": "currency",
+            "template": {
+              "numberFormat": "local",
+              "decimalPlaces": 2,
+              "currencySymbol": "GHC"
             }
           }
         }

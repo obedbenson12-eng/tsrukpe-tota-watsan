@@ -1,7 +1,7 @@
 import { Link, useLocation } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import {
-  ChevronLeft, ChevronRight, Home, Users, Droplets, Wallet, Receipt,
+  ChevronLeft, ChevronRight, Home, Users, Droplets, Droplet, Wallet, Receipt,
   History, AlertCircle, FileText, LogOut, Sun, Moon, Menu, X, Bot,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
@@ -14,6 +14,7 @@ const navLinks = [
   { href: '/portal', label: 'Home', icon: Home },
   { href: '/customers', label: 'Customers', icon: Users },
   { href: '/billing', label: 'Water Billing', icon: Droplets },
+  { href: '/standpipes', label: 'Standpipes', icon: Droplet },
   { href: '/pay', label: 'Collect Revenue', icon: Wallet },
   { href: '/records', label: 'Payment Records', icon: Receipt },
   { href: '/history', label: 'Customer History', icon: History },

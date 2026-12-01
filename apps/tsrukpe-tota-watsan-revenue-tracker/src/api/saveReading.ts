@@ -30,6 +30,13 @@ export default createEndpoint({
   execute: async ({ input }) => {
     const units = Math.max(0, input.currentReading - input.previousReading);
 
+    if (!input.id) {
+      const target = await zite.customers.findOne({ filters: { fullName: input.customerName } });
+      if (target?.connectionType === 'Standpipe') {
+        throw new Error('This is a standpipe. Record its reading on the Standpipes page so the 20% seller commission is applied.');
+      }
+    }
+
     // Check if a meter fee bill already exists for this customer + month
     const { records: existing } = await zite.waterReadings.findAll({
       filters: {

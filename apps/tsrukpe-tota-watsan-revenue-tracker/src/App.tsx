@@ -40,6 +40,7 @@ const BillSheetsPage      = lazyWithReload(() => import('./pages/BillSheetsPage'
 const OwingCustomersPage  = lazyWithReload(() => import('./pages/OwingCustomersPage'));
 const AssistantPage       = lazyWithReload(() => import('./pages/AssistantPage'));
 const AccountingReportPage = lazyWithReload(() => import('./pages/AccountingReportPage'));
+const StandpipesPage      = lazyWithReload(() => import('./pages/StandpipesPage'));
 
 function PageSpinner() {
   return (
@@ -74,6 +75,7 @@ function ProtectedLayout() {
               <Route path="/records" element={<RecordsPage />} />
               <Route path="/customers" element={<CustomersPage />} />
               <Route path="/billing" element={<BillingPage />} />
+              <Route path="/standpipes" element={<StandpipesPage />} />
               <Route path="/history" element={<CustomerHistoryPage />} />
               <Route path="/bill-sheets" element={<BillSheetsPage />} />
               <Route path="/owing" element={<OwingCustomersPage />} />

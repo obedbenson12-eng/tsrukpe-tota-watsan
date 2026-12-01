@@ -122,6 +122,30 @@ export default createEndpoint({
     });
     const totalCustomers = safeNum(uniqueCustRows[0]?.total);
 
+    const { rows: incomeRows } = await zite.sql({
+      query: `
+        SELECT COALESCE(NULLIF("paymentType", ''), 'Other') AS type,
+               COUNT(*) AS count, COALESCE(SUM("amountPaid"), 0) AS total
+        FROM "Payments"
+        WHERE "paymentDate" IS NOT NULL
+          AND COALESCE("paymentType", '') NOT IN ('OTP', 'Credit Applied')
+          AND COALESCE("status", 'Confirmed') = 'Confirmed'
+          AND to_char("paymentDate", 'YYYY-MM') >= $1
+          AND to_char("paymentDate", 'YYYY-MM') <= $2
+        GROUP BY 1 ORDER BY 3 DESC
+      `,
+      params: [input.fromMonth, input.toMonth],
+    });
+    const income = incomeRows.map(r => ({ type: String(r.type), count: safeNum(r.count), total: safeNum(r.total) }));
+    const incomeTotal = income.reduce((a, b) => a + b.total, 0);
+    const incomeCount = income.reduce((a, b) => a + b.count, 0);
+    const incomeTableRows = income.map((b, i) => `
+      <tr class="${i % 2 === 0 ? 'even' : 'odd'}">
+        <td class="name">${escapeHtml(b.type)}</td>
+        <td class="num">${b.count}</td>
+        <td class="num" style="font-weight:700;">${b.total.toFixed(2)}</td>
+      </tr>`).join('');
+
     const avgBill = grand.billCount > 0 ? grand.billed / grand.billCount : 0;
     const avgCollectedPerBill = grand.billCount > 0 ? grand.totalCollected / grand.billCount : 0;
 
@@ -258,6 +282,14 @@ export default createEndpoint({
       <div class="label">Collection Rate</div>
     </div>
   </div>
+
+  <!-- All money received by type -->
+  <p class="section-title">All Money Received by Type</p>
+  <table>
+    <thead><tr><th>Type</th><th class="num">Payments</th><th class="num">Amount (GHC)</th></tr></thead>
+    <tbody>${incomeTableRows || '<tr><td colspan="3">No payments received in this period</td></tr>'}</tbody>
+    <tfoot><tr><td>TOTAL RECEIVED</td><td class="num">${incomeCount}</td><td class="num">${incomeTotal.toFixed(2)}</td></tr></tfoot>
+  </table>
 
   <!-- Detailed Summary -->
   <p class="section-title">Report Summary</p>

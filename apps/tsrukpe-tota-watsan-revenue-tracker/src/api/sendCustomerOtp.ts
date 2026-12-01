@@ -16,7 +16,14 @@ function normalizeGhanaPhone(value: string): string | null {
   if (digits.startsWith('00')) digits = digits.slice(2);
   if (digits.startsWith('233') && digits.length === 12) digits = `0${digits.slice(3)}`;
   if (digits.length === 9) digits = `0${digits}`;
-  return /^0\\d{9}$/.test(digits) ? digits : null;
+  if (!/^0\\d{9}$/.test(digits)) return null;
+
+  // Ghana mobile prefixes. 025 is limited to the 0256/0257 ranges.
+  const prefix = digits.slice(0, 3);
+  const validPrefix = ['020', '023', '024', '026', '027', '028', '050', '053', '054', '055', '056', '057', '058', '059'].includes(prefix)
+    || digits.startsWith('0256')
+    || digits.startsWith('0257');
+  return validPrefix ? digits : null;
 }
 
 export default createEndpoint({

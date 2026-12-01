@@ -29,7 +29,7 @@ export default createEndpoint({
     customer: z.object({ fullName: z.string(), meterNumber: z.string() }).optional(),
   }),
   execute: async ({ input }) => {
-    const meterNumber = input.meterNumber.trim();
+    const meterNumber = input.meterNumber.trim().toUpperCase();
     const customers = await zite.customers.findAll({ filters: { meterNumber }, limit: 2 });
     if (customers.records.length !== 1) {
       return { valid: false, message: 'Invalid or expired activation code.' };

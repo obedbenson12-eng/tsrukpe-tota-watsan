@@ -15,6 +15,8 @@ export default createEndpoint({
       phoneNumber: z.string().optional(),
       status: z.string().optional(),
       creditBalance: z.number().optional(),
+      createdAt: z.string().optional(),
+      activatedAt: z.string().optional(),
     }),
     water_readings: z.array(z.record(z.string(), z.unknown())),
     payments: z.array(z.record(z.string(), z.unknown())),
@@ -33,6 +35,7 @@ export default createEndpoint({
     });
     if (!activation.records.length) throw new Error('This meter has not been activated. Complete one-time phone verification first.');
 
+    const activationRecord = activation.records[0];
     const fullName = String(customer.fullName ?? '');
     const phoneNumber = String(customer.phoneNumber ?? '');
     const [readingsResult, paymentsByMeter, legacyPaymentsByName] = await Promise.all([
@@ -67,6 +70,8 @@ export default createEndpoint({
         phoneNumber: phoneNumber || undefined,
         status: customer.status ? String(customer.status) : undefined,
         creditBalance: customer.creditBalance == null ? undefined : Number(customer.creditBalance),
+        createdAt: customer.createdAt ? new Date(customer.createdAt).toISOString() : undefined,
+        activatedAt: activationRecord?.createdAt ? new Date(activationRecord.createdAt).toISOString() : undefined,
       },
       water_readings: readingsResult.records.map((record) => ({
         id: record.id,

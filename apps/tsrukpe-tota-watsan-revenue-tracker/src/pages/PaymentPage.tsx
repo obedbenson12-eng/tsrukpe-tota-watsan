@@ -50,7 +50,19 @@ async function printReceipt(s: SuccessData, formattedDateTime: string) {
     ['Date & Time', formattedDateTime, false],
   ].map(([l, v, blue]) => `<tr style="border-bottom:1px solid #e5e7eb;"><td style="padding:8px 0;color:#666;font-size:13px;width:150px;">${l}</td><td style="padding:8px 0;font-weight:${blue ? '700' : '600'};font-size:13px;${blue ? 'color:#1e3a8a;' : ''}">${v}</td></tr>`).join('');
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8"/><title>Receipt #${s.receiptNumber}</title>
-<style>${printBaseStyle()} body{max-width:520px;margin:0 auto;padding:28px 32px;}</style></head><body>
+<style>${printBaseStyle()}
+@page{size:A4 portrait;margin:12mm}
+html{width:100%;background:#eef2f7}
+body{width:794px;min-height:1123px;max-width:none;margin:20px auto;padding:52px 58px;background:#fff;box-shadow:0 4px 24px rgba(15,35,65,.12)}
+@media print{
+  html{width:auto;background:#fff}
+  body{width:auto;min-height:0;max-width:none;margin:0;padding:0;box-shadow:none}
+  *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+}
+@media screen and (max-width:820px){
+  body{width:100%;min-height:0;margin:0;padding:24px 20px;box-shadow:none}
+}
+</style></head><body>
 <div class="watermark">WATSAN</div>${printBanner(logoSrc)}
 <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:16px;"><tr>
   <td><div style="font-size:15px;font-weight:900;color:#1e3a8a;text-transform:uppercase;letter-spacing:1.5px;">Payment Receipt</div></td>
@@ -64,7 +76,7 @@ async function printReceipt(s: SuccessData, formattedDateTime: string) {
 <div style="border-top:1px solid #e5e7eb;padding-top:12px;text-align:center;font-size:10px;color:#aaa;line-height:1.8;">
   <p>Thank you for your payment.</p><p>This is an official receipt from Tsrukpe-Tota Water &amp; Sanitation (WATSAN).</p>
 </div></body></html>`;
-  openPrintWindow(html, 580, 820);
+  openPrintWindow(html, 900, 1200);
 }
 
 export default function PaymentPage() {

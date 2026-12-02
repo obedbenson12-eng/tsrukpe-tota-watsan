@@ -57,14 +57,19 @@ export async function printRegistrationForm(customer: Customer) {
 <title>Registration Form — ${customer.fullName}</title>
 <style>
   * { box-sizing:border-box; margin:0; padding:0; }
+  @page { size: A4 portrait; margin: 12mm; }
+  html { width: 100%; background: #eef2f7; }
   body {
     font-family: Arial, Helvetica, sans-serif;
-    font-size: 11.5px;
+    font-size: 12px;
     color: #111;
     background: #fff;
-    padding: 30px 36px;
-    max-width: 740px;
-    margin: 0 auto;
+    width: 794px;
+    min-height: 1123px;
+    padding: 42px 48px;
+    max-width: none;
+    margin: 20px auto;
+    box-shadow: 0 4px 24px rgba(15, 35, 65, .12);
   }
 
   /* ── Header ── */
@@ -186,8 +191,27 @@ export async function printRegistrationForm(customer: Customer) {
   .page-break { page-break-before: always; padding-top: 28px; }
 
   @media print {
-    body { padding:16px 22px; }
+    html { width: auto; background: #fff; }
+    body {
+      width: auto;
+      min-height: 0;
+      max-width: none;
+      margin: 0;
+      padding: 0;
+      box-shadow: none;
+      font-size: 12px;
+    }
+    .page-break { break-before: page; page-break-before: always; padding-top: 0; }
     * { -webkit-print-color-adjust:exact !important; print-color-adjust:exact !important; }
+  }
+  @media screen and (max-width: 820px) {
+    body {
+      width: 100%;
+      min-height: 0;
+      margin: 0;
+      padding: 22px 18px;
+      box-shadow: none;
+    }
   }
 </style>
 </head>

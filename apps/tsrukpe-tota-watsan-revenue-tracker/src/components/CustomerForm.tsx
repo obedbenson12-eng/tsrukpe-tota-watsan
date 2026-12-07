@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect } from 'react';
-import { saveCustomer, checkGpsAddress, getCustomerBill, GetCustomersOutputType } from 'zitejs/api';
+import { saveCustomer, checkAreaCode, checkGpsAddress, getCustomerBill, GetCustomersOutputType } from 'zitejs/api';
 import { Input } from '@project/components/ui/input';
 import { Label } from '@project/components/ui/label';
 import { Button } from '@project/components/ui/button';
@@ -198,6 +198,13 @@ export default function CustomerForm({ customer, onSaved, onCancel, deferSave }:
   const doSave = async () => {
     setLoading(true);
     try {
+      if (isNew && form.areaCode?.trim()) {
+        const chk = await checkAreaCode({ areaCode: form.areaCode });
+        if (chk.taken) {
+          toast.error(`Area code ${form.areaCode.trim()} is already registered to ${chk.takenBy}. Please use a different area code.`);
+          return;
+        }
+      }
       if (isNew && deferSave) {
         // Don't save yet — pass form data back to parent for fee payment first
         onSaved({ ...form, meterNumber: form.meterNumber, id: '', creditBalance: 0 } as any);
@@ -209,8 +216,9 @@ export default function CustomerForm({ customer, onSaved, onCancel, deferSave }:
       if (isNew && res.meterNumber) setAssignedMeter(res.meterNumber);
       onSaved({ ...form, meterNumber: finalMeter, id: res.id, creditBalance: customer?.creditBalance ?? 0 } as any);
       toast.success(customer ? 'Customer updated!' : 'Customer added successfully!');
-    } catch {
-      toast.error('Failed to save customer.');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      toast.error(/already (registered|assigned)/i.test(msg) ? msg : 'Failed to save customer.');
     } finally {
       setLoading(false);
     }

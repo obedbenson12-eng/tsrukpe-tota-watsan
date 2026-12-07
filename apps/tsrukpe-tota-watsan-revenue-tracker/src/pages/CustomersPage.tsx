@@ -122,7 +122,7 @@ export default function CustomersPage() {
 
       // Print registration form
       setTimeout(() => printRegistrationForm(finalCustomer), 400);
-    } catch { toast.error('Failed to process. Try again.'); }
+    } catch (err) { const m = err instanceof Error ? err.message : ''; toast.error(/already (registered|assigned)/i.test(m) ? m : 'Failed to process. Try again.'); }
     finally { setOtpVerifying(false); setFeeLoading(false); }
   };
 

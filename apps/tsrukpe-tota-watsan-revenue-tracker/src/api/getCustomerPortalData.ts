@@ -70,8 +70,8 @@ export default createEndpoint({
         phoneNumber: phoneNumber || undefined,
         status: customer.status ? String(customer.status) : undefined,
         creditBalance: customer.creditBalance == null ? undefined : Number(customer.creditBalance),
-        createdAt: customer.createdAt ? new Date(customer.createdAt).toISOString() : undefined,
-        activatedAt: activationRecord?.createdAt ? new Date(activationRecord.createdAt).toISOString() : undefined,
+        createdAt: (customer as any).createdAt ? new Date((customer as any).createdAt).toISOString() : undefined,
+        activatedAt: (activationRecord as any)?.createdAt ? new Date((activationRecord as any).createdAt).toISOString() : undefined,
       },
       water_readings: readingsResult.records.map((record) => ({
         id: record.id,

@@ -5,6 +5,7 @@ import { createCaller } from 'zitejs/caller';
 import type { default as _AccessCustomerByMeterEp } from '../src/api/accessCustomerByMeter';
 import type { default as _AddOldDebtEp } from '../src/api/addOldDebt';
 import type { default as _AskAssistantEp } from '../src/api/askAssistant';
+import type { default as _CheckAreaCodeEp } from '../src/api/checkAreaCode';
 import type { default as _CheckDisconnectEp } from '../src/api/checkDisconnect';
 import type { default as _CheckGpsAddressEp } from '../src/api/checkGpsAddress';
 import type { default as _CheckMeterFeeEp } from '../src/api/checkMeterFee';
@@ -57,6 +58,11 @@ type _AskAssistantCfg = typeof _AskAssistantEp;
 export type AskAssistantInputType = NonNullable<_AskAssistantCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_AskAssistantCfg['execute']>[0]['input'];
 export type AskAssistantOutputType = Awaited<ReturnType<_AskAssistantCfg['execute']>>;
 export const askAssistant = createCaller<AskAssistantInputType, AskAssistantOutputType>('askAssistant');
+
+type _CheckAreaCodeCfg = typeof _CheckAreaCodeEp;
+export type CheckAreaCodeInputType = NonNullable<_CheckAreaCodeCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_CheckAreaCodeCfg['execute']>[0]['input'];
+export type CheckAreaCodeOutputType = Awaited<ReturnType<_CheckAreaCodeCfg['execute']>>;
+export const checkAreaCode = createCaller<CheckAreaCodeInputType, CheckAreaCodeOutputType>('checkAreaCode');
 
 type _CheckDisconnectCfg = typeof _CheckDisconnectEp;
 export type CheckDisconnectInputType = NonNullable<_CheckDisconnectCfg['inputSchema']> extends { _input: infer I } ? I : Parameters<_CheckDisconnectCfg['execute']>[0]['input'];
@@ -248,6 +254,7 @@ export const api = {
   accessCustomerByMeter,
   addOldDebt,
   askAssistant,
+  checkAreaCode,
   checkDisconnect,
   checkGpsAddress,
   checkMeterFee,

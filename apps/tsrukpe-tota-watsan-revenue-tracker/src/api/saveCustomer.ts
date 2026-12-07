@@ -46,6 +46,23 @@ export default createEndpoint({
     smsError: z.string().optional(),
   }),
   execute: async ({ input }) => {
+    const areaCode = input.areaCode?.trim();
+    if (areaCode) {
+      const norm = (v: unknown) => String(v ?? '').replace(/\s+/g, '').toUpperCase();
+      const res = await zite.sql({
+        query: `SELECT id, "fullName", "areaCode" FROM "customers" WHERE UPPER(REGEXP_REPLACE(COALESCE("areaCode",''), '\\s+', '', 'g')) = $1 LIMIT 10`,
+        params: [norm(areaCode)],
+      });
+      const rows = res.rows as { id: string; fullName: string; areaCode: string }[];
+      const self = input.id ? rows.find((r) => r.id === input.id) : undefined;
+      // On edit, only block if the area code is being changed to one that's taken
+      const unchanged = self && norm(self.areaCode) === norm(areaCode);
+      const other = rows.find((r) => r.id !== input.id);
+      if (other && !unchanged) {
+        throw new Error(`Area code ${areaCode} is already registered to ${other.fullName}. Please use a different area code.`);
+      }
+    }
+
     const manualMeter = input.meterNumber?.trim();
     if (manualMeter && (await meterTaken(manualMeter, input.id))) {
       throw new Error(`Meter number ${manualMeter} is already assigned to another customer. Please use a different one.`);

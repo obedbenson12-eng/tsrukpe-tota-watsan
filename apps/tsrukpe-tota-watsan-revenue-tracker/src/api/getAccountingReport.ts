@@ -81,22 +81,6 @@ export default createEndpoint({
     });
 
 
-    // Actual money received per payment month (matches the Monthly Water Bill row)
-    const { rows: cashRows } = await zite.sql({
-      query: `
-        SELECT to_char("paymentDate", 'YYYY-MM') AS month, COALESCE(SUM("amountPaid"), 0) AS total
-        FROM "Payments"
-        WHERE "paymentDate" IS NOT NULL
-          AND "paymentType" = 'Monthly Water Bill'
-          AND COALESCE("status", 'Confirmed') = 'Confirmed'
-          AND to_char("paymentDate", 'YYYY-MM') >= $1
-          AND to_char("paymentDate", 'YYYY-MM') <= $2
-        GROUP BY 1
-      `,
-      params: [input.fromMonth, input.toMonth],
-    });
-    const cashByMonth: Record<string, number> = {};
-    for (const r of cashRows) cashByMonth[String(r.month ?? '')] = Number(r.total ?? 0);
 
     const creditByMonth: Record<string, number> = {};
     for (const r of creditRows) {
@@ -108,7 +92,7 @@ export default createEndpoint({
       const totalBilled = Number(r.totalBilled ?? 0);
       const totalCollected = Number(r.totalCollected ?? 0);
       const creditApplied = creditByMonth[month] ?? 0;
-      const cashCollected = cashByMonth[month] ?? 0;
+      const cashCollected = Math.max(0, totalCollected - creditApplied);
       const outstanding = Math.max(0, totalBilled - totalCollected);
       return {
         month,
@@ -145,7 +129,7 @@ export default createEndpoint({
                COUNT(*) AS count, COALESCE(SUM("amountPaid"), 0) AS total
         FROM "Payments"
         WHERE "paymentDate" IS NOT NULL
-          AND COALESCE("paymentType", '') NOT IN ('OTP', 'Credit Applied')
+          AND COALESCE("paymentType", '') NOT IN ('OTP', 'Credit Applied', 'Other')
           AND COALESCE("status", 'Confirmed') = 'Confirmed'
           AND to_char("paymentDate", 'YYYY-MM') >= $1
           AND to_char("paymentDate", 'YYYY-MM') <= $2
@@ -155,9 +139,10 @@ export default createEndpoint({
       params: [input.fromMonth, input.toMonth],
     });
     const incomeBreakdown = incomeRows.map(r => ({ type: String(r.type), count: Number(r.count ?? 0), total: Number(r.total ?? 0) }));
+    const waterRow = incomeBreakdown.find(i => i.type === 'Monthly Water Bill');
+    if (waterRow) waterRow.total = grandTotal.cashCollected;
     const incomeTotal = incomeBreakdown.reduce((a, b) => a + b.total, 0);
 
-    grandTotal.cashCollected = incomeBreakdown.find(i => i.type === 'Monthly Water Bill')?.total ?? 0;
 
     return { incomeBreakdown, incomeTotal, fromMonth: input.fromMonth, toMonth: input.toMonth, months, grandTotal, availableMonths };
   },

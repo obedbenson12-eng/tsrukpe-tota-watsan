@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { zite } from 'zitejs/db';
 import { createEndpoint } from 'zitejs/backend';
+import { applyCreditToBills } from '../utils/credit';
 
 const METER_FEE = 2;
 
@@ -71,6 +72,10 @@ export default createEndpoint({
     for (let i = 0; i < toCreate.length; i += 100) {
       await zite.waterReadings.bulkCreate({ records: toCreate.slice(i, i + 100) });
     }
+
+    // Settle new fees from any advance credit customers have
+    const withCredit = customers.filter((c) => Number(c.creditBalance ?? 0) > 0 && generatedNames.includes(c.fullName ?? ''));
+    for (const c of withCredit) await applyCreditToBills(c.fullName ?? '', { paymentDate: billingMonth });
 
     return { generated, skipped, skippedNames, generatedNames };
   },

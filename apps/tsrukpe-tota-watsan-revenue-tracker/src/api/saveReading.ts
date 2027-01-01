@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { zite } from 'zitejs/db';
 import { createEndpoint } from 'zitejs/backend';
+import { applyCreditToBills } from '../utils/credit';
 import { sendSms } from '../utils/sms';
 
 const RATE_PER_UNIT = 5;
@@ -74,6 +75,7 @@ export default createEndpoint({
           notes: input.notes || 'Monthly water bill (includes GHC 2 meter fee)',
         },
       });
+      await applyCreditToBills(input.customerName, { collectedBy: input.recordedBy });
       return { success: true, id: feeBill.id, unitsConsumed: units, amountDue: amount, meterFeeIncluded };
     }
 
@@ -115,6 +117,9 @@ export default createEndpoint({
       },
     });
 
+    // Use any advance credit on the account (oldest open bill first)
+    const credit = await applyCreditToBills(input.customerName, { collectedBy: input.recordedBy });
+
     // ── Send billing SMS notification ──────────────────────────────────────
     let smsSent = false;
     let smsError: string | undefined;
@@ -127,6 +132,7 @@ export default createEndpoint({
         `Dear ${input.customerName}, your water bill dated ${billDate}: ` +
         `${units} units, GHC ${amount.toFixed(2)}. ` +
         `You have 30 days from ${billDate} to make payment to avoid disconnection.` +
+        (credit.applied > 0 ? ` Advance credit applied: GHC ${credit.applied.toFixed(2)}. Balance to pay: GHC ${credit.billBalance.toFixed(2)}. Credit left: GHC ${credit.creditBalance.toFixed(2)}.` : '') +
         ` For enquiries call +233591189163. Thank you, WATSAN.`;
 
       const result = await sendSms(customer.phoneNumber.trim(), smsMessage);

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { zite } from 'zitejs/db';
 import { createEndpoint } from 'zitejs/backend';
+import { addCredit } from '../utils/credit';
 import { sendSms } from '../utils/sms';
 
 /** Check if a disconnected customer qualifies for auto-reactivation and do it */
@@ -57,6 +58,12 @@ export default createEndpoint({
     if (txStatus !== 'success') return { verified: false, status: txStatus };
 
     const amountGHS = json.data.amount / 100;
+
+    // Already processed (e.g. page refreshed) — never record or credit it twice
+    const already = await zite.payments.findOne({ filters: { paystackReference: input.reference } });
+    if (already) {
+      return { verified: true, status: 'success', amount: amountGHS, receiptNumber: already.receiptNumber ?? undefined, timestamp: already.paymentTimestamp ?? undefined };
+    }
     const timestamp = json.data.paid_at ?? new Date().toISOString();
     const year = new Date().getFullYear();
     const seq = String(Date.now()).slice(-4).padStart(4, '0');
@@ -132,6 +139,10 @@ export default createEndpoint({
         );
         if (billBalance === 0 && billUpdated) billStatus = 'Paid';
         else if (billBalance > 0 && billUpdated) billStatus = 'Partial';
+        // Extra money beyond the open bills is kept as advance credit
+        if (remaining > 0.001) await addCredit(input.customerName, Math.round(remaining * 100) / 100);
+      } else if (amountGHS > 0) {
+        await addCredit(input.customerName, amountGHS);
       }
     }
 

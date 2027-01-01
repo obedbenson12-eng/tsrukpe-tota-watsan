@@ -27,14 +27,7 @@ export default createEndpoint({
     });
     if (!activation.records.length) return { success: false, error: 'This meter has not been activated.' };
 
-    const { records: bills } = await zite.waterReadings.findAll({ filters: { meterNumber }, limit: 200 });
-    const openBills = bills.filter((bill) => bill.billStatus === 'Unpaid' || bill.billStatus === 'Partial');
-    const outstanding = Math.round(openBills.reduce((sum, bill) =>
-      sum + Math.max(0, Number(bill.amountDue ?? 0) - Number(bill.amountPaid ?? 0)), 0) * 100) / 100;
-    if (outstanding <= 0) return { success: false, error: 'There is no outstanding water bill on this account.' };
-    if (input.amount > outstanding + 0.001) {
-      return { success: false, error: `Amount exceeds your outstanding balance of GHS ${outstanding.toFixed(2)}.` };
-    }
+    // Paying more than owed (or paying ahead) is allowed: the extra becomes advance credit.
 
     const secret = process.env.ZITE_PAYSTACK_SECRET_KEY;
     if (!secret) return { success: false, error: 'Online payments are not configured. Please contact WATSAN.' };

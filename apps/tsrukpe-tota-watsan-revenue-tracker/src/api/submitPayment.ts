@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { zite } from 'zitejs/db';
 import { createEndpoint } from 'zitejs/backend';
 import { sendSms } from '../utils/sms';
+import { addCredit, applyCreditToBills } from '../utils/credit';
 
 /** Check if a disconnected customer qualifies for auto-reactivation and do it */
 async function tryReactivate(customerName: string): Promise<boolean> {
@@ -90,108 +91,40 @@ export default createEndpoint({
     primaryId = record.id;
 
     if (input.paymentType === 'Monthly Water Bill') {
-      // Look up customer to get existing credit balance
-      const customer = await zite.customers.findOne({ filters: { fullName: input.fullName } });
-      const existingCredit = Math.max(0, customer?.creditBalance ?? 0);
+      // 1. Any advance credit already on the account settles the oldest bills first
+      const pre = await applyCreditToBills(input.fullName, { paymentDate: input.paymentDate, collectedBy: input.collectedBy });
+      creditAppliedAmount = pre.applied;
+      if (pre.applied > 0) billUpdated = true;
 
-      const { records } = await zite.waterReadings.findAll({
-        filters: { customerName: input.fullName },
-        limit: 100,
-      });
+      // 2. The cash settles the remaining bills, oldest month first
+      const { records } = await zite.waterReadings.findAll({ filters: { customerName: input.fullName }, limit: 500 });
+      const openBills = records
+        .filter(r => r.billStatus === 'Unpaid' || r.billStatus === 'Partial')
+        .sort((a, b) => (a.readingMonth ?? '').localeCompare(b.readingMonth ?? ''));
 
-      const openBills = records.filter(r => r.billStatus === 'Unpaid' || r.billStatus === 'Partial');
-      openBills.sort((a, b) => (a.readingMonth ?? '').localeCompare(b.readingMonth ?? ''));
-
-      // Prevent overpayment: cap at total outstanding balance (minus existing credit)
-      const totalOwed = openBills.reduce((s, r) => s + Math.max(0, (r.amountDue ?? 0) - (r.amountPaid ?? 0)), 0);
-      const maxAllowed = Math.max(0, totalOwed - existingCredit);
-      if (totalOwed > 0 && input.amountPaid > maxAllowed + 0.01) {
-        throw new Error(`Amount exceeds outstanding balance. Maximum payable: GHC ${maxAllowed.toFixed(2)}`);
+      let remaining = input.amountPaid;
+      let owedAfter = 0;
+      for (const bill of openBills) {
+        const prevPaid = bill.amountPaid ?? 0;
+        const amountDue = bill.amountDue ?? 0;
+        const billOwed = Math.max(0, amountDue - prevPaid);
+        if (billOwed <= 0) continue;
+        const applying = Math.min(Math.max(0, remaining), billOwed);
+        owedAfter += billOwed - applying;
+        if (applying <= 0) continue;
+        const newPaid = Math.round((prevPaid + applying) * 100) / 100;
+        remaining -= applying;
+        const newStatus: 'Paid' | 'Partial' = newPaid >= amountDue - 0.001 ? 'Paid' : 'Partial';
+        await zite.waterReadings.update({ id: bill.id, record: { amountPaid: newPaid, billStatus: newStatus } });
+        billUpdated = true;
       }
+      remaining = Math.round(remaining * 100) / 100;
+      billBalance = Math.round(owedAfter * 100) / 100;
+      if (billUpdated) billStatus = billBalance > 0 ? 'Partial' : 'Paid';
 
-      if (openBills.length > 0) {
-        // Total funds = cash paid + any existing credit on the account
-        let remaining = input.amountPaid + existingCredit;
-        // Track how much of the existing credit is actually used
-        let creditUsed = 0;
-
-        for (const bill of openBills) {
-          if (remaining <= 0) break;
-          const prevPaid = bill.amountPaid ?? 0;
-          const amountDue = bill.amountDue ?? 0;
-          const billOwed = Math.max(0, amountDue - prevPaid);
-          if (billOwed <= 0) continue;
-
-          const applying = Math.min(remaining, billOwed);
-          const newPaid = prevPaid + applying;
-          remaining -= applying;
-
-          const newStatus: 'Paid' | 'Partial' = newPaid >= amountDue ? 'Paid' : 'Partial';
-          await zite.waterReadings.update({
-            id: bill.id,
-            record: { amountPaid: newPaid, billStatus: newStatus },
-          });
-          billUpdated = true;
-          billStatus = newStatus;
-        }
-
-        // Calculate how much credit was consumed
-        const totalSpent = (input.amountPaid + existingCredit) - remaining;
-        const cashSpent = Math.min(input.amountPaid, totalSpent);
-        creditUsed = Math.round((totalSpent - cashSpent) * 100) / 100;
-
-        // Create a "Credit Applied" payment record if credit was used
-        creditAppliedAmount = creditUsed;
-        if (creditUsed > 0) {
-          const creditSeq = String(Date.now() + 2).slice(-4).padStart(4, '0');
-          const creditReceiptNum = `CWSA-${year}-${creditSeq}-CR`;
-          await zite.payments.create({
-            record: {
-              fullName: input.fullName,
-              meterNumber: linkedMeterNumber || undefined,
-              housePlotNumber: input.housePlotNumber,
-              phoneNumber: input.phoneNumber,
-              amountPaid: creditUsed,
-              paymentType: 'Credit Applied',
-              paymentMethod: 'Credit Balance',
-              paymentDate: input.paymentDate,
-              receiptNumber: creditReceiptNum,
-              collectedBy: input.collectedBy,
-              status: 'Confirmed',
-              notes: `Credit balance applied to bills${input.notes ? ` (${input.notes})` : ''}`,
-              paymentTimestamp: timestamp,
-            },
-          });
-        }
-
-        // Store any leftover as credit balance on the customer
-        const newCredit = Math.round(remaining * 100) / 100;
-        if (customer) {
-          await zite.customers.update({ id: customer.id, record: { creditBalance: newCredit } });
-        }
-        creditBalance = newCredit;
-
-        const updatedRecords = await zite.waterReadings.findAll({
-          filters: { customerName: input.fullName },
-          limit: 100,
-        });
-        const stillOpen = updatedRecords.records.filter(
-          r => r.billStatus === 'Unpaid' || r.billStatus === 'Partial'
-        );
-        billBalance = stillOpen.reduce(
-          (sum, r) => sum + Math.max(0, (r.amountDue ?? 0) - (r.amountPaid ?? 0)),
-          0
-        );
-        if (billBalance === 0 && billUpdated) billStatus = 'Paid';
-        else if (billBalance > 0 && billUpdated) billStatus = 'Partial';
-      } else if (existingCredit > 0 || input.amountPaid > 0) {
-        // No open bills — entire payment + existing credit becomes credit
-        const newCredit = Math.round((input.amountPaid + existingCredit) * 100) / 100;
-        if (customer) {
-          await zite.customers.update({ id: customer.id, record: { creditBalance: newCredit } });
-        }
-        creditBalance = newCredit;
-      }
+      // 3. Anything left over is saved as advance credit for future bills
+      creditBalance = pre.creditBalance;
+      if (remaining > 0) creditBalance = (await addCredit(input.fullName, remaining)) ?? creditBalance;
     }
 
     // ── Auto-reactivation check ──────────────────────────────────────────────

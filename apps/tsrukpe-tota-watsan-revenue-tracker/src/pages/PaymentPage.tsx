@@ -326,12 +326,6 @@ export default function PaymentPage() {
     if (!selectedCustomer) { toast.error('Please select a customer.'); return; }
     if (!form.amountPaid || parseFloat(form.amountPaid) <= 0) { toast.error('Enter a valid amount.'); return; }
     if (!form.collectedBy.trim()) { toast.error('Collected By is required.'); return; }
-    if (form.paymentType === 'Monthly Water Bill' && billInfo?.hasBill && billInfo.balance && billInfo.balance > 0) {
-      if (parseFloat(form.amountPaid) > billInfo.balance) {
-        toast.error(`Amount exceeds outstanding balance of GHC ${billInfo.balance.toFixed(2)}. Please enter exact or lower amount.`);
-        return;
-      }
-    }
 
     localStorage.setItem(SESSION_KEY, JSON.stringify({
       customer: selectedCustomer,
@@ -368,12 +362,6 @@ export default function PaymentPage() {
     if (!selectedCustomer) { toast.error('Please select a registered customer.'); return; }
     if (!form.amountPaid || parseFloat(form.amountPaid) <= 0) { toast.error('Enter a valid amount.'); return; }
     if (!form.collectedBy.trim()) { toast.error('Collected By is required.'); return; }
-    if (form.paymentType === 'Monthly Water Bill' && billInfo?.hasBill && billInfo.balance && billInfo.balance > 0) {
-      if (parseFloat(form.amountPaid) > billInfo.balance) {
-        toast.error(`Amount exceeds outstanding balance of GHC ${billInfo.balance.toFixed(2)}. Please enter exact or lower amount.`);
-        return;
-      }
-    }
     // For disconnected customers, require OTP flow instead of direct submit
     if (isDisconnected) {
       if (!otpSent) { toast.error('Please send OTP verification first.'); return; }
@@ -670,9 +658,9 @@ export default function PaymentPage() {
                     </span>
                   )}
                 </Label>
-                <Input type="number" min="0" step="0.01" max={form.paymentType === 'Monthly Water Bill' && billInfo?.hasBill && billInfo.balance && billInfo.balance > 0 ? billInfo.balance : undefined} value={form.amountPaid} onChange={e => set('amountPaid', e.target.value)} placeholder="0.00" className="mt-1 text-lg font-semibold" />
+                <Input type="number" min="0" step="0.01" value={form.amountPaid} onChange={e => set('amountPaid', e.target.value)} placeholder="0.00" className="mt-1 text-lg font-semibold" />
                 {form.paymentType === 'Monthly Water Bill' && billInfo?.hasBill && billInfo.balance && billInfo.balance > 0 && parseFloat(form.amountPaid || '0') > billInfo.balance && (
-                  <p className="text-xs text-destructive mt-1 font-medium">Amount cannot exceed GHC {billInfo.balance.toFixed(2)}</p>
+                  <p className="text-xs text-teal-700 mt-1 font-medium">Bill will be fully paid. Extra GHC {(parseFloat(form.amountPaid || '0') - billInfo.balance).toFixed(2)} will be saved as advance credit for future bills.</p>
                 )}
               </div>
 

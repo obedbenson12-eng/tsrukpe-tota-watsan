@@ -81,13 +81,13 @@ export default createEndpoint({
     });
 
 
-    // Actual money received per payment month (same basis as the money-by-type table)
+    // Actual money received per payment month (matches the Monthly Water Bill row)
     const { rows: cashRows } = await zite.sql({
       query: `
         SELECT to_char("paymentDate", 'YYYY-MM') AS month, COALESCE(SUM("amountPaid"), 0) AS total
         FROM "Payments"
         WHERE "paymentDate" IS NOT NULL
-          AND COALESCE("paymentType", '') NOT IN ('OTP', 'Credit Applied')
+          AND "paymentType" = 'Monthly Water Bill'
           AND COALESCE("status", 'Confirmed') = 'Confirmed'
           AND to_char("paymentDate", 'YYYY-MM') >= $1
           AND to_char("paymentDate", 'YYYY-MM') <= $2
@@ -157,7 +157,7 @@ export default createEndpoint({
     const incomeBreakdown = incomeRows.map(r => ({ type: String(r.type), count: Number(r.count ?? 0), total: Number(r.total ?? 0) }));
     const incomeTotal = incomeBreakdown.reduce((a, b) => a + b.total, 0);
 
-    grandTotal.cashCollected = incomeTotal;
+    grandTotal.cashCollected = incomeBreakdown.find(i => i.type === 'Monthly Water Bill')?.total ?? 0;
 
     return { incomeBreakdown, incomeTotal, fromMonth: input.fromMonth, toMonth: input.toMonth, months, grandTotal, availableMonths };
   },

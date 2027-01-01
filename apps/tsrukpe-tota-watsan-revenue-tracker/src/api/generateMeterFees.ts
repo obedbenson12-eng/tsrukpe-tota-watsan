@@ -5,7 +5,7 @@ import { createEndpoint } from 'zitejs/backend';
 const METER_FEE = 2;
 
 export default createEndpoint({
-  description: 'Generate GHC 2.00 monthly meter fee bills for Inactive and Disconnected customers for a given month',
+  description: 'Generate GHC 2.00 monthly meter fee bills for Inactive customers for a given month',
   inputSchema: z.object({
     month: z.string().optional(), // YYYY-MM-DD format, defaults to current month
   }),
@@ -19,9 +19,11 @@ export default createEndpoint({
     const now = new Date();
     const billingMonth = input.month || `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
 
-    // Every registered customer owes the fixed monthly meter fee, regardless of account status.
-    const { records: allCustomers } = await zite.customers.findAll({ limit: 500 });
-    const customers = allCustomers.filter((c) => c.connectionType !== 'Standpipe');
+    // Only Inactive customers owe the monthly meter fee (never standpipes).
+    const { records: allCustomers } = await zite.customers.findAll({ limit: 2000 });
+    const customers = allCustomers.filter(
+      (c) => c.connectionType !== 'Standpipe' && c.status === 'Inactive',
+    );
 
     if (customers.length === 0) {
       return { generated: 0, skipped: 0, skippedNames: [], generatedNames: [] };

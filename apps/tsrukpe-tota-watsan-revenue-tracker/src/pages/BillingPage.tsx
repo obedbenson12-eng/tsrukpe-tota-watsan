@@ -89,7 +89,9 @@ export default function BillingPage() {
   const effectiveMeterFee = meterFeeAlreadyCharged ? 0 : METER_FEE;
   const billAmt = units * RATE + effectiveMeterFee;
 
-  const isDisconnected = selectedCustomer?.status === 'Disconnected';
+  // Bill entry for disconnected customers is open until 2 Jan 2027, 1:00 PM Ghana time (GMT)
+  const disconnectedEntryOpen = Date.now() < Date.parse('2027-01-02T13:00:00Z');
+  const isDisconnected = selectedCustomer?.status === 'Disconnected' && !disconnectedEntryOpen;
 
   const load = useCallback(async () => {
     try {

@@ -80,6 +80,24 @@ export default createEndpoint({
       params: [input.fromMonth, input.toMonth],
     });
 
+
+    // Actual money received per payment month (same basis as the money-by-type table)
+    const { rows: cashRows } = await zite.sql({
+      query: `
+        SELECT to_char("paymentDate", 'YYYY-MM') AS month, COALESCE(SUM("amountPaid"), 0) AS total
+        FROM "Payments"
+        WHERE "paymentDate" IS NOT NULL
+          AND COALESCE("paymentType", '') NOT IN ('OTP', 'Credit Applied')
+          AND COALESCE("status", 'Confirmed') = 'Confirmed'
+          AND to_char("paymentDate", 'YYYY-MM') >= $1
+          AND to_char("paymentDate", 'YYYY-MM') <= $2
+        GROUP BY 1
+      `,
+      params: [input.fromMonth, input.toMonth],
+    });
+    const cashByMonth: Record<string, number> = {};
+    for (const r of cashRows) cashByMonth[String(r.month ?? '')] = Number(r.total ?? 0);
+
     const creditByMonth: Record<string, number> = {};
     for (const r of creditRows) {
       creditByMonth[String(r.month ?? '')] = Number(r.creditTotal ?? 0);
@@ -90,7 +108,7 @@ export default createEndpoint({
       const totalBilled = Number(r.totalBilled ?? 0);
       const totalCollected = Number(r.totalCollected ?? 0);
       const creditApplied = creditByMonth[month] ?? 0;
-      const cashCollected = Math.max(0, totalCollected - creditApplied);
+      const cashCollected = cashByMonth[month] ?? 0;
       const outstanding = Math.max(0, totalBilled - totalCollected);
       return {
         month,
@@ -138,6 +156,8 @@ export default createEndpoint({
     });
     const incomeBreakdown = incomeRows.map(r => ({ type: String(r.type), count: Number(r.count ?? 0), total: Number(r.total ?? 0) }));
     const incomeTotal = incomeBreakdown.reduce((a, b) => a + b.total, 0);
+
+    grandTotal.cashCollected = incomeTotal;
 
     return { incomeBreakdown, incomeTotal, fromMonth: input.fromMonth, toMonth: input.toMonth, months, grandTotal, availableMonths };
   },

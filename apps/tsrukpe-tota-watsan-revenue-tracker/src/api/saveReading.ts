@@ -50,8 +50,32 @@ export default createEndpoint({
       (r) => r.notes && r.notes.toLowerCase().includes('meter fee')
     );
 
-    const meterFeeIncluded = !hasMeterFee;
+    // One bill per customer per month: if a standalone meter-fee bill exists, the
+    // reading is merged into it so the fee and water charge sit on the same card.
+    const feeBill = !input.id
+      ? existing.find((r) => r.notes?.toLowerCase().includes('meter fee') && !r.unitsConsumed && !r.currentReading)
+      : undefined;
+    const meterFeeIncluded = !hasMeterFee || !!feeBill;
     const amount = units * RATE_PER_UNIT + (meterFeeIncluded ? METER_FEE : 0);
+
+    if (feeBill) {
+      const paid = Number(feeBill.amountPaid ?? 0);
+      await zite.waterReadings.update({
+        id: feeBill.id,
+        record: {
+          meterNumber: input.meterNumber,
+          previousReading: input.previousReading,
+          currentReading: input.currentReading,
+          unitsConsumed: units,
+          ratePerUnit: RATE_PER_UNIT,
+          amountDue: amount,
+          billStatus: paid >= amount ? 'Paid' : paid > 0 ? 'Partial' : 'Unpaid',
+          recordedBy: input.recordedBy,
+          notes: input.notes || 'Monthly water bill (includes GHC 2 meter fee)',
+        },
+      });
+      return { success: true, id: feeBill.id, unitsConsumed: units, amountDue: amount, meterFeeIncluded };
+    }
 
     if (input.id) {
       await zite.waterReadings.update({
